@@ -308,6 +308,7 @@
             return list;
         }
 
+       function remote() { return targets().length > 0; }
 
         /* send whatever is waiting; true if all of it went somewhere */
         function flush() {
