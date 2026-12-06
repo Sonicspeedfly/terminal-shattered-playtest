@@ -290,7 +290,7 @@ const Feedback = (function () {
         });
         if (cfg.FORMSUBMIT_EMAIL && location.protocol !== "file:") list.push(function (item) {
             /* шлём прямой чистый JSON без %40 в адресе */
-            const targetUrl = "https://formsubmit.co/ajax/" + cfg.FORMSUBMIT_EMAIL;
+            const targetUrl = "https://api.web3forms.com/submit" + cfg.FORMSUBMIT_EMAIL;
             return fetch(targetUrl, {
                     method: "POST",
                     headers: { "Content-Type": "application/json", "Accept": "application/json" },
