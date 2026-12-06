@@ -16,7 +16,7 @@
            The first report sends an activation letter to this address — confirm it once.
            After that the address may be replaced by the random alias from that letter,
            so it is not readable here. "" switches e-mail delivery off. */
-        FORMSUBMIT_EMAIL: "565ef4aefc5bd453fcbf7f0f1c6bcc4b",
+        FORMSUBMIT_EMAIL: "sonicspeedfly@gmail.com",
         LOCAL_ENDPOINT: "api/feedback",
         BUILD: "playtest-1"
     };
