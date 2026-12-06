@@ -281,7 +281,8 @@
             if (typeof Audio !== "undefined" && Audio.playOpen) try { Audio.playOpen(); } catch (e) {}
         }
 
-        /* where a report goes besides this device */
+       
+         /* where a report goes besides this device */
         function targets() {
             const cfg = window.FEEDBACK_CONFIG || {}, list = [];
             if (cfg.TELEMETRY_ENDPOINT_URL) list.push(function (item) {
@@ -290,16 +291,23 @@
                     .then(function (r) { return r.ok; });
             });
             if (cfg.FORMSUBMIT_EMAIL && location.protocol !== "file:") list.push(function (item) {
+                const fd = new FormData();
+                fd.append("_subject", "terminal:shattered playtest " + item.sessionId.slice(0, 8));
+                fd.append("_template", "box");
+                fd.append("_captcha", "false");
+                fd.append("callsign", (item.answers && item.answers.callsign) || "anonymous");
+                fd.append("status", (item.answers && item.answers.status) || "");
+                fd.append("ratings", JSON.stringify((item.answers && item.answers.ratings) || {}));
+                fd.append("steam", (item.answers && item.answers.steam) || "");
+                fd.append("report", JSON.stringify(item, null, 2));
                 return fetch("https://formsubmit.co/ajax/" + encodeURIComponent(cfg.FORMSUBMIT_EMAIL), {
-                    method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-                    body: JSON.stringify({ _subject: "terminal:shattered playtest " + item.sessionId.slice(0, 8), _template: "box",
-                                           report: JSON.stringify(item, null, 2) }) })
+                    method: "POST", headers: { "Accept": "application/json" }, body: fd })
                     .then(function (r) { return r.ok ? r.json() : null; })
                     .then(function (j) { return !!j && String(j.success) === "true"; });
             });
             return list;
         }
-        function remote() { return targets().length > 0; }
+
 
         /* send whatever is waiting; true if all of it went somewhere */
         function flush() {
