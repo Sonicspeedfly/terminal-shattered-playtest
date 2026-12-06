@@ -1960,7 +1960,10 @@
                     lids("1");
                     if (elVoidCanvas) elVoidCanvas.style.filter = "";
                     proSub("");
-                    if (typeof GameAudio !== "undefined") GameAudio.settleRoom();
+                    if (typeof GameAudio !== "undefined") {
+                        GameAudio.settleRoom();
+                        GameAudio.muffle(18000, 0.5);
+                    }
                     state.wakeShown = true;
                     roomTimeline(-1);
                 });
@@ -2112,7 +2115,7 @@
                 return;
             }
             if (name === "wake-start") {
-                if (GA) { GA.restore(0.3); GA.muffle(450, 0); GA.tinnitus(7.5); GA.heart(74); }
+                if (GA) { GA.restore(0.3); GA.muffle(18000, 0); GA.tinnitus(0); GA.heart(74); }
                 roomSoundOn();
                 if (elVoidCanvas) elVoidCanvas.style.filter = "blur(9px)";
                 if (hasScript()) wakeCutscene();
