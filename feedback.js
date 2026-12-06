@@ -290,13 +290,14 @@ const Feedback = (function () {
         });
         if (cfg.FORMSUBMIT_EMAIL && location.protocol !== "file:") list.push(function (item) {
             /* шлём прямой чистый JSON без %40 в адресе */
-            const targetUrl = "https://api.web3forms.com/submit" + cfg.FORMSUBMIT_EMAIL;
+            const targetUrl = "https://api.web3forms.com/submit";
             return fetch(targetUrl, {
                     method: "POST",
                     headers: { "Content-Type": "application/json", "Accept": "application/json" },
                     body: JSON.stringify({
                         _subject: "terminal:shattered playtest " + item.sessionId.slice(0, 8),
                         _template: "box",
+                        access_key: "696e7d17-8fc4-4698-838a-04089e550748",
                         callsign: (item.answers && item.answers.callsign) || "anonymous",
                         status: (item.answers && item.answers.status) || "",
                         ratings: JSON.stringify((item.answers && item.answers.ratings) || {}),
