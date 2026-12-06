@@ -1,61 +1,53 @@
-# terminal: shattered — playtest
+# terminal: shattered — Episode 0 // SAFE MODE (Open Playtest)
 
-Плейтест-сборка игры **terminal: shattered**. Открывается сразу в меню игры:
+> **Атмосферный научно-фантастический триллер от первого лица, в котором живой код в терминале напрямую управляет физикой и механизмами разрушенного бункера.**  
+> *First-person sci-fi system-recovery thriller where live code directly controls the physical machinery of a shattered bunker.*
 
-- **НАЧАТЬ СЕССИЮ** — пролог, пробуждение, комната и терминал, финал, короткий опрос.
-- **ТЕСТОВЫЙ ПОЛИГОН** — комната и задачи терминала без пролога на любой сложности (Python / C++ / C), ИИ-стенд Элис. Значок показывает, запущено ли всё на ПК с сервером или в браузере без него.
-- **ТРЕЙЛЕР**, **СЕКРЕТНЫЕ ДАМПЫ // АРХИВ**, **ОСТАВИТЬ ОТЗЫВ** (также `?feedback=1`).
+### [ ▶ ЗАПУСТИТЬ ПЛЕЙТЕСТ В БРАУЗЕРЕ / PLAY IN BROWSER ](https://sonicspeedfly.github.io/terminal-shattered-playtest/)
 
-## Играть
+---
 
-- В браузере: страница GitHub Pages этого репозитория. Вся озвучка лежит в `assets/`, сервер не нужен.
-- На своём ПК (полная версия: ИИ-стенд через Ollama, голос для случайных строк, отзывы в `data/feedback.json`):
-  `start.bat` (Windows) или `./start.sh` (macOS / Linux), нужен Node.js 18+.
+## О проекте
 
-## Отзывы
+После катастрофического обвала верхних уровней комплекса вы приходите в себя на ледяном бетонном полу заблокированного отсека в режиме аварийного удержания (`Safe Mode`). Память выжжена перегрузкой — ни имени, ни прошлого. Единственный источник света во мраке — старый ЭЛТ-терминал `VoidOS`, напрямую соединённый с силовыми реле, вытяжкой, гермозатворами и несущими опорами зала.
 
-Опрос сохраняет копию в браузере игрока, а если настроен сборщик — отправляет в Google Таблицу.
-Настройка за 5 минут: [`tools/SETUP_FEEDBACK.md`](tools/SETUP_FEEDBACK.md). Смотреть отзывы — `analytics.html` (страница не связана с игрой).
+Внутри повреждённой аппаратной шины теплится чей-то надломленный голос — такой же слепой и лишённый архивов, но намертво привязанный к вашему ключу доступа. Чтобы разблокировать северный шлюз и восстановить картину катастрофы по записям «чёрного ящика», вам предстоит исследовать отсек, считывать показания физических приборов и вручную чинить сбоящие модули системы.
 
-## Публикация (PowerShell, нужен `gh`, вход: `gh auth login`)
+---
 
-Первый раз — репозиторий и GitHub Pages:
+## О текущем плейтесте
 
-```powershell
-cd D:\Programs\terminal-shattered-playtest
-git init -b main
-git add .
-git commit -m "Playtest build 1"
-gh repo create terminal-shattered-playtest --public --source . --push
-gh api -X POST "repos/{owner}/terminal-shattered-playtest/pages" -f build_type=workflow
-gh workflow run pages.yml
-```
+Перед вами публичная тестовая сборка **Эпизода 0 (`SAFE MODE`)**:
+- **Длительность сессии:** ~15–25 минут.
+- **Три ветки погружения на выбор перед стартом:**
+  - `Python` — мягкая высокоуровневая обёртка для комфортного знакомства с сюжетом и логикой систем;
+  - `C++` — работа со структурами, контейнерами и ручным контролем контуров;
+  - `Pure C` — прямое взаимодействие с «голым железом» без страховки (при полном изучении всех записей и узлов отсека открывает секретный послетитровый перехват).
+- **Звук и локализация:** полная русская озвучка персонажей и окружения (рекомендуем играть в наушниках), поддержка интерфейса на `RU` / `EN` / `TG`.
+- **Платформа:** работает сразу в браузере на ПК (Chrome, Edge, Firefox, Brave с поддержкой WebGL) без скачивания и установки.
 
-Pages публикует через GitHub Actions (`.github/workflows/pages.yml`): перед выкладкой он проверяет,
-что все файлы озвучки из `assets/audio/vo/manifest.json` на месте. Node.js и сервер на Pages не
-запускаются — им и не нужно: вся озвучка уже лежит готовыми mp3. Дальше каждый `git push` публикует сам.
+### Управление
 
-Игра появится через 1–2 минуты по адресу `https://<ваш-логин>.github.io/terminal-shattered-playtest/`,
-аналитика — `…/analytics.html`.
+- `W A S D` — передвижение по отсеку
+- `Мышь` — обзор
+- `E` — взаимодействие с терминалом, манометрами, табличками и опорами
+- `Пробел` / `ESC` — пропуск сцены / выход из экрана терминала в комнату
 
-Релиз с архивом для запуска на ПК:
+### Как оставить отзыв
 
-```powershell
-git archive -o ..\terminal-shattered-playtest-v0.1.zip HEAD
-gh release create v0.1-playtest ..\terminal-shattered-playtest-v0.1.zip --title "Playtest 1" --notes "Распаковать и запустить start.bat (Windows) или start.sh. Нужен Node.js 18+."
-```
+Ваши впечатления напрямую влияют на развитие игры! В любой момент в меню или сразу на финальном экране итогов нажмите кнопку **`>_ ОТЧЁТ ОПЕРАТОРА`** — встроенная анкета отправит ваш отчёт и телеметрию прохождения напрямую разработчикам.
 
-Обновление после правок игры:
+---
 
-```powershell
-cd D:\Programs\Prezrntation
-node tools/build-playtest.js
-cd D:\Programs\terminal-shattered-playtest
-git add .
-git commit -m "Playtest: обновление"
-git push
-```
+## English Summary (Playtest)
 
-## Откуда эта папка
+**terminal: shattered (Episode 0 // SAFE MODE)** is a first-person diegetic programming and system-recovery thriller by **CrystalCore Studio**.
 
-Собирается из основного проекта командой `node tools/build-playtest.js` — правки игры делаются там, здесь только пересборка и коммит. `feedback-config.js` пересборка не трогает: адрес сборщика живёт в этом репозитории.
+Wake up with total amnesia inside a sealed underground bunker where every line of code you patch on a vintage CRT workstation physically alters the 3D room around you. Read industrial gauges on the walls, reconstruct pre-crash blackbox logs, and restore reality anchors in **Python**, **C++**, or **Pure C** alongside a fractured, nameless voice trapped inside the hardware bus.
+
+Click **[PLAY IN BROWSER](https://sonicspeedfly.github.io/terminal-shattered-playtest/)** above to launch instantly on desktop, and use the in-game **`>_ ОТЧЁТ ОПЕРАТОРА`** button to share your playtest feedback!
+
+---
+
+**Разработка / Developed by:** CrystalCore Studio (2026)  
+*Все права защищены. Свидетельство о государственной регистрации авторских прав № 410.*
