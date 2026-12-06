@@ -1,0 +1,52 @@
+# terminal: shattered — playtest on GitHub Pages.
+# Pages serves files only: no Node, no serve.js, no ElevenLabs. Everything the
+# game says is already here as mp3 (assets/audio/vo + manifest.json, made by
+# tools/build-vo.js in the main project), so this only checks that every file
+# the manifest names really is in the commit, then publishes the folder as is.
+name: Deploy playtest to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Every voice-over file is in the commit
+        run: |
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("assets/audio/vo/manifest.json", "utf8"));
+            const keys = Object.keys(m.lines);
+            const missing = keys.filter(k => !fs.existsSync(m.lines[k].file));
+            const langs = {};
+            keys.forEach(k => { const l = k.split(":")[0]; langs[l] = (langs[l] || 0) + 1; });
+            console.log("voice-over lines:", keys.length, JSON.stringify(langs));
+            if (missing.length) { console.error("missing files:\n" + missing.join("\n")); process.exit(1); }
+            if (!fs.existsSync("voice/vo-manifest.js")) { console.error("no voice/vo-manifest.js: run node tools/build-playtest.js"); process.exit(1); }
+          '
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

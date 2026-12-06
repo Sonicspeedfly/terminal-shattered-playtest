@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<script>window.__STATIC_HOST = location.protocol === "file:" || /(^|\.)(github\.io|itch\.io|itch\.zone|hwcdn\.net|netlify\.app|vercel\.app|pages\.dev)$/.test(location.hostname);</script>
+<meta charset="UTF-8">
+<title data-i18n="page.title">VOID // CORE_BUS — Аварийный терминал</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="styles.css">
+<!-- Jury intro, evidence player, voice test. Nothing in it is on screen
+     before the first click, so it loads without blocking first paint. -->
+<link rel="stylesheet" href="styles-media.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="playtest/playtest.css">
+<noscript><link rel="stylesheet" href="styles-media.css"></noscript>
+</head>
+<body class="booting pt">
+
+<!-- ============================================================
+     FAKE LOADING (mimics a normal game booting, then crashes
+     into the boot menu)
+     ============================================================ -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="load-crashlines"></div>
+    <div class="load-logo">
+        TERMINAL:<br>SHATTERED<span class="small">CrystalCore Studio · build v0.3.1</span>
+    </div>
+    <div class="load-bar-wrap">
+        <div class="load-bar" id="loadBar"><span class="fill" id="loadFill"></span></div>
+        <div class="load-bar-meta" id="loadMeta">
+            <span id="loadStatus">initializing kernel modules…</span>
+            <span class="pct" id="loadPct">0%</span>
+        </div>
+    </div>
+    <div class="load-log" id="loadLog"></div>
+    <button class="load-skip" id="loadSkip" type="button">[ skip ]</button>
+</div>
+
+<!-- ============================================================
+     BOOT SCREEN (friendly title menu, shown before CRT terminal)
+     ============================================================ -->
+<div class="bootscreen" id="bootscreen">
+
+    <div class="boot-cave"></div>
+    <div class="boot-rain" id="bootRain"></div>
+
+    <!-- floating cave crystal -->
+    <!-- Big floating cave crystal on the title screen (decorative,
+         NOT the studio logo).  Keeping the original solid hex crystal
+         with a teal gradient — only the corner brand mark is the cluster. -->
+    <div class="boot-crystal" aria-hidden="true">
+        <svg viewBox="0 0 110 140" preserveAspectRatio="xMidYMid meet">
+            <defs>
+                <linearGradient id="cg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%"  stop-color="#cdfdf3" stop-opacity="0.95"/>
+                    <stop offset="55%" stop-color="#7ecfc4" stop-opacity="0.85"/>
+                    <stop offset="100%" stop-color="#1d4a4e" stop-opacity="0.95"/>
+                </linearGradient>
+            </defs>
+            <polygon points="55,4 92,38 86,118 55,134 24,118 18,38"
+                     fill="url(#cg)" stroke="#e6fffa" stroke-width="1.2"/>
+            <polyline points="55,4 55,134" stroke="#ffffff" stroke-width="0.7" opacity="0.5"/>
+            <polyline points="24,38 86,38" stroke="#ffffff" stroke-width="0.7" opacity="0.5"/>
+            <polyline points="18,38 55,68 92,38" stroke="#ffffff" stroke-width="0.7" opacity="0.55"/>
+            <polyline points="24,118 55,68 86,118" stroke="#ffffff" stroke-width="0.7" opacity="0.45"/>
+        </svg>
+    </div>
+
+    <div class="boot-scan"></div>
+
+    <!-- top-left status -->
+    <div class="boot-status">
+        <span><span class="dot"></span><span data-i18n="boot.system_ready">SYSTEM&nbsp;READY</span></span>
+        <span>// VOID :: <span class="alice-core-mark">CORE_BUS</span></span>
+        <span>// ANTHOLOGY EP. 0</span>
+    </div>
+    <div class="boot-version" data-i18n="boot.version">v0.3.1-broken · playable pitch</div>
+
+    <!-- stage: title + menu -->
+    <div class="boot-stage">
+        <div class="boot-titleblock">
+            <div class="boot-supratitle" data-i18n="boot.supratitle">// CRYSTALCORE STUDIO PRESENTS</div>
+            <h1 class="boot-title" data-i18n="boot.title_html" data-i18n-html="1">terminal:<br>shattered</h1>
+            <div class="boot-subtitle" data-i18n="boot.subtitle">Episode 0 :: пробуждение в мёртвой ОС</div>
+        </div>
+
+        <ul class="boot-menu" id="bootMenu">
+            <li><button class="boot-btn" data-action="play"><span class="arrow">&gt;</span><span data-i18n="menu.new_game">НОВАЯ ИГРА</span></button></li>
+            <li><button class="boot-btn" data-action="load"><span class="arrow">&gt;</span><span data-i18n="menu.load">ЗАГРУЗИТЬ ИГРУ</span></button></li>
+            <li><button class="boot-btn" data-action="settings"><span class="arrow">&gt;</span><span data-i18n="menu.settings">НАСТРОЙКИ</span></button></li>
+            <li><button class="boot-btn" data-action="extra"><span class="arrow">&gt;</span><span data-i18n="menu.extra">ЭКСТРА</span></button></li>
+            <li><button class="boot-btn" data-action="exit"><span class="arrow">&gt;</span><span data-i18n="menu.exit">ВЫХОД</span></button></li>
+        </ul>
+    </div>
+
+    <!-- CrystalCore brand mark, bottom-right.
+
+         Both halves are the studio's own artwork, not a redraw: they are
+         cut out of assets/crystalcore-logo.svg by assets/build-brand.js,
+         which also wires up the animation. Rebuild after any change to
+         the source art:   node assets/build-brand.js
+
+         They stay external <img> rather than inline SVG because the
+         lettering alone is 145 sub-paths — inlining both would bury this
+         file under 120KB of trace data. Animation lives inside the SVGs
+         (CSS in <img>-embedded SVG still runs), so the crystals keep
+         drifting without any script here. -->
+    <div class="boot-brand" aria-label="CrystalCore Studio">
+        <span class="by">DEV BY</span>
+        <div class="brand-lockup">
+            <img id="bootBrand" class="brand-mark"
+                 src="assets/brand-mark.svg" alt="" aria-hidden="true"
+                 width="78" height="95">
+
+            <span class="brand-wordmark" aria-hidden="true">
+                <img class="brand-word" src="assets/brand-wordmark.svg" alt="">
+                <span class="w2">// Studio</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- popup container (reused for LOAD / SETTINGS / EXTRA / EXIT) -->
+    <div class="boot-popup-back" id="bootPopupBack">
+        <div class="boot-popup" id="bootPopup" role="dialog" aria-modal="true">
+            <button class="close" id="bootPopupClose" data-i18n-aria="popup.close" aria-label="закрыть">&#10005;</button>
+            <h2 id="bootPopupTitle">SETTINGS</h2>
+            <div id="bootPopupBody"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- short CRT-overload flash used when transitioning into the terminal -->
+<div class="boot-overload" id="bootOverload"></div>
+
+<div class="shell" id="shell">
+
+    <!-- ============ TOP BAR ============ -->
+    <header class="topbar">
+        <div class="tag">
+            <span class="dot"></span>
+            <span>VOID&nbsp;//&nbsp;<span class="alice-core-mark">CORE_BUS</span>&nbsp;—&nbsp;<span data-i18n="topbar.title">EMERGENCY&nbsp;PITCH&nbsp;TERMINAL</span></span>
+        </div>
+        <div class="right">
+            <span data-i18n="topbar.uptime">UPTIME</span>&nbsp;<span id="uptime">00:00:00</span>
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <span data-i18n="topbar.integrity">INTEGRITY</span>&nbsp;<span id="integrity">38%</span>
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <span data-i18n="topbar.ch">CH</span>&nbsp;<span>/dev/core0</span>
+        </div>
+    </header>
+
+    <!-- ============ SIDE MENU ============ -->
+    <nav class="menu" id="menu" aria-label="slide navigation">
+        <button class="slide-btn active" data-slide="0" data-i18n="nav.slide_00">00 // ВЫЗОВ СИСТЕМЕ</button>
+        <button class="slide-btn"        data-slide="1" data-i18n="nav.slide_01">01 // ПРОБЛЕМАТИКА</button>
+        <button class="slide-btn"        data-slide="2" data-i18n="nav.slide_02">02 // МЕХАНИКА ВЫЖИВАНИЯ</button>
+        <button class="slide-btn"        data-slide="3" data-i18n="nav.slide_03">03 // АВТОНОМНЫЙ ИИ // CORE_BUS</button>
+        <button class="slide-btn"        data-slide="4" data-i18n="nav.slide_04">04 // ВРАЖДЕБНЫЙ ИНТЕРФЕЙС</button>
+        <button class="slide-btn"        data-slide="5" data-i18n="nav.slide_05">05 // РОАДМАП И БИЗНЕС</button>
+
+        <div class="menu-foot">
+            <div>[ NEIKON.exe ] <span data-i18n="menu.status">STATUS</span>:&nbsp;<span class="blink" data-i18n="menu.unstable">UNSTABLE</span></div>
+            <div>[ ALICE.core ]  <span data-i18n="menu.memory">MEMORY</span>:&nbsp;<span data-i18n="menu.fragmented">FRAGMENTED</span></div>
+            <div>[ host_layer ] <span data-i18n="menu.reality">REALITY</span>:&nbsp;<span data-i18n="menu.null">NULL</span></div>
+            <div style="margin-top:6px;" data-i18n="menu.controls_html" data-i18n-html="1">Управление: <span style="color:var(--blood)">←&nbsp;→</span> или <span style="color:var(--blood)">1..6</span></div>
+        </div>
+    </nav>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <main class="stage" id="stage" tabindex="0">
+        <div class="breadcrumb">
+            <span data-i18n="breadcrumb.root">ROOT</span> // <span data-i18n="breadcrumb.presentation">PRESENTATION</span> // <span class="here" id="crumb">SLIDE_00</span>
+        </div>
+        <h1 class="slide-title" id="slideTitle">
+            <span class="index">[00]</span><span id="slideTitleText">…</span>
+        </h1>
+        <div class="subtitle" id="slideSub">// инициализация…</div>
+        <div class="divider"></div>
+        <div class="body-text" id="slideBody">
+            <p data-i18n="main.loading">Загрузка ядра презентации…</p>
+        </div>
+    </main>
+
+    <!-- ============ ALICE CHAT ============ -->
+    <section class="alice" aria-label="alice live channel">
+        <div class="alice-head">
+            <div class="label"><span class="heart">&#9829;</span>ALICE :: <span data-i18n="alice.live_link">live link</span> // /dev/core0 // tty3</div>
+            <div class="stats"><span data-i18n="alice.sanity">SANITY</span>&nbsp;<span id="sanity">47.3%</span> &nbsp;|&nbsp; <span data-i18n="alice.packets">PACKETS</span>&nbsp;<span id="packets">0</span></div>
+        </div>
+        <div class="alice-stream" id="aliceStream" aria-live="polite"></div>
+        <div class="alice-input">
+            <span class="ps">operator@void-safe:~$</span>
+            <span style="color: var(--bone);" id="fakeCmd"></span>
+            <span class="fake-caret"></span>
+        </div>
+    </section>
+
+</div>
+
+<!-- ============================================================
+     DEMO GAME OVERLAY  (separate playable experience)
+     Opens from slide 02 ▶ ЗАПУСТИТЬ ДЕМО-ИГРУ.
+     States are managed by window.__openDemoGame() / __closeDemoGame()
+     and the engine in  below (see DemoGame IIFE).
+     ============================================================ -->
+<div class="demo-game" id="demoGame" role="dialog" aria-modal="true" aria-hidden="true" aria-label="TERMINAL: SHATTERED — playable demo">
+    <div class="dg-scanlines" aria-hidden="true"></div>
+    <div class="dg-vignette" aria-hidden="true"></div>
+    <button type="button" class="dg-close" id="dgClose" aria-label="закрыть демо" data-i18n-aria="demo.close.aria"><span data-i18n="demo.close">✕ ВЫЙТИ К СЛАЙДУ</span></button>
+
+
+    <!-- 1. BOOT -->
+    <div class="dg-stage dg-boot on" data-stage="boot">
+        <pre class="dg-boot-ascii" aria-hidden="true">       ╔═══════════════════════════════════════════════════╗
+       ║   ▓▓▓▓  TERMINAL :: SHATTERED  ▓▓▓▓  prototype   ║
+       ║   ─────────────────────────────────────────────  ║
+       ║         loading offline build · no cloud         ║
+       ║         input device   : keyboard                ║
+       ║         render layer   : html / css / js         ║
+       ║         ai voice layer : web speech (optional)   ║
+       ╚═══════════════════════════════════════════════════╝</pre>
+        <div class="dg-boot-loader">
+            <div class="dg-loadbar" aria-hidden="true"><i></i></div>
+            <div class="dg-boot-lines" id="dgBootLines"></div>
+        </div>
+    </div>
+
+    <!-- 2. DIFFICULTY -->
+    <div class="dg-stage dg-diff" data-stage="diff">
+        <h2 data-i18n="demo.diff.title">ВЫБЕРИ СЛОЖНОСТЬ</h2>
+        <!-- These are the Russian fallbacks the page shows before applyLocale()
+             runs; they must track the strings in js/10-i18n.js or the deck
+             advertises a game it no longer is. -->
+        <p class="dg-diff-lead" data-i18n="demo.diff.lead_html" data-i18n-html="1">это не сложность задач — это <strong>на каком языке ты готов их читать.</strong> одна и та же история, три синтаксиса.</p>
+        <div class="dg-diff-cards">
+            <button type="button" class="dg-diff-card easy" data-diff="easy">
+                <span class="dgtag" data-i18n="demo.diff.tag1">choice 01</span>
+                <h3 data-i18n="demo.diff.easy.name">EASY</h3>
+                <p data-i18n="demo.diff.easy.desc">Python. Спокойный проход: комната прощает промахи, подсказки открыты сразу, призраки только пугают. Хватит, чтобы разобраться в истории.</p>
+                <span class="dgmeta" data-i18n="demo.diff.easy.meta">// Python · подсветка ошибочных строк · подсказки открыты</span>
+            </button>
+            <button type="button" class="dg-diff-card medium" data-diff="medium">
+                <span class="dgtag" data-i18n="demo.diff.tag2">choice 02</span>
+                <h3 data-i18n="demo.diff.medium.name">MEDIUM</h3>
+                <p data-i18n="demo.diff.medium.desc_html" data-i18n-html="1">C++. Тот же сюжет и те же шесть задач, но код строже, а комната отвечает жёстче: ошибка ломает геометрию всерьёз, и это видно из окна терминала.</p>
+                <span class="dgmeta" data-i18n="demo.diff.medium.meta">// C++ · подсказки по запросу · геометрия ломается</span>
+            </button>
+            <button type="button" class="dg-diff-card hard" data-diff="hard">
+                <span class="dgtag" data-i18n="demo.diff.tag3">choice 03</span>
+                <h3 data-i18n="demo.diff.hard.name">HARD</h3>
+                <p data-i18n="demo.diff.hard.desc_html" data-i18n-html="1">Чистый Си. Экран глитчит под пальцами. Каждая ошибка остаётся в комнате до конца сеанса, подсказок почти нет — только то, что написано на опорах.</p>
+                <span class="dgmeta" data-i18n="demo.diff.hard.meta">// C · экран глитчит · подсказки редкие · ???</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         3. VOID  —  first-person 3D awakening.
+         Neikon comes round lying in an empty space. A glitching door
+         hangs far off in the dark; the only real light is the terminal
+         standing ahead and to the right. The player walks there under
+         their own power (WASD + mouse, or joystick + drag on a phone)
+         and switches it on — that starts the OS boot below.
+         The scene is drawn by the VoidScene module in main.js straight
+         into this canvas with hand-written WebGL — no libraries, so the
+         pitch stays a single offline bundle.
+         ============================================================ -->
+    <div class="dg-stage dg-void" data-stage="void">
+        <canvas class="dg-void-canvas" id="dgVoidCanvas"></canvas>
+
+        <!-- eyelids: shut at first, blink open over the wake-up beat -->
+        <div class="dg-void-lids" id="dgVoidLids" aria-hidden="true">
+            <i class="lid top"></i>
+            <i class="lid bot"></i>
+        </div>
+
+        <!-- Alice / narration line during the wake-up -->
+        <div class="dg-void-sub" id="dgVoidSub" aria-live="polite"></div>
+
+        <!-- bottom-left control legend, swapped per input type -->
+        <div class="dg-void-help" id="dgVoidHelp">
+            <span class="k" data-i18n="demo.void.help_html" data-i18n-html="1">
+                <b>W A S D</b> — идти · <b>мышь</b> — осмотреться · <b>E</b> — включить
+            </span>
+        </div>
+
+        <!-- what Neikon is currently trying to do, one line, in his own
+             voice — never a quest marker -->
+        <div class="dg-void-objective" id="dgVoidObjective"></div>
+
+        <!-- waypoint chevron + distance so nobody gets lost in the dark -->
+        <div class="dg-void-compass" id="dgVoidCompass" aria-hidden="true">
+            <i class="arrow"></i>
+            <span class="dist" id="dgVoidDist">--</span>
+            <span class="tag" data-i18n="demo.void.compass">терминал</span>
+        </div>
+
+        <!-- proximity prompt -->
+        <button type="button" class="dg-void-use" id="dgVoidUse">
+            <span class="key">E</span>
+            <span data-i18n="demo.void.use">ВКЛЮЧИТЬ ТЕРМИНАЛ</span>
+        </button>
+
+        <!-- touch layer: left thumb walks, right thumb looks -->
+        <div class="dg-void-touch" id="dgVoidTouch" aria-hidden="true">
+            <div class="dg-void-stick" id="dgVoidStick"><i></i></div>
+            <div class="dg-void-look" id="dgVoidLook"></div>
+        </div>
+
+    </div>
+
+    <!-- ============================================================
+         4. OS BOOT  —  what the terminal does when Neikon wakes it.
+         Four scripted phases: open-firmware POST, a Linux-style kernel
+         ring buffer, a graphical splash, then a desktop shell that
+         launches the Terminal app and hands control to the game stage.
+         Driven by the OsBoot module in main.js.
+         ============================================================ -->
+    <div class="dg-stage dg-os" data-stage="osboot">
+        <div class="dg-os-crt">
+
+            <!-- phase 1 :: firmware -->
+            <section class="dg-os-phase dg-os-post" data-phase="post">
+                <pre id="dgOsPost"></pre>
+            </section>
+
+            <!-- phase 2 :: kernel ring buffer -->
+            <section class="dg-os-phase dg-os-kernel" data-phase="kernel">
+                <pre id="dgOsKernel"></pre>
+            </section>
+
+            <!-- phase 3 :: graphical splash -->
+            <section class="dg-os-phase dg-os-splash" data-phase="splash">
+                <div class="os-mark" aria-hidden="true">
+                    <svg viewBox="0 0 120 140">
+                        <defs>
+                            <linearGradient id="osg" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%"   stop-color="#cdfdf3"/>
+                                <stop offset="60%"  stop-color="#5be7ff"/>
+                                <stop offset="100%" stop-color="#b890ff"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon class="os-shard" points="60,6 100,40 92,116 60,134 28,116 20,40"
+                                 fill="none" stroke="url(#osg)" stroke-width="1.6"/>
+                        <polyline class="os-shard" points="20,40 60,70 100,40" fill="none" stroke="url(#osg)" stroke-width="1"/>
+                        <polyline class="os-shard" points="28,116 60,70 92,116" fill="none" stroke="url(#osg)" stroke-width="1"/>
+                        <line class="os-shard" x1="60" y1="6" x2="60" y2="134" stroke="url(#osg)" stroke-width="0.8"/>
+                    </svg>
+                    <div class="os-ring"><i></i></div>
+                </div>
+                <div class="os-word">VOID<span>OS</span></div>
+                <div class="os-tagline" data-i18n="demo.os.splash.tag">// ядро 6.9.0-void · графическая оболочка crystal-shell</div>
+                <div class="os-status" id="dgOsStatus">…</div>
+                <div class="os-progress"><i id="dgOsProgress"></i></div>
+            </section>
+
+            <!-- phase 4 :: desktop shell -->
+            <section class="dg-os-phase dg-os-shell" data-phase="shell">
+                <div class="os-wall" aria-hidden="true"></div>
+
+                <header class="os-panel">
+                    <span class="os-menu">◈ crystal-shell</span>
+                    <span class="os-panel-mid" id="dgOsPanelHost">core0@void</span>
+                    <span class="os-tray">
+                        <span class="os-chip warn" data-i18n="demo.os.shell.integrity">INTEGRITY 38%</span>
+                        <span class="os-chip" id="dgOsClock">--:--</span>
+                    </span>
+                </header>
+
+                <ul class="os-dock" aria-hidden="true">
+                    <li class="os-ico files">▤</li>
+                    <li class="os-ico net">⚯</li>
+                    <li class="os-ico logs">☰</li>
+                    <li class="os-ico alice">♥</li>
+                    <li class="os-ico term active">▶_</li>
+                </ul>
+
+                <div class="os-widgets" aria-hidden="true">
+                    <div class="os-card">
+                        <span class="lbl" data-i18n="demo.os.shell.mem">ПАМЯТЬ</span>
+                        <div class="os-spark"><i style="--h:38%"></i><i style="--h:61%"></i><i style="--h:44%"></i><i style="--h:82%"></i><i style="--h:57%"></i><i style="--h:96%"></i><i style="--h:71%"></i></div>
+                        <span class="val">8192 MiB · 3 bad</span>
+                    </div>
+                    <div class="os-card">
+                        <span class="lbl" data-i18n="demo.os.shell.voice">ГОЛОСОВОЙ КАНАЛ</span>
+                        <div class="os-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <span class="val">/dev/core0 · tty3</span>
+                    </div>
+                </div>
+
+                <!-- the terminal window the shell opens by itself -->
+                <div class="os-win" id="dgOsWin">
+                    <div class="os-win-bar">
+                        <span class="os-dots"><i></i><i></i><i></i></span>
+                        <span class="os-win-title">operator@void-safe — /bin/ash</span>
+                    </div>
+                    <pre class="os-win-body" id="dgOsWinBody"></pre>
+                </div>
+            </section>
+        </div>
+
+        <button type="button" class="dg-os-skip" id="dgOsSkip" data-i18n="demo.os.skip">пропустить загрузку ▸</button>
+    </div>
+
+    <!-- ============================================================
+         5. DESK  —  the game itself: VoidOS, worked from the chair.
+         The 3D scene keeps rendering behind this panel, so a pylon
+         coming on or something walking in from the door is visible
+         past the edges of the screen while you type.
+         ============================================================ -->
+    <!-- ============================================================
+         5. DESK  —  crystal-shell, live.
+         Same furniture as the boot splash on purpose: the machine the
+         player watched come up is the machine they now use. The dock
+         launches apps into #dgWinLayer, where they can be dragged,
+         focused and closed like any desktop. Everything here can also
+         be done from the terminal — the graphical layer exists so a
+         non-technical juror is never stuck at a blank prompt.
+         ============================================================ -->
+    <div class="dg-stage dg-desk" data-stage="desk">
+        <div class="os-wall" aria-hidden="true"></div>
+
+        <header class="os-panel">
+            <span class="os-menu">◈ crystal-shell</span>
+            <span class="os-panel-mid">core0@void</span>
+            <span class="os-tray">
+                <span class="os-chip" id="dgDeskAnomalyChip">
+                    <b data-i18n="demo.desk.anomaly">АНОМАЛИИ</b>&nbsp;<i id="dgMeterAnomalyVal">0 / 45</i>
+                </span>
+                <span class="os-chip" id="dgDeskVolumeChip">
+                    <b data-i18n="demo.desk.volume">ТОМ</b>&nbsp;<i id="dgMeterVolumeVal">degraded</i>
+                </span>
+                <span class="os-chip" id="dgDeskClock">--:--</span>
+                <button type="button" class="os-standup" id="dgDeskLeave"
+                        data-i18n="demo.desk.leave">встать ⏎ esc</button>
+            </span>
+        </header>
+
+        <!-- dock :: every app is also a shell command, and vice versa -->
+        <ul class="os-dock" id="dgDock" data-i18n-aria="demo.desk.dock.aria" aria-label="панель приложений">
+            <li><button type="button" class="os-ico" data-app="files"    data-i18n-title="demo.app.files"    title="Файлы"><span class="os-gly">▤</span><span class="os-lbl" data-i18n="demo.app.files"></span></button></li>
+            <li><button type="button" class="os-ico" data-app="editor"   data-i18n-title="demo.app.editor"   title="Блокнот"><span class="os-gly">✎</span><span class="os-lbl" data-i18n="demo.app.editor"></span></button></li>
+            <li><button type="button" class="os-ico" data-app="system"   data-i18n-title="demo.app.system"   title="Система"><span class="os-gly">◎</span><span class="os-lbl" data-i18n="demo.app.system"></span></button></li>
+            <li><button type="button" class="os-ico" data-app="logs"     data-i18n-title="demo.app.logs"     title="Журналы"><span class="os-gly">☰</span><span class="os-lbl" data-i18n="demo.app.logs"></span></button></li>
+            <li><button type="button" class="os-ico alice" data-app="alice" data-i18n-title="demo.app.alice" title="CORE"><span class="os-gly">♥</span><span class="os-lbl" data-i18n="demo.app.alice"></span></button></li>
+            <li><button type="button" class="os-ico term active" data-app="terminal" data-i18n-title="demo.app.terminal" title="Терминал"><span class="os-gly">▶_</span><span class="os-lbl" data-i18n="demo.app.terminal"></span></button></li>
+        </ul>
+
+        <!-- where windows live -->
+        <div class="os-winlayer" id="dgWinLayer"></div>
+
+        <!-- one line of orientation, bottom-left, follows real progress -->
+        <div class="os-hintbar" id="dgDeskNudge">
+            <span class="ttl" data-i18n="demo.desk.next">// с чего начать</span>
+            <p id="dgDeskNudgeText"></p>
+        </div>
+
+
+        <!-- Inline code editor (opens via `edit` / `tasks` command) -->
+        <div class="dg-editor" id="dgEditor" aria-hidden="true">
+            <div class="ed-bar">
+                <span><span id="dgEdLang">EDITOR</span> :: <span class="ed-file" id="dgEdFile">/tmp/scratch.txt</span></span>
+                <button type="button" class="ed-x" id="dgEdClose" data-i18n="demo.ed.close">esc · close</button>
+            </div>
+            <div class="ed-prompt" id="dgEdPrompt">
+                <span class="ed-tag" id="dgEdTag" data-i18n="demo.ed.tag">task</span>
+                <span id="dgEdTitle" data-i18n="demo.ed.notask">— pick a task with the `edit` command</span>
+            </div>
+            <div class="ed-hint" id="dgEdHint"></div>
+            <div class="ed-code">
+                <div class="ed-gutter" id="dgEdGutter"></div>
+                <textarea class="ed-area" id="dgEdArea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+            <!-- Build output. Everything printed here is machine vocabulary
+                 and stays untranslated; only the header label is localized,
+                 and the body must never get a data-i18n attribute or
+                 applyLocale would overwrite the diagnostic with a key. -->
+            <div class="ed-out-head" id="dgEdOutHead">
+                <span data-i18n="demo.ed.diag.head">build output</span>
+                <span class="ed-out-cmd" id="dgEdOutCmd"></span>
+            </div>
+            <div class="ed-out" id="dgEdOut" aria-live="polite"></div>
+            <div class="ed-foot">
+                <span class="ed-status" id="dgEdStatus" data-i18n="demo.ed.statusIdle">// edit the code · then COMPILE &amp; RUN</span>
+                <span class="ed-actions">
+                    <button type="button" id="dgEdReset" data-i18n="demo.ed.reset">↺ reset</button>
+                    <button type="button" id="dgEdHintBtn" title="техническая подсказка" data-i18n="demo.ed.hint" data-i18n-title="demo.ed.hint.title">? hint</button>
+                    <button type="button" id="dgEdHintNoobBtn" class="ed-diag" title="живые показания датчиков комнаты" data-i18n="demo.ed.hintNoob" data-i18n-title="demo.ed.hintNoob.title">[ ДИАГНОСТИКА КОНТУРА ]</button>
+                    <button type="button" class="primary" id="dgEdRun" data-i18n="demo.ed.run">▶ compile &amp; run</button>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREDITS — after the bridge gives way (06-demo.js runCredits). Music:
+         assets/audio/credits_theme.mp3 if it is there, else GameAudio's own
+         theme. On HARD a transmission follows the last line. -->
+    <div class="dg-credits" id="dgCredits" aria-hidden="true">
+        <div class="dg-cr-roll" id="dgCrRoll">
+            <h2 class="dg-cr-title" data-i18n="demo.cr.title">CrystalCore Studio // terminal: shattered — Episode 0</h2>
+            <pre class="dg-cr-body" id="dgCrBody"></pre>
+            <p class="dg-cr-epi" id="dgCrEpi"></p>
+        </div>
+        <div class="dg-cr-secret" id="dgCrSecret">
+            <span class="head" data-i18n="demo.cr.secretHead">[ ПЕРЕХВАТ :: ЦИКЛ 42 ]</span>
+            <p id="dgCrSecretText"></p>
+        </div>
+        <button type="button" class="dg-cr-skip" id="dgCrSkip" data-i18n="demo.cr.skip">пропустить · esc</button>
+    </div>
+
+    <!-- 4. END -->
+    <div class="dg-stage dg-end" data-stage="end">
+        <h2 id="dgEndTitle">кадр обрывается.</h2>
+        <p class="dg-end-sub" id="dgEndSub">это была демо-сцена. в полной игре сюжет идёт дальше — но это уже не про экран.</p>
+        <pre class="dg-end-log" id="dgEndLog"></pre>
+        <div class="dg-end-actions">
+            <button type="button" id="dgRestart" data-i18n="demo.end.again">▶ СЫГРАТЬ СНОВА</button>
+            <button type="button" id="dgFeedbackEnd" data-i18n="demo.end.feedback" hidden>✎ ОСТАВИТЬ ОТЗЫВ ПЛЕЙТЕСТА</button>
+            <button type="button" id="dgExitEnd" data-i18n="demo.end.exit">⌂ В ГЛАВНОЕ МЕНЮ</button>
+        </div>
+    </div>
+</div>
+
+<!-- Loaded in order; `defer` keeps that order and waits for the DOM.
+     Classic scripts on purpose — they share one global scope and work
+     from file:// without a server. See docs/ARCHITECTURE.md. -->
+<!-- Load order is the whole contract here — see docs/ARCHITECTURE.md.
+     These are classic scripts sharing one global lexical scope, not
+     modules: `defer` preserves document order regardless of which
+     folder each file lives in, so grouping them below by what they
+     belong to (core / presentation / demo) is purely organizational
+     and changes nothing about how the page runs. -->
+<!-- Generated by serve.js / the voice studio from assets/voice/<locale>/.
+     Declares VOICE_CLIPS, which AliceVoice checks before falling back to
+     speech synthesis. Loaded first because it only declares a table and
+     everything below reads it at call time, never at load. -->
+<script src="js/core/00-voice-clips.js" defer></script>
+<!-- Generated by the voice studio. Translations of
+     Alice's deck lines, laid over the Russian base in 08-alice-lines.js. -->
+<script src="js/core/00-voice-text.js" defer></script>
+<!-- Refills the two tables above from serve.js while the deck is open, so a
+     take saved in studio.html plays on the next language switch. Does
+     nothing from file:// — the generated files stay in charge there. -->
+<script src="js/core/00-voice-sync.js" defer></script>
+<script src="js/core/01-audio.js" defer></script>
+<script src="js/presentation/02-slides.js" defer></script>
+<script src="js/demo/03-core-voice.js" defer></script>
+<script src="js/demo/04-void-scene.js" defer></script>
+<script src="js/demo/05-void-os.js" defer></script>
+<script src="js/demo/06-demo.js" defer></script>
+<script src="js/presentation/07-deck.js" defer></script>
+<script src="js/presentation/08-alice-lines.js" defer></script>
+<script src="js/presentation/09-alice-stream.js" defer></script>
+<script src="js/core/10-i18n.js" defer></script>
+<script src="js/core/10b-script-ru.js" defer></script>
+<script src="js/core/10c-script-intl.js" defer></script>
+<script src="js/core/11-settings.js" defer></script>
+<script src="js/demo/12-jury.js" defer></script>
+<script src="js/core/13-mobile.js" defer></script>
+<!-- Generated by `node voice/cues.js` from voice/scripts/<locale>.txt:
+     subtitle timings for the jury intro. Declares JURY_CUES only. -->
+<script src="js/presentation/14-jury-cues.js" defer></script>
+<script src="js/core/15-voice-media.js" defer></script>
+<script src="js/presentation/16-jury-intro.js" defer></script>
+<script src="js/presentation/16b-trailer.js" defer></script>
+<script src="js/core/17-evidence.js" defer></script>
+<script src="js/core/18-voice-extras.js" defer></script>
+<script src="js/core/19-neural-voice.js" defer></script>
+<script src="js/core/20-ai-sandbox.js" defer></script>
+<script src="js/core/21-backstage.js" defer></script>
+<script src="js/core/22-game-audio.js" defer></script>
+<!-- the voice-over index as a script (window.VO_MANIFEST): a page opened from disk cannot fetch manifest.json -->
+<script src="./voice/vo-manifest.js" defer></script>
+
+<script src="js/core/23-voice-cache.js" defer></script>
+<!-- the one voice queue: every spoken line in the game goes through it -->
+<script src="js/core/24-voice-queue.js" defer></script>
+<!-- playtest: survey + telemetry, then the game-first menu (tools/build-playtest.js) -->
+<script src="feedback-config.js" defer></script>
+<script src="feedback.js" defer></script>
+<script src="playtest/playtest.js" defer></script>
+
+<!-- ============================================================
+     JURY CHECKLIST  —  collapsible side panel pinned to the right
+     edge of the viewport. Guides judges through the deck and the
+     in-demo console. The <ol id="juryList"> is rendered by JS from
+     JURY_CHECKLIST_BY_LOCALE; only the chrome lives here. Hidden
+     while the boot / loading overlays are alive (body.booting).
+     ============================================================ -->
+<aside class="jury" id="jury" data-collapsed="1" aria-label="checklist for the jury">
+    <button type="button" class="jury-tab" id="juryTab" aria-controls="juryPanel" aria-expanded="false">
+        <span class="jury-tab-vert" data-i18n="jury.tab">ЧЕК-ЛИСТ // ЖЮРИ</span>
+    </button>
+    <div class="jury-panel" id="juryPanel" role="region" aria-labelledby="juryHead">
+        <header class="jury-head">
+            <div class="jury-eyebrow" data-i18n="jury.eyebrow">// ДЛЯ ЖЮРИ</div>
+            <h2 id="juryHead" data-i18n="jury.title">Чек-лист :: что попробовать</h2>
+            <p class="jury-lead" data-i18n="jury.lead">Краткая экскурсия по проекту. Пройди шаги по порядку — увидишь все ключевые механики.</p>
+            <button type="button" class="jury-close" id="juryClose" aria-label="закрыть чек-лист" data-i18n-aria="jury.close.aria">&#10005;</button>
+        </header>
+        <div class="jury-progress">
+            <div class="jury-progress-row">
+                <span><span data-i18n="jury.progress">пройдено</span>:&nbsp;<strong id="juryDone">0</strong>&nbsp;/&nbsp;<strong id="juryTotal">0</strong></span>
+                <span class="jury-pct" id="juryPct">0%</span>
+            </div>
+            <div class="jury-bar" aria-hidden="true"><i id="juryFill"></i></div>
+        </div>
+        <ol class="jury-list" id="juryList"></ol>
+        <footer class="jury-foot">
+            <button type="button" class="jury-reset" id="juryReset" data-i18n="jury.reset">сбросить отметки</button>
+            <span class="jury-tag">CRYSTALCORE // v0.3.1</span>
+        </footer>
+    </div>
+</aside>
+
+</body>
+</html>

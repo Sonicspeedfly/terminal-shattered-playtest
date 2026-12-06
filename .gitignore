@@ -1,0 +1,17 @@
+# made on the machine that runs serve.js — not source
+tools/piper/
+tools/https/
+tools/tts-cache/
+*.part
+.vo-local.json
+# surveys posted to the local server (/api/feedback)
+data/
+# screenshots, trailer scripts and other working files — kept, never published
+_dev_archive/
+# secrets, local tool output, scratch notes
+.env*
+.claude/
+claude-outputs/
+node_modules/
+*.log
+ОЗВУЧКА_*.md

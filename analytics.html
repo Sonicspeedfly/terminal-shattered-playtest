@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>VoidOS Telemetry Console</title>
+<!-- TERMINAL: SHATTERED — playtest analytics. Not linked from the game.
+     Loads surveys from the Google Apps Script collector (URL + admin key,
+     kept in this browser only), from the local serve.js (/api/feedback),
+     or from dropped .json / .csv files; a demo set shows the layout. -->
+<script>window.__STATIC_HOST = location.protocol === "file:" || /(^|\.)(github\.io|itch\.io|itch\.zone|hwcdn\.net|netlify\.app|vercel\.app|pages\.dev)$/.test(location.hostname);</script>
+<script src="feedback-config.js"></script>
+<style>
+:root {
+  --bg: #030709; --panel: rgba(8, 18, 22, 0.92); --line: rgba(126, 207, 196, 0.28); --line-hi: rgba(126, 207, 196, 0.7);
+  --ink: #e6f0f2; --dim: rgba(230, 240, 242, 0.58); --cyan: #7ecfc4; --cyan-hi: #b8fff4; --green: #6effb3;
+  --amber: #ffd59a; --red: #ff6a6a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.5 "Courier New", monospace; }
+body { min-height: 100vh; background:
+  radial-gradient(ellipse at 50% 0%, rgba(126, 207, 196, 0.08), transparent 60%),
+  repeating-linear-gradient(0deg, rgba(126, 207, 196, 0.03) 0 1px, transparent 1px 3px), var(--bg); }
+header { padding: 18px 20px 6px; }
+h1 { margin: 0; font-size: 15px; letter-spacing: 0.22em; font-weight: normal; color: var(--cyan-hi); }
+h1 small { display: block; color: var(--dim); letter-spacing: 0.1em; font-size: 11px; margin-top: 4px; }
+main { padding: 10px 20px 40px; display: grid; gap: 14px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; }
+.panel h2 { margin: 0 0 10px; font-size: 11.5px; letter-spacing: 0.2em; color: var(--cyan); font-weight: normal; text-transform: uppercase; }
+input, select, button { font: inherit; color: var(--ink); background: rgba(0, 0, 0, 0.45); border: 1px solid var(--line); padding: 7px 9px; }
+input:focus, select:focus { outline: none; border-color: var(--line-hi); }
+button { cursor: pointer; background: rgba(126, 207, 196, 0.05); }
+button:hover { border-color: var(--line-hi); color: #fff; }
+button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgba(126, 207, 196, 0.15); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row input[type=text], .row input[type=password] { flex: 1 1 220px; min-width: 0; }
+.drop { margin-top: 10px; padding: 12px; border: 1px dashed var(--line); color: var(--dim); text-align: center; }
+.drop.hot { border-color: var(--cyan-hi); color: var(--cyan-hi); }
+.status { margin-top: 8px; color: var(--dim); font-size: 12px; min-height: 18px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi { border: 1px solid var(--line); padding: 10px 12px; background: rgba(0, 0, 0, 0.3); }
+.kpi b { display: block; font-size: 24px; font-weight: normal; color: var(--cyan-hi); letter-spacing: 0.04em; }
+.kpi span { color: var(--dim); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: minmax(110px, 40%) 1fr 54px; gap: 8px; align-items: center; font-size: 12px; }
+.bar .lbl { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .trk { height: 12px; background: rgba(126, 207, 196, 0.08); border: 1px solid rgba(126, 207, 196, 0.18); }
+.bar .fil { height: 100%; background: linear-gradient(90deg, rgba(126, 207, 196, 0.5), var(--cyan)); box-shadow: 0 0 8px rgba(126, 207, 196, 0.4); }
+.bar .num { text-align: right; color: var(--dim); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.filters input { flex: 1 1 180px; min-width: 0; }
+.list { display: grid; gap: 6px; max-height: 70vh; overflow: auto; padding-right: 4px; }
+.card { border: 1px solid var(--line); padding: 9px 11px; cursor: pointer; background: rgba(0, 0, 0, 0.28); }
+.card:hover, .card.sel { border-color: var(--cyan-hi); background: rgba(126, 207, 196, 0.08); }
+.card .top { display: flex; justify-content: space-between; gap: 8px; }
+.card .who { color: var(--cyan-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .meta { color: var(--dim); font-size: 11.5px; }
+.card .quote { margin-top: 4px; color: var(--ink); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
+.tag { display: inline-block; padding: 1px 6px; margin: 2px 4px 0 0; border: 1px solid var(--line); font-size: 11px; color: var(--ink); }
+.tag.g { border-color: var(--green); color: var(--green); } .tag.a { border-color: var(--amber); color: var(--amber); } .tag.r { border-color: var(--red); color: var(--red); }
+.dossier { position: sticky; top: 10px; }
+.dossier .empty { color: var(--dim); }
+.dossier h3 { margin: 0 0 2px; font-size: 16px; color: var(--cyan-hi); font-weight: normal; letter-spacing: 0.08em; }
+.dossier .sub { color: var(--dim); font-size: 11.5px; margin-bottom: 12px; word-break: break-all; }
+.dossier .sec { margin-top: 14px; }
+.dossier .sec > div:first-child { color: var(--cyan); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 6px; }
+.answer { white-space: pre-wrap; border-left: 2px solid var(--line-hi); padding: 6px 10px; background: rgba(0, 0, 0, 0.35); font-size: 13px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; font-size: 12px; }
+.facts span { color: var(--dim); }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } .dossier { position: static; } }
+</style>
+</head>
+<body>
+<header><h1>VoidOS // TELEMETRY &amp; PLAYTEST ANALYTICS CONSOLE<small>terminal: shattered · playtest surveys · не для игроков</small></h1></header>
+<main>
+  <section class="panel">
+    <h2>источник данных</h2>
+    <div class="row">
+      <input type="text" id="url" placeholder="URL веб-приложения Apps Script (…/exec)">
+      <input type="password" id="key" placeholder="ADMIN_READ_KEY">
+      <button id="loadCloud">[ загрузить из облака ]</button>
+      <button id="loadLocal">[ локальный сервер ]</button>
+      <button id="demo">[ demo sample data ]</button>
+      <button id="expCsv">[ export CSV ]</button>
+      <button id="expJson">[ export JSON ]</button>
+    </div>
+    <div class="drop" id="drop">перетащите сюда .json или .csv с отзывами (или <label style="text-decoration:underline;cursor:pointer">выберите файл<input type="file" id="file" accept=".json,.csv" hidden multiple></label>)</div>
+    <div class="status" id="status">…</div>
+  </section>
+
+  <section class="panel"><h2>сводка</h2><div class="kpis" id="kpis"></div></section>
+
+  <section class="charts">
+    <div class="panel"><h2>средние оценки (из 5)</h2><div class="bars" id="cRatings"></div></div>
+    <div class="panel"><h2>докуда дошли (воронка)</h2><div class="bars" id="cStages"></div></div>
+    <div class="panel"><h2>что зацепило</h2><div class="bars" id="cTags"></div></div>
+    <div class="panel"><h2>steam: намерение</h2><div class="bars" id="cSteam"></div></div>
+    <div class="panel"><h2>сложность / язык ядра</h2><div class="bars" id="cDiff"></div></div>
+    <div class="panel"><h2>вход / язык интерфейса</h2><div class="bars" id="cEntry"></div></div>
+  </section>
+
+  <section class="split">
+    <div class="panel">
+      <h2>все отзывы</h2>
+      <div class="filters">
+        <input type="text" id="q" placeholder="поиск по тексту, нику, городу…">
+        <select id="fStatus"><option value="">статус: все</option></select>
+        <select id="fScore"><option value="">оценка: любая</option><option value="4">средняя ≥ 4</option><option value="3">средняя ≥ 3</option><option value="-3">средняя &lt; 3</option></select>
+        <select id="fLang"><option value="">язык: все</option></select>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="panel dossier" id="dossier"><div class="empty">выберите отзыв слева — здесь будет полное досье: все оценки, теги и ответы дословно.</div></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const LS = { url: "ts_admin_url", key: "ts_admin_key" };
+  const STATUS = { finished: "Прошёл до финала", stuck: "Остановился на задаче", sandbox: "Изучал полигон", menu: "Меню и трейлер" };
+  const TAGS = { code: "Взлом реальности кодом", atmo: "Атмосфера и саунд", prologue: "Пролог и пробуждение",
+                 alice: "Сюжет и ИИ Элис", sandbox: "Тестовый полигон", trailer: "Трейлер" };
+  const STEAM = { yes: "Точно в вишлист", maybe: "Интересно, доработать", hard: "Слишком сложно с кодом", no: "Не мой жанр" };
+  const RATES = { atmosphere: "Атмосфера, звук, визуал", clarity: "Понятность терминала", hook: "Интерес / Hook" };
+  const STAGES = ["menu", "prologue", "awakening", "room", "task_1", "task_2", "task_3", "task_4", "task_5", "completed"];
+  const COLS = ["receivedAt", "sessionId", "submittedAt", "build", "lang", "entryMode", "furthestStageReached", "difficultyMode",
+    "durationSec", "compileAttempts", "hintsUsed", "tasksSolved", "ending", "trailerWatched", "sandboxVisited", "secretsOpened",
+    "screen", "userAgentSummary", "callsign", "status", "r_atmosphere", "r_clarity", "r_hook", "liked", "steam", "issues", "memorable"];
+  let items = [], sel = null, demoOn = false, real = [];
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const status = t => { $("status").textContent = t; };
+  const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
+  const bool = v => v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
+
+  /* the game's nested payload, a flat sheet/CSV row, or a sheet row with raw JSON — one shape */
+  function norm(x) {
+    if (!x || typeof x !== "object") return null;
+    if (typeof x.raw === "string" && x.raw.charAt(0) === "{") { try { const r = JSON.parse(x.raw); r.receivedAt = r.receivedAt || x.receivedAt; return norm(r); } catch (e) {} }
+    const t = x.telemetry || x, a = x.answers || x, r = a.ratings || {};
+    const liked = Array.isArray(a.liked) ? a.liked : String(a.liked || "").split(/\s*,\s*/).filter(Boolean);
+    const o = {
+      id: x.sessionId || t.sessionId || "", when: x.submittedAt || x.receivedAt || t.startedAt || "", build: x.build || "",
+      callsign: a.callsign || "", status: a.status || "", steam: a.steam || "", liked: liked,
+      issues: a.issues || "", memorable: a.memorable || "",
+      r: { atmosphere: num(r.atmosphere != null ? r.atmosphere : x.r_atmosphere), clarity: num(r.clarity != null ? r.clarity : x.r_clarity),
+           hook: num(r.hook != null ? r.hook : x.r_hook) },
+      t: {
+        lang: t.lang || "", entryMode: t.entryMode || "", stage: t.furthestStageReached || "", diff: t.difficultyMode || "",
+        dur: num(t.durationSec), compile: num(t.compileAttempts), hints: num(t.hintsUsed), tasks: num(t.tasksSolved), ending: t.ending || "",
+        trailer: bool(t.trailerWatched), sandbox: bool(t.sandboxVisited), secrets: bool(t.secretsOpened), screen: t.screen || "", ua: t.userAgentSummary || ""
+      }
+    };
+    const rs = Object.values(o.r).filter(v => v != null);
+    o.avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
+    return o.id || o.issues || o.memorable || o.avg != null ? o : null;
+  }
+  function setData(list, source) {
+    const seen = new Set();
+    real = list.map(norm).filter(Boolean).filter(o => { const k = o.id + "|" + o.when; if (seen.has(k)) return false; seen.add(k); return true; });
+    real.sort((a, b) => String(b.when).localeCompare(String(a.when)));
+    demoOn = false; $("demo").classList.remove("on");
+    items = real; sel = null;
+    status(source + ": " + real.length + " отзывов");
+    render();
+  }
+  function addData(list, source) { setData(real.map(denorm).concat(list), source); }
+  function denorm(o) { return { sessionId: o.id, submittedAt: o.when, build: o.build,
+    telemetry: { lang: o.t.lang, entryMode: o.t.entryMode, furthestStageReached: o.t.stage, difficultyMode: o.t.diff, durationSec: o.t.dur,
+      compileAttempts: o.t.compile, hintsUsed: o.t.hints, tasksSolved: o.t.tasks, ending: o.t.ending, trailerWatched: o.t.trailer,
+      sandboxVisited: o.t.sandbox, secretsOpened: o.t.secrets, screen: o.t.screen, userAgentSummary: o.t.ua },
+    answers: { callsign: o.callsign, status: o.status, ratings: o.r, liked: o.liked, steam: o.steam, issues: o.issues, memorable: o.memorable } }; }
+
+  /* ---- loading ---- */
+  async function loadCloud() {
+    const url = $("url").value.trim(), key = $("key").value.trim();
+    if (!url) return status("укажите URL веб-приложения");
+    try { localStorage.setItem(LS.url, url); localStorage.setItem(LS.key, key); } catch (e) {}
+    status("загружаю из облака…");
+    try {
+      const r = await fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "key=" + encodeURIComponent(key));
+      const j = await r.json();
+      if (!j.ok) return status("облако отказало: " + (j.error || r.status));
+      setData(j.items || [], "облако");
+    } catch (e) { status("облако недоступно: " + e.message); }
+  }
+  async function loadLocal(quiet) {
+    if (window.__STATIC_HOST) { if (!quiet) status("это статический хостинг: локального сервера здесь нет"); return false; }
+    try {
+      const r = await fetch("api/feedback", { cache: "no-store" });
+      if (!r.ok) { if (!quiet) status("локальный сервер: " + r.status + (r.status === 403 ? " (читать можно только на этом компьютере)" : "")); return false; }
+      const j = await r.json();
+      setData(j.items || [], "локальный сервер (data/feedback.json)");
+      return true;
+    } catch (e) { if (!quiet) status("локальный сервер не отвечает"); return false; }
+  }
+  function parseCsv(text) {
+    const rows = []; let row = [], f = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+      else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    const head = rows.shift() || [];
+    return rows.filter(r => r.some(Boolean)).map(r => { const o = {}; head.forEach((h, i) => o[h.trim()] = r[i]); return o; });
+  }
+  function readFiles(files) {
+    Array.from(files).forEach(file => {
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          let list;
+          if (/\.csv$/i.test(file.name)) list = parseCsv(rd.result);
+          else { const j = JSON.parse(rd.result); list = Array.isArray(j) ? j : (j.items || [j]); }
+          addData(list, "файл " + file.name);
+        } catch (e) { status("не прочитал " + file.name + ": " + e.message); }
+      };
+      rd.readAsText(file);
+    });
+  }
+
+  /* ---- demo ---- */
+  function demo() {
+    if (demoOn) { demoOn = false; $("demo").classList.remove("on"); items = real; sel = null; status("демо выключено"); return render(); }
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const texts = ["не понял сразу, что readme надо открыть через cat", "в прологе хочется бежать, а он еле идёт — так и задумано?",
+      "interlock.c: долго искал, где стоит число", "всё понятно, вылетов не было", "звук в коридоре — мурашки", "на телефоне клавиатура перекрывает терминал"];
+    const best = ["момент, когда пол рассыпается", "голос Элис в журнале якорей", "лампа загорается от моего кода", "трейлер на загрузке", "пробуждение на полу"];
+    const list = [];
+    for (let i = 0; i < 24; i++) {
+      const fin = Math.random() < 0.45, stage = fin ? "completed" : pick(["menu", "prologue", "awakening", "room", "task_1", "task_2", "task_3"]);
+      list.push({ sessionId: "demo-" + i.toString(16).padStart(4, "0") + Math.random().toString(16).slice(2, 10), submittedAt: new Date(Date.now() - i * 3.6e6).toISOString(),
+        telemetry: { lang: pick(["ru", "ru", "en", "tj"]), entryMode: pick(["story", "story", "sandbox", "direct_feedback"]), furthestStageReached: stage,
+          difficultyMode: pick(["python", "cpp", "c"]), durationSec: 120 + Math.round(Math.random() * 1500), compileAttempts: Math.round(Math.random() * 14),
+          hintsUsed: Math.round(Math.random() * 5), tasksSolved: fin ? 5 : Math.round(Math.random() * 3), ending: fin ? pick(["win", "partial"]) : "",
+          trailerWatched: Math.random() < 0.6, sandboxVisited: Math.random() < 0.4, secretsOpened: Math.random() < 0.3, screen: pick(["1920x1080", "1366x768", "412x915"]),
+          userAgentSummary: pick(["Chrome 140 · Windows", "Firefox 132 · Linux", "Chrome 140 · Android · mobile"]) },
+        answers: { callsign: pick(["", "dushanbe_dev", "@neo_tj", "Худжанд", "kostya", ""]), status: fin ? "finished" : pick(["stuck", "sandbox", "menu"]),
+          ratings: { atmosphere: 3 + Math.round(Math.random() * 2), clarity: 1 + Math.round(Math.random() * 4), hook: 2 + Math.round(Math.random() * 3) },
+          liked: Object.keys(TAGS).filter(() => Math.random() < 0.35), steam: pick(["yes", "yes", "maybe", "hard", "no"]), issues: pick(texts), memorable: pick(best) } });
+    }
+    items = list.map(norm); demoOn = true; sel = null; $("demo").classList.add("on");
+    status("демо-данные: 24 вымышленных отзыва (не сохраняются)");
+    render();
+  }
+
+  /* ---- export ---- */
+  function save(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function toCsv() {
+    const cell = v => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = filtered().map(o => ({ receivedAt: "", sessionId: o.id, submittedAt: o.when, build: o.build, lang: o.t.lang, entryMode: o.t.entryMode,
+      furthestStageReached: o.t.stage, difficultyMode: o.t.diff, durationSec: o.t.dur, compileAttempts: o.t.compile, hintsUsed: o.t.hints,
+      tasksSolved: o.t.tasks, ending: o.t.ending, trailerWatched: o.t.trailer, sandboxVisited: o.t.sandbox, secretsOpened: o.t.secrets,
+      screen: o.t.screen, userAgentSummary: o.t.ua, callsign: o.callsign, status: o.status, r_atmosphere: o.r.atmosphere, r_clarity: o.r.clarity,
+      r_hook: o.r.hook, liked: o.liked.join(", "), steam: o.steam, issues: o.issues, memorable: o.memorable }));
+    return "﻿" + [COLS.join(",")].concat(rows.map(r => COLS.map(c => cell(r[c])).join(","))).join("\r\n");
+  }
+
+  /* ---- render ---- */
+  function filtered() {
+    const q = $("q").value.trim().toLowerCase(), st = $("fStatus").value, sc = +$("fScore").value || 0, lg = $("fLang").value;
+    return items.filter(o => {
+      if (st && o.status !== st) return false;
+      if (lg && o.t.lang !== lg) return false;
+      if (sc > 0 && !(o.avg != null && o.avg >= sc)) return false;
+      if (sc < 0 && !(o.avg != null && o.avg < -sc)) return false;
+      if (q && ![o.callsign, o.issues, o.memorable, o.id, o.t.ua, o.liked.join(" ")].join(" ").toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+  function bars(el, rows, max, fmt) {
+    max = max || Math.max(1, ...rows.map(r => r[1]));
+    el.innerHTML = rows.length ? rows.map(r => '<div class="bar"><span class="lbl" title="' + esc(r[0]) + '">' + esc(r[0]) + '</span><span class="trk"><span class="fil" style="display:block;width:' +
+      (100 * r[1] / max).toFixed(1) + '%"></span></span><span class="num">' + (fmt ? fmt(r[1], r) : r[1]) + '</span></div>').join("") : '<span style="color:var(--dim)">нет данных</span>';
+  }
+  const count = (list, f) => { const m = {}; list.forEach(o => [].concat(f(o)).forEach(k => { if (k) m[k] = (m[k] || 0) + 1; })); return m; };
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "—";
+  const avg = (list, k) => { const v = list.map(o => o.r[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+
+  function render() {
+    const all = items, n = all.length;
+    const fin = all.filter(o => o.t.stage === "completed" || o.status === "finished").length;
+    const wish = all.filter(o => o.steam === "yes").length;
+    const durs = all.map(o => o.t.dur).filter(x => x != null).sort((a, b) => a - b);
+    const med = durs.length ? durs[Math.floor(durs.length / 2)] : null;
+    $("kpis").innerHTML = [
+      [n, "ответов"], [pct(fin, n), "дошли до финала"], [pct(wish, n), "точно в вишлист"],
+      [n ? avg(all, "atmosphere").toFixed(1) : "—", "атмосфера / 5"], [n ? avg(all, "clarity").toFixed(1) : "—", "понятность / 5"],
+      [n ? avg(all, "hook").toFixed(1) : "—", "интерес / 5"], [med != null ? Math.round(med / 60) + " мин" : "—", "медиана сессии"]
+    ].map(k => '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + esc(k[1]) + '</span></div>').join("");
+
+    bars($("cRatings"), Object.keys(RATES).map(k => [RATES[k], +avg(all, k).toFixed(2)]), 5, v => v.toFixed(1));
+    const rank = s => s === "completed" ? 99 : (STAGES.indexOf(s) < 0 ? -1 : STAGES.indexOf(s));
+    bars($("cStages"), STAGES.map(s => [s, all.filter(o => rank(o.t.stage) >= rank(s)).length]).filter((r, i) => i < 4 || r[1] > 0), n, (v) => v + " · " + pct(v, n));
+    const tg = count(all, o => o.liked);
+    bars($("cTags"), Object.keys(tg).sort((a, b) => tg[b] - tg[a]).map(k => [TAGS[k] || k, tg[k]]), n, v => pct(v, n));
+    const sm = count(all, o => o.steam);
+    bars($("cSteam"), Object.keys(STEAM).map(k => [STEAM[k], sm[k] || 0]), n, v => pct(v, n));
+    const df = count(all, o => o.t.diff);
+    bars($("cDiff"), Object.keys(df).sort().map(k => [({ python: "Python (easy)", cpp: "C++ (medium)", c: "C (hard)" })[k] || k, df[k]]), n);
+    const en = count(all, o => o.t.entryMode ? "вход: " + o.t.entryMode : ""), lg = count(all, o => o.t.lang ? "язык: " + o.t.lang : "");
+    bars($("cEntry"), Object.entries(en).concat(Object.entries(lg)), n);
+
+    const fs = $("fStatus"), fl = $("fLang"), keepS = fs.value, keepL = fl.value;
+    fs.innerHTML = '<option value="">статус: все</option>' + Object.keys(STATUS).map(k => '<option value="' + k + '">' + esc(STATUS[k]) + '</option>').join("");
+    fl.innerHTML = '<option value="">язык: все</option>' + Object.keys(count(all, o => o.t.lang)).sort().map(k => '<option>' + esc(k) + '</option>').join("");
+    fs.value = keepS; fl.value = keepL;
+    renderList();
+  }
+  function stars(v) { return v == null ? "—" : "▮".repeat(v) + "▯".repeat(5 - v) + " " + v; }
+  function renderList() {
+    const list = filtered();
+    $("list").innerHTML = list.length ? list.map((o, i) => {
+      const cls = o.avg == null ? "" : (o.avg >= 4 ? "g" : o.avg >= 3 ? "a" : "r");
+      return '<div class="card' + (sel === o ? " sel" : "") + '" data-i="' + i + '"><div class="top"><span class="who">' + esc(o.callsign || "аноним · " + String(o.id).slice(0, 8)) +
+        '</span><span class="tag ' + cls + '">' + (o.avg != null ? o.avg.toFixed(1) : "—") + '</span></div><div class="meta">' + esc(String(o.when).replace("T", " ").slice(0, 16)) + ' · ' +
+        esc(STATUS[o.status] || o.status || "—") + ' · ' + esc(o.t.lang || "?") + ' · ' + esc(o.t.stage || "?") + '</div><div class="quote">' + esc(o.issues || o.memorable || "—") + '</div></div>';
+    }).join("") : '<span style="color:var(--dim)">ничего не подходит под фильтр</span>';
+    $("list").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => { sel = list[+c.dataset.i]; renderList(); dossier(sel); }));
+  }
+  function dossier(o) {
+    const d = $("dossier");
+    if (!o) { d.innerHTML = '<div class="empty">выберите отзыв слева</div>'; return; }
+    const mins = o.t.dur != null ? Math.floor(o.t.dur / 60) + " мин " + (o.t.dur % 60) + " с" : "—";
+    const fact = (k, v) => '<div><span>' + esc(k) + ':</span> ' + esc(v == null || v === "" ? "—" : v) + '</div>';
+    d.innerHTML = '<h3>' + esc(o.callsign || "аноним") + '</h3><div class="sub">' + esc(o.id) + ' · ' + esc(String(o.when).replace("T", " ").slice(0, 19)) + (o.build ? " · " + esc(o.build) : "") + '</div>' +
+      '<div class="sec"><div>оценки</div><div class="bars">' + Object.keys(RATES).map(k => '<div class="bar"><span class="lbl">' + esc(RATES[k]) +
+        '</span><span class="trk"><span class="fil" style="display:block;width:' + (o.r[k] ? o.r[k] * 20 : 0) + '%"></span></span><span class="num">' + (o.r[k] || "—") + '/5</span></div>').join("") + '</div></div>' +
+      '<div class="sec"><div>статус · steam · теги</div><span class="tag">' + esc(STATUS[o.status] || o.status || "—") + '</span><span class="tag ' +
+        (o.steam === "yes" ? "g" : o.steam === "maybe" ? "a" : o.steam ? "r" : "") + '">' + esc(STEAM[o.steam] || o.steam || "steam: —") + '</span><br>' +
+        (o.liked.length ? o.liked.map(k => '<span class="tag">' + esc(TAGS[k] || k) + '</span>').join("") : '<span style="color:var(--dim)">теги не выбраны</span>') + '</div>' +
+      '<div class="sec"><div>затыки, непонимание, баги</div><div class="answer">' + esc(o.issues || "—") + '</div></div>' +
+      '<div class="sec"><div>что запомнилось и что улучшить</div><div class="answer">' + esc(o.memorable || "—") + '</div></div>' +
+      '<div class="sec"><div>телеметрия сессии</div><div class="facts">' +
+        fact("длительность", mins) + fact("дошёл до", o.t.stage) + fact("финал", o.t.ending) + fact("сложность", o.t.diff) +
+        fact("компиляций", o.t.compile) + fact("подсказок", o.t.hints) + fact("задач решено", o.t.tasks) + fact("вход", o.t.entryMode) +
+        fact("язык", o.t.lang) + fact("трейлер", o.t.trailer ? "да" : "нет") + fact("полигон", o.t.sandbox ? "да" : "нет") +
+        fact("архив", o.t.secrets ? "да" : "нет") + fact("экран", o.t.screen) + fact("устройство", o.t.ua) + '</div></div>';
+  }
+
+  /* ---- wiring ---- */
+  const cfg = window.FEEDBACK_CONFIG || {};
+  try { $("url").value = localStorage.getItem(LS.url) || cfg.TELEMETRY_ENDPOINT_URL || ""; $("key").value = localStorage.getItem(LS.key) || ""; } catch (e) {}
+  $("loadCloud").onclick = loadCloud;
+  $("loadLocal").onclick = () => loadLocal(false);
+  $("demo").onclick = demo;
+  $("expCsv").onclick = () => save("terminal-shattered-feedback.csv", toCsv(), "text/csv;charset=utf-8");
+  $("expJson").onclick = () => save("terminal-shattered-feedback.json", JSON.stringify(filtered().map(denorm), null, 1), "application/json");
+  ["q", "fStatus", "fScore", "fLang"].forEach(id => $(id).addEventListener("input", renderList));
+  $("file").onchange = e => readFiles(e.target.files);
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("hot"); }));
+  ["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || e.target === drop) drop.classList.remove("hot"); }));
+  document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+  render();
+  /* on this computer with serve.js: show what is in data/feedback.json straight away */
+  loadLocal(true).then(ok => { if (!ok) status($("url").value ? "укажите ключ и нажмите «загрузить из облака», или перетащите файл" : "нет данных: облако не настроено, локального сервера нет — перетащите файл или включите демо"); });
+})();
+</script>
+</body>
+</html>
