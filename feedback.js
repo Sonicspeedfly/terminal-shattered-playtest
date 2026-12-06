@@ -285,20 +285,31 @@ const Feedback = (function () {
         const cfg = window.FEEDBACK_CONFIG || {}, list = [];
         if (cfg.TELEMETRY_ENDPOINT_URL) list.push(function (item) {
             return fetch(cfg.TELEMETRY_ENDPOINT_URL, { method: "POST", redirect: "follow",
-                headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(item) })
-                .then(function (r) { return r.ok; });
+                    headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(item) })
+                    .then(function (r) { return r.ok; });
         });
         if (cfg.FORMSUBMIT_EMAIL && location.protocol !== "file:") list.push(function (item) {
-            return fetch("https://formsubmit.co/ajax/" + encodeURIComponent(cfg.FORMSUBMIT_EMAIL), {
-                method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-                body: JSON.stringify({ _subject: "terminal:shattered playtest " + item.sessionId.slice(0, 8), _template: "box",
-                                       report: JSON.stringify(item, null, 2) }) })
+            /* шлём прямой чистый JSON без %40 в адресе */
+            const targetUrl = "https://formsubmit.co/ajax/" + cfg.FORMSUBMIT_EMAIL;
+            return fetch(targetUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        _subject: "terminal:shattered playtest " + item.sessionId.slice(0, 8),
+                        _template: "box",
+                        callsign: (item.answers && item.answers.callsign) || "anonymous",
+                        status: (item.answers && item.answers.status) || "",
+                        ratings: JSON.stringify((item.answers && item.answers.ratings) || {}),
+                        steam: (item.answers && item.answers.steam) || "",
+                        report: JSON.stringify(item, null, 2)
+                    })
+                })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (j) { return !!j && String(j.success) === "true"; });
-        });
-        return list;
-    }
-    function remote() { return targets().length > 0; }
+            });
+            return list;
+        }
+        function remote() { return targets().length > 0; }
 
     /* send whatever is waiting; true if all of it went somewhere */
     function flush() {
