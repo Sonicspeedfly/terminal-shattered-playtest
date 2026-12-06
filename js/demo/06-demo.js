@@ -2458,9 +2458,21 @@
             if (Math.abs(dist - hintLastDist) > 0.05) { hintLastDist = dist; hintActivity(); }
             voidBestDist = Math.min(voidBestDist, dist);
             if (elVoidDist) elVoidDist.textContent = dist.toFixed(1) + " m";
+            /* АВТО-ВХОД В КОРИДОР: если шлюз открыт и игрок подошёл к порогу ближе 2.8 м — запускаем финал! */
+            if (target && target.id === "door" && (VoidOS.world.door === "open" || VoidOS.world.unlocked)) {
+                if (dist < 2.8) {
+                    playEnding();
+                    return;
+                }
+            }
+
             let near = (typeof target !== "undefined" && target) ? target : null;
-            if (near && near.id === "door" && VoidOS.world.door === "open") near = null;   // nothing to press: walk through
+            /* У открытого шлюза скрываем плашку [E], но оставляем готовность к шагу */
+            if (near && near.id === "door" && VoidOS.world.door === "open") {
+                near = null;
+            }
             const inReach = !!near;
+
             if (elVoidUse && near) {
                 const key = near.id === "terminal"
                     ? (state.osBooted ? "demo.void.sit" : "demo.void.use")
@@ -2506,6 +2518,11 @@
            leave a copy in the terminal so it is not lost when they sit. */
         function onVoidExamine(id) {
             playerActed();
+            /* Если нажали на открытый шлюз — сразу в финал! */
+            if (id === "door" && (VoidOS.world.door === "open" || VoidOS.world.unlocked)) {
+                playEnding();
+                return;
+            }
             const res = VoidOS.examine(id);
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
