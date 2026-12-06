@@ -288,29 +288,35 @@ const Feedback = (function () {
                     headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(item) })
                     .then(function (r) { return r.ok; });
         });
-        if (cfg.FORMSUBMIT_EMAIL && location.protocol !== "file:") list.push(function (item) {
-            /* шлём прямой чистый JSON без %40 в адресе */
-            const targetUrl = "https://api.web3forms.com/submit";
-            return fetch(targetUrl, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
-                    body: JSON.stringify({
-                        _subject: "terminal:shattered playtest " + item.sessionId.slice(0, 8),
-                        _template: "box",
-                        access_key: "696e7d17-8fc4-4698-838a-04089e550748",
-                        callsign: (item.answers && item.answers.callsign) || "anonymous",
-                        status: (item.answers && item.answers.status) || "",
-                        ratings: JSON.stringify((item.answers && item.answers.ratings) || {}),
-                        steam: (item.answers && item.answers.steam) || "",
-                        report: JSON.stringify(item, null, 2)
-                    })
+
+        /* Доставка напрямую на sonicspeedfly@gmail.com через Web3Forms */
+        const w3key = cfg.WEB3FORMS_KEY || "696e7d17-8fc4-4698-838a-04089e550748";
+        if (w3key && location.protocol !== "file:") list.push(function (item) {
+            return fetch("https://api.web3forms.com/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    access_key: w3key,
+                    subject: "terminal:shattered playtest // " + (item.answers && item.answers.callsign || "Оператор") + " (" + item.sessionId.slice(0, 8) + ")",
+                    from_name: (item.answers && item.answers.callsign) || "Оператор (terminal:shattered)",
+                    callsign: (item.answers && item.answers.callsign) || "anonymous",
+                    status: (item.answers && item.answers.status) || "",
+                    ratings: JSON.stringify((item.answers && item.answers.ratings) || {}),
+                    liked: ((item.answers && item.answers.liked) || []).join(", "),
+                    steam: (item.answers && item.answers.steam) || "",
+                    issues: (item.answers && item.answers.issues) || "",
+                    memorable: (item.answers && item.answers.memorable) || "",
+                    message: JSON.stringify(item, null, 2)
                 })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (j) { return !!j && String(j.success) === "true"; });
-            });
-            return list;
-        }
-        function remote() { return targets().length > 0; }
+            })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { return !!j && (j.success === true || String(j.success) === "true"); });
+        });
+
+        return list;
+    }
+    function remote() { return targets().length > 0; }
+
 
     /* send whatever is waiting; true if all of it went somewhere */
     function flush() {
