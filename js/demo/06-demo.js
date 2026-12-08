@@ -1641,6 +1641,10 @@
                 // the shell hands you a terminal, exactly as it did at boot
                 openTerminalApp();
                 refreshDeskPanels();
+                if (!state.firstDeskHint) {
+                    state.firstDeskHint = true;
+                    hintArm(4500);
+                }
                 updateDeskPrompt();
                 paintMonitor();
                 // On a touch device, focusing the prompt right away throws the
@@ -1717,6 +1721,7 @@
             state.seenTasks = {};      // regions already shown in the System window
             state.saidGauges = false;  // his deduction after the second plate
             state.saidBoot = false;    // his line when VoidOS first boots
+            state.firstDeskHint = false;    // his line when VoidOS first boots
             state.aliceTalking = false;
             state.aliceWindowSeen = false;
             state.lampFails = {};      // one remark per lamp that refused to start
@@ -3088,6 +3093,29 @@
             });
             updateDeskPrompt();
             deskPrint("sys", [tx("demo.desk.term.hello")]);
+                        const bootHint = {
+                ru: [
+                    "[ recovery ] сводка на диске:  cat readme.txt   | файлы:  ls   | команды:  help",
+                    "[ crystal-ui ] иконки «Файлы», «Система» и «Журналы» в доке также открываются мышью"
+                ],
+                en: [
+                    "[ recovery ] summary on disk:  cat readme.txt   | files:  ls   | commands:  help",
+                    "[ crystal-ui ] Dock icons (Files, System, Logs) can also be opened with the mouse"
+                ],
+                tj: [
+                    "[ recovery ] маълумотнома дар диск:  cat readme.txt   | файлҳо:  ls   | фармонҳо:  help",
+                    "[ crystal-ui ] тугмаҳои «Файлҳо», «Система» ва «Журналҳо» бо мушак низ кушода мешаванд"
+                ],
+                tj_col: [
+                    "[ recovery ] маълумотнома дар диск:  cat readme.txt   | файлҳо:  ls   | фармонҳо:  help",
+                    "[ crystal-ui ] тугмаҳои «Файлҳо», «Система» ва «Журналҳо» бо мушак ҳам кушода мешаванд"
+                ]
+            }[curLoc()] || [
+                "[ recovery ] summary on disk:  cat readme.txt   | files:  ls   | commands:  help",
+                "[ crystal-ui ] Dock icons (Files, System, Logs) can also be opened with the mouse"
+            ];
+            deskPrint("warn", [bootHint[0]]);
+            deskPrint("sys",  [bootHint[1]]);
             const skip = typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus();
             if (!skip) setTimeout(function () { elTermIn.focus(); }, 120);
         }
@@ -3574,6 +3602,11 @@
         /* A single sentence of orientation that follows the player's real
            progress. It never names the solution — it points at the tool. */
         function deskNudge() {
+            const wy = VoidOS.world;
+            if (wy && wy.visited && !wy.visited["/home/operator/readme.txt"]
+                && !Object.keys(wy.repaired || {}).length && !(wy.lamps && wy.lamps.lamp1)) {
+                return tx("demo.desk.nudge.start");
+            }
             /* the investigation owns the hint line now — one objective,
                phrased as Neikon thinking, never as a quest marker */
             const obj = VoidOS.questObjective();
