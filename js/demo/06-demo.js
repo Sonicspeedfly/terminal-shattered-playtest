@@ -4842,3 +4842,10 @@
        SLIDE ROUTER
        ============================================================ */
     const stageEl   = document.getElementById("stage");
+
+    window.addEventListener("beforeunload", function (e) {
+    if (window.__demoActive) {
+        e.preventDefault();
+        e.returnValue = "";
+    }
+});
