@@ -158,7 +158,7 @@
         <button class="slide-btn"        data-slide="5" data-i18n="nav.slide_05">05 // РОАДМАП И БИЗНЕС</button>
 
         <div class="menu-foot">
-            <div>[ NEIKON.exe ] <span data-i18n="menu.status">STATUS</span>:&nbsp;<span class="blink" data-i18n="menu.unstable">UNSTABLE</span></div>
+            <div>[ OPERATOR.exe ] <span data-i18n="menu.status">STATUS</span>:&nbsp;<span class="blink" data-i18n="menu.unstable">UNSTABLE</span></div>
             <div>[ ALICE.core ]  <span data-i18n="menu.memory">MEMORY</span>:&nbsp;<span data-i18n="menu.fragmented">FRAGMENTED</span></div>
             <div>[ host_layer ] <span data-i18n="menu.reality">REALITY</span>:&nbsp;<span data-i18n="menu.null">NULL</span></div>
             <div style="margin-top:6px;" data-i18n="menu.controls_html" data-i18n-html="1">Управление: <span style="color:var(--blood)">←&nbsp;→</span> или <span style="color:var(--blood)">1..6</span></div>
@@ -205,7 +205,17 @@
 <div class="demo-game" id="demoGame" role="dialog" aria-modal="true" aria-hidden="true" aria-label="TERMINAL: SHATTERED — playable demo">
     <div class="dg-scanlines" aria-hidden="true"></div>
     <div class="dg-vignette" aria-hidden="true"></div>
-    <button type="button" class="dg-close" id="dgClose" aria-label="закрыть демо" data-i18n-aria="demo.close.aria"><span data-i18n="demo.close">✕ ВЫЙТИ К СЛАЙДУ</span></button>
+    <!-- The way out is the pause menu (06-demo.js, THE PAUSE MENU): Escape or M
+         on foot. The button is for touch screens only, which have no keys. -->
+    <button type="button" class="dg-pause-btn" id="dgPauseBtn" aria-label="пауза" data-i18n-aria="demo.pause.title"><i></i><i></i></button>
+    <div class="dg-pause" id="dgPause" role="dialog" aria-modal="true" aria-labelledby="dgPauseT" aria-describedby="dgPauseNote" hidden>
+        <div class="dg-pause-box">
+            <h2 id="dgPauseT" data-i18n="demo.pause.title">ПАУЗА</h2>
+            <button type="button" id="dgPauseGo"><span data-i18n="demo.pause.go">Продолжить игру</span><kbd>Esc</kbd></button>
+            <button type="button" id="dgPauseMenu"><span data-i18n="demo.pause.menu">Выйти в меню</span></button>
+            <p id="dgPauseNote"></p>
+        </div>
+    </div>
 
 
     <!-- 1. BOOT -->
@@ -228,34 +238,54 @@
     <div class="dg-stage dg-diff" data-stage="diff">
         <h2 data-i18n="demo.diff.title">ВЫБЕРИ СЛОЖНОСТЬ</h2>
         <!-- These are the Russian fallbacks the page shows before applyLocale()
-             runs; they must track the strings in js/10-i18n.js or the deck
-             advertises a game it no longer is. -->
-        <p class="dg-diff-lead" data-i18n="demo.diff.lead_html" data-i18n-html="1">это не сложность задач — это <strong>на каком языке ты готов их читать.</strong> одна и та же история, три синтаксиса.</p>
+             runs; they must track the strings in js/core/10-i18n.js. -->
+        <p class="dg-diff-lead" data-i18n="demo.diff.lead_html" data-i18n-html="1">история и семь задач одни и те же. режим решает, <strong>на каком языке код и сколько помощи ты получишь.</strong></p>
         <div class="dg-diff-cards">
-            <button type="button" class="dg-diff-card easy" data-diff="easy">
-                <span class="dgtag" data-i18n="demo.diff.tag1">choice 01</span>
-                <h3 data-i18n="demo.diff.easy.name">EASY</h3>
-                <p data-i18n="demo.diff.easy.desc">Python. Спокойный проход: комната прощает промахи, подсказки открыты сразу, призраки только пугают. Хватит, чтобы разобраться в истории.</p>
-                <span class="dgmeta" data-i18n="demo.diff.easy.meta">// Python · подсветка ошибочных строк · подсказки открыты</span>
+            <button type="button" class="dg-diff-card easy" data-diff="easy" aria-pressed="false">
+                <span class="dgtag" data-i18n="demo.diff.tag1">лёгкая · сюжет</span>
+                <h3 data-i18n="demo.diff.easy.name">SAFE MODE</h3>
+                <p data-i18n="demo.diff.easy.desc">Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, Элис объясняет каждый шаг. Комната прощает промахи.</p>
+                <span class="dgmeta" data-i18n="demo.diff.easy.meta">помощь: вся включена · старт сразу</span>
             </button>
-            <button type="button" class="dg-diff-card medium" data-diff="medium">
-                <span class="dgtag" data-i18n="demo.diff.tag2">choice 02</span>
-                <h3 data-i18n="demo.diff.medium.name">MEDIUM</h3>
-                <p data-i18n="demo.diff.medium.desc_html" data-i18n-html="1">C++. Тот же сюжет и те же шесть задач, но код строже, а комната отвечает жёстче: ошибка ломает геометрию всерьёз, и это видно из окна терминала.</p>
-                <span class="dgmeta" data-i18n="demo.diff.medium.meta">// C++ · подсказки по запросу · геометрия ломается</span>
+            <button type="button" class="dg-diff-card medium" data-diff="medium" aria-pressed="false">
+                <span class="dgtag" data-i18n="demo.diff.tag2">средняя · инженер</span>
+                <h3 data-i18n="demo.diff.medium.name">STANDARD</h3>
+                <p data-i18n="demo.diff.medium.desc_html" data-i18n-html="1">C++. Помощь настраиваешь сам: включи то, что нужно, и начинай. Ошибка здесь всерьёз ломает комнату, и это видно из окна терминала.</p>
+                <span class="dgmeta" data-i18n="demo.diff.medium.meta">помощь: выбираешь перед стартом</span>
             </button>
-            <button type="button" class="dg-diff-card hard" data-diff="hard">
-                <span class="dgtag" data-i18n="demo.diff.tag3">choice 03</span>
-                <h3 data-i18n="demo.diff.hard.name">HARD</h3>
-                <p data-i18n="demo.diff.hard.desc_html" data-i18n-html="1">Чистый Си. Экран глитчит под пальцами. Каждая ошибка остаётся в комнате до конца сеанса, подсказок почти нет — только то, что написано на опорах.</p>
-                <span class="dgmeta" data-i18n="demo.diff.hard.meta">// C · экран глитчит · подсказки редкие · ???</span>
+            <button type="button" class="dg-diff-card hard" data-diff="hard" aria-pressed="false">
+                <span class="dgtag" data-i18n="demo.diff.tag3">высокая · хардкор</span>
+                <h3 data-i18n="demo.diff.hard.name">BARE CORE</h3>
+                <p data-i18n="demo.diff.hard.desc_html" data-i18n-html="1">Чистый Си, отладка руками. Экран глитчит под пальцами, каждая ошибка остаётся в комнате до конца сеанса. Досиди до конца титров.</p>
+                <span class="dgmeta" data-i18n="demo.diff.hard.meta">помощь: выключена</span>
             </button>
         </div>
+        <!-- The assist switches (js/demo/05b-assist.js). EASY never opens this:
+             it starts at once with all four on. MEDIUM opens it with the
+             switches in view, HARD with only the quiet line that unfolds them. -->
+        <div class="dg-assist" id="dgAssist" hidden>
+            <div class="as-head">
+                <strong data-assist-head></strong>
+                <span class="as-lead" data-assist-lead></span>
+            </div>
+            <button type="button" class="as-more" data-assist-more aria-expanded="false" aria-controls="dgAssistList" hidden><i aria-hidden="true"></i><span data-i18n="demo.assist.more">параметры допуска</span></button>
+            <div class="as-list" id="dgAssistList" data-assist-list hidden>
+                <label class="as-row"><input type="checkbox" data-assist="highlight"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.highlight">Подсветка сбоя</b><small data-i18n="demo.assist.highlight.desc">строка с ошибкой отмечена прямо в коде</small></span><span class="st" aria-hidden="true"></span></label>
+                <label class="as-row"><input type="checkbox" data-assist="tokens"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.tokens">Патч готовыми токенами</b><small data-i18n="demo.assist.tokens.desc">выбираешь вариант кнопкой, синтаксис печатать не нужно</small></span><span class="st" aria-hidden="true"></span></label>
+                <label class="as-row"><input type="checkbox" data-assist="alice"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.alice">Подсказки Элис</b><small data-i18n="demo.assist.alice.desc">Элис объясняет задачу обычными словами</small></span><span class="st" aria-hidden="true"></span></label>
+                <label class="as-row"><input type="checkbox" data-assist="diagnostics"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.diagnostics">Диагностика контура</b><small data-i18n="demo.assist.diagnostics.desc">показания датчиков и перевод ошибки сборки на понятный язык</small></span><span class="st" aria-hidden="true"></span></label>
+            </div>
+            <div class="as-foot">
+                <span class="as-count" data-assist-count></span>
+                <button type="button" class="as-start" data-assist-start data-i18n="demo.assist.start">▶ НАЧАТЬ</button>
+            </div>
+        </div>
+        <button type="button" class="dg-diff-menu" id="dgDiffMenu" data-i18n="demo.diff.menu">← в меню</button>
     </div>
 
     <!-- ============================================================
          3. VOID  —  first-person 3D awakening.
-         Neikon comes round lying in an empty space. A glitching door
+         He comes round lying in an empty space. A glitching door
          hangs far off in the dark; the only real light is the terminal
          standing ahead and to the right. The player walks there under
          their own power (WASD + mouse, or joystick + drag on a phone)
@@ -470,6 +500,8 @@
                 <div class="ed-gutter" id="dgEdGutter"></div>
                 <textarea class="ed-area" id="dgEdArea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
             </div>
+            <!-- ready tokens to click into the code (the "tokens" assist) -->
+            <div class="ed-patch" id="dgEdPatch" hidden></div>
             <!-- Build output. Everything printed here is machine vocabulary
                  and stays untranslated; only the header label is localized,
                  and the body must never get a data-i18n attribute or
@@ -542,10 +574,13 @@
      nothing from file:// — the generated files stay in charge there. -->
 <script src="js/core/00-voice-sync.js" defer></script>
 <script src="js/core/01-audio.js" defer></script>
+<script src="js/core/21a-clock.js" defer></script>
 <script src="js/presentation/02-slides.js" defer></script>
-<script src="js/demo/03-core-voice.js" defer></script>
+<script src="js/demo/03-alice-voice.js" defer></script>
 <script src="js/demo/04-void-scene.js" defer></script>
 <script src="js/demo/05-void-os.js" defer></script>
+<script src="js/demo/05b-assist.js" defer></script>
+<script src="js/demo/05c-session.js" defer></script>
 <script src="js/demo/06-demo.js" defer></script>
 <script src="js/presentation/07-deck.js" defer></script>
 <script src="js/presentation/08-alice-lines.js" defer></script>

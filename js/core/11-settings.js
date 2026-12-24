@@ -383,7 +383,6 @@
        has no marker for "this one is spoken aloud".
        ============================================================ */
     const VOICE_DEMO_LINES = [
-        ["demo.end.cry",       "demo.end.cry"],
         ["demo.scare.voice",   "demo.scare.voice"],
         ["demo.walk.voice",    "demo.walk.voice"],
         ["demo.solved.hard",   "demo.ed.aliceSolved_hard"],
@@ -881,7 +880,7 @@
 
         // run the sequence
         (async function run() {
-            addLine("> terminal-shattered :: session NEIKON loading", "ok");
+            addLine("> terminal-shattered :: session 048 loading", "ok");
             addLine("> mounting runtime…");
             await ramp(8,  500);
             await ramp(20, 650, "mounting /alice …", [
@@ -926,7 +925,7 @@
             ]);
             if (canceled) return;
             await ramp(74, 720, "loading characters …", [
-                { text: "[ OK ] neikon · idle",        cls: "ok" },
+                { text: "[ OK ] operator · idle",        cls: "ok" },
                 { text: "[WARN] alice.core fragmented", cls: "warn" }
             ]);
             if (canceled) return;

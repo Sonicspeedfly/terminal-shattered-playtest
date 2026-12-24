@@ -35,47 +35,41 @@
        VoidOS (OS_TEXT_BY_LOCALE in 05-void-os.js) is one of his lines —
        voLineIds() lists them all. */
     const VO_LINES = {
-        "pro.m1":          { speaker: "alice",  tag: "[warm, nostalgic, soft]" },
-        "pro.m2":          { speaker: "neikon", tag: "[whispering, exhausted]" },
-        "pro.m3":          { speaker: "alice",  tag: "[panicked, breathless]" },
-        "pro.m4":          { speaker: "alice",  tag: "[urgent whisper]" },
-        "demo.void.sub1":  { speaker: "neikon", tag: "[quietly]" },
-        "demo.void.sub2":  { speaker: "neikon", tag: "[quietly]" },
-        "demo.void.sub3":  { speaker: "neikon", tag: "[quietly]" },
-        "demo.void.nudge": { speaker: "neikon", tag: "[quietly]" },
-        "demo.desk.nudge.start":   { speaker: "neikon", tag: "[quietly]" },
-        "demo.desk.nudge.explore": { speaker: "neikon", tag: "[quietly]" },
-        "demo.desk.nudge.anomaly": { speaker: "neikon", tag: "[quietly]" },
-        "demo.desk.nudge.more":    { speaker: "neikon", tag: "[quietly]" },
-        "demo.desk.nudge.recover": { speaker: "neikon", tag: "[quietly]" },
-        "demo.desk.nudge.done":    { speaker: "neikon", tag: "[quietly]" },
+        "demo.void.sub1":  { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.void.sub2":  { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.void.sub3":  { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.void.nudge": { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.desk.nudge.start":   { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.desk.nudge.explore": { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.desk.nudge.anomaly": { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.desk.nudge.more":    { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.desk.nudge.recover": { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.desk.nudge.done":    { speaker: "neikon", tag: "[quiet, tired voice]" },
         /* his answer to each fix: the room changed, and he says what he sees */
-        "demo.react.room-lamp":      { speaker: "neikon", tag: "[quietly, relieved]" },
-        "demo.react.room-fog":       { speaker: "neikon", tag: "[quietly]" },
-        "demo.react.room-interlock": { speaker: "neikon", tag: "[quietly]" },
-        "demo.react.room-door":      { speaker: "neikon", tag: "[quietly, exhausted]" },
-        "demo.react.room-sessions":  { speaker: "neikon", tag: "[whispering, shaken]" },
-        "demo.react.room-anchors":   { speaker: "neikon", tag: "[quietly]" },
-        "demo.react.room-override":  { speaker: "neikon", tag: "[tense, quiet]" },
-        "demo.react.lampFail":       { speaker: "neikon", tag: "[frustrated, quiet]" },
-        "demo.react.lamp2Fail":      { speaker: "neikon", tag: "[quietly]" },
-        "demo.react.gauges":         { speaker: "neikon", tag: "[thinking, slow]" },
-        "demo.react.boot":           { speaker: "neikon", tag: "[quietly, tender]" },
+        "demo.react.room-lamp":      { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.room-fog":       { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.room-interlock": { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.room-door":      { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.room-sessions":  { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.room-anchors":   { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.room-override":  { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.lampFail":       { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.lamp2Fail":      { speaker: "neikon", tag: "[quiet, tired voice]" },
+        "demo.react.boot":           { speaker: "neikon", tag: "[quiet, tired voice]" },
         /* Alice in the demo (06-demo.js speakAsAlice): no studio recording
            exists for these, and without one they fell to the browser's
            synthesizer — a robot, and nothing at all in Tajik */
-        "demo.desk.alice1":           { speaker: "alice", tag: "[relieved, soft, emotional]" },
-        "demo.desk.alice2":           { speaker: "alice", tag: "[softly, emotional]" },
-        "demo.end.cry":               { speaker: "alice", tag: "[screaming, desperate]" },
+        "demo.desk.alice1":           { speaker: "alice", tag: "[quiet, tired voice]" },
+        "demo.desk.alice2":           { speaker: "alice", tag: "[quiet, tired voice]" },
         /* HARD only, after the credits: the intercepted transmission */
-        "demo.cr.secret":             { speaker: "alice", tag: "[whispering, distant, urgent]" },
-        "demo.scare.voice":           { speaker: "alice", tag: "[whispering, hurt]" },
-        "demo.walk.voice":            { speaker: "alice", tag: "[bitter whisper]" },
-        "demo.ed.aliceSolved_easy":   { speaker: "alice", tag: "[softly, relieved]" },
-        "demo.ed.aliceSolved_medium": { speaker: "alice", tag: "[softly, relieved]" },
-        "demo.ed.aliceSolved_hard":   { speaker: "alice", tag: "[softly, grateful]" }
+        "demo.cr.secret":             { speaker: "alice", tag: "[quiet, tired voice]" },
+        "demo.scare.voice":           { speaker: "alice", tag: "[quiet, tired voice]" },
+        "demo.walk.voice":            { speaker: "alice", tag: "[quiet, tired voice]" },
+        "demo.ed.aliceSolved_easy":   { speaker: "alice", tag: "[quiet, tired voice]" },
+        "demo.ed.aliceSolved_medium": { speaker: "alice", tag: "[quiet, tired voice]" },
+        "demo.ed.aliceSolved_hard":   { speaker: "alice", tag: "[quiet, tired voice]" }
     };
-    const VO_QUEST = { speaker: "neikon", tag: "[quietly]" };
+    const VO_QUEST = { speaker: "neikon", tag: "[quiet, tired voice]" };
     /* What Neikon reads aloud (06-demo.js neikonRead): his notes, the logs,
        the plates on the pylons, what he sees when he walks up to things.
        Keys of OS_TEXT_BY_LOCALE. Each is cut into turns by voReadSegments:
@@ -85,7 +79,7 @@
                       "world.pylonDark", "world.gaugeDark",
                       "world.doorLook"];
     const VO_READ_MAX = 1100;            // serve.js takes 1200 characters a line
-    const VO_READ_TAG = { neikon: "[quietly]", alice: "[softly]" };
+    const VO_READ_TAG = { neikon: "[reading flatly]", alice: "[quiet, tired voice]" };
     /* Values rolled per run are for the eyes, not for the voice: the
        anchors (a list is left out, a single one is said as the word) and a
        gauge's reading (its own line, "{v} бар", skipped). Said that way a
@@ -93,9 +87,38 @@
     const VO_ANCHOR = "(?:\\{A[123]\\}|\\banchor\\d+\\b)";
     const VO_ANCHOR_WORD = { ru: "якоря", en: "an anchor", tj: "лангар", tj_col: "лангар" };
     /* her direction by mood on the AI bench — the same tags serve.js gives /api/tts */
-    const VO_MOOD_TAG = { crit: "[panicked, breathless]", loop: "[disoriented, slow, distant]",
-                          ok: "[sigh] [relieved, soft]", neutral: "" };
+    const VO_MOOD_TAG = { crit: "[low, tense voice]", loop: "[quiet, tired voice]",
+                          ok: "[quiet, tired voice]", neutral: "" };
     const VO_LOCALES = ["ru", "en", "tj", "tj_col"];
+
+    /* ---- what may be sent to the voice --------------------------------
+       Eleven v4 takes capitals and exclamation marks as an order to shout:
+       that is where the sudden shrieks came from. So whatever a line looks
+       like on screen, the text that goes out has neither, and its direction
+       is one of four calm tags. tools/gen-vo.js checks the same and refuses
+       to start on anything else. */
+    const VO_TAGS_OK = ["[quiet, tired voice]", "[reading flatly]", "[short pause]", "[low, tense voice]"];
+    const VO_ABBR = /(?<![\p{L}\p{N}])(\p{Lu}[\p{Lu}\u0301]+)(?![\p{L}])/gu;
+    function voCalm(text) {
+        let tagged = false;
+        return String(text || "")
+            .replace(/\[[^\]]*\]/g, function (tag) {
+                const ok = VO_TAGS_OK.indexOf(tag) >= 0;
+                if (!ok && tagged) return " ";
+                tagged = true;
+                return ok ? tag : VO_TAGS_OK[0];
+            })
+            .replace(VO_ABBR, function (w) { return w.toLowerCase(); })
+            .replace(/!+(?=\.)/g, "").replace(/\?!+|!+\?/g, "?").replace(/!+/g, ".")
+            .replace(/(^|[^.])\.\.(?!\.)/g, "$1...")
+            .replace(/\s+/g, " ").trim();
+    }
+    /* the words alone: no direction, no stress marks, no punctuation. A take
+       with the same words is the right take, whatever was sent to make it. */
+    function voWords(text) {
+        return voName(String(text || "").normalize("NFC")).replace(/\[[^\]]*\]/g, " ").normalize("NFD").replace(/\u0301/g, "")
+            .normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    }
 
     function voLineIds() {
         let quests = [];
@@ -239,6 +262,13 @@
                 list.push({ lineId: "read." + key + "." + n, speaker: seg.who, tag: VO_READ_TAG[seg.who], text: voSpoken(seg.text) });
             });
         });
+        list.forEach(function (l) {
+            if (l.show == null) l.show = l.text;
+            /* one string, direction first, as it is sent and as the manifest keeps it */
+            const calm = voCalm((l.tag ? l.tag + " " : "") + l.text), m = l.tag ? calm.match(/^(\[[^\]]*\])\s*/) : null;
+            l.tag = m ? m[1] : "";
+            l.text = m ? calm.slice(m[0].length) : calm;
+        });
         return list;
     }
 
@@ -266,7 +296,7 @@
         /* a hint as it stands on screen → the id of its shipped take, if any */
         function idForText(text) {
             const sp = voSpoken(text);
-            const l = listOf(lang()).filter(function (x) { return x.text === sp || x.show === sp; })[0];
+            const l = listOf(lang()).filter(function (x) { return x.show === sp || x.text === sp; })[0];
             return l ? l.lineId : null;
         }
 
@@ -304,9 +334,9 @@
             const prefix = loc + ":" + line.speaker + ":" + line.lineId + ":";
             const want = manifest.voices && manifest.voices[line.speaker];
             const keys = Object.keys(manifest.lines);
-            /* A take recorded before his name was respelled for the voice
-               (voName) differs from the line only by that respelling: it is
-               still the right words, so it plays until a new take is made. */
+            /* A take made with other marks or other direction (voCalm came
+               later) is still the right words: it plays until a new one is made. */
+            const words = voWords(line.said);
             let older = null;
             for (let i = 0; i < keys.length; i++) {
                 const k = keys[i];
@@ -315,7 +345,7 @@
                 if (want && e.voice_id && e.voice_id !== want) continue;
                 const t = norm(e.text);
                 if (t === line.said) return { key: k, entry: e };
-                if (!older && voName(t) === line.said) older = { key: k, entry: e };
+                if (!older && voWords(t) === words) older = { key: k, entry: e };
             }
             return older;
         }

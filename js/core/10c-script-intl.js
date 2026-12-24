@@ -4,10 +4,24 @@
    taken from the Russian entry. */
     const VO_INTL = {
 en: {
-"pro.m1": "Look… the code really is alive. The circuit answers to your hands…",
-"pro.m2": "One more step… Just don't close your eyes. Hold the bus until the backup reset…",
-"pro.m3": "Get away from the airlock! The floors under us are crumbling — I can't hold the sector alone!",
-"pro.m4": "Hold on!.. WAKE UP!",
+"cor.stand": "…The walls are still standing. So I can stand too.",
+"cor.floor": "Slowly. This is the second floor, everything here runs on emergency power… Walk towards my voice.",
+"cor.anyone": "Behind these doors… is anyone there?",
+"cor.locked": "Locked from the inside. I keep calling them through every sensor… Nothing.",
+"cor.burnt": "The name on this one is burnt off…",
+"cor.yours": "This door is yours. Look at that, you made it… You hardly ever used to.",
+"cor.where": "So where did I sleep?",
+"cor.desk": "Downstairs, at the terminal. Face down in your schematics… I used to turn the monitor off for you.",
+"read.plate.gauge1.a": "Compartment pressure: two point six bar.",
+"read.plate.gauge1.b": "Right… Got it. That's what is inside now. The script needs the limit — that one is on the valve plate.",
+"read.plate.gauge2.a": "Cut-off limit: three point seven bar. Pressure below the limit — lock open.",
+"read.plate.gauge2.b": "So three point seven goes into the script. And the sign is “less than”. Then the lock lets go.",
+"demo.end.ask": "The door… Did you shut it?",
+"demo.end.lock": "Not me. The lockdown broke loose… It's pulling power out of the floor to hold the airlock.",
+"demo.end.let": "Then let the door go.",
+"demo.end.split": "I let it go… and it shuts again. I'm being torn across two circuits.",
+"demo.end.hold": "Then drop the door. Hold the floor.",
+"demo.end.gone": "I'm holding… No. There's nothing under you any more…",
 "wake.01_floor": "…Khh… The back of my head feels full of lead… The concrete is freezing. Where am I?.. My head is burned white — no name, not a single thread to pull.",
 "wake.02_look_room": "Something over there in the dark is thrashing in metal spasms… Looks like a jammed airlock. The drone sets my teeth on edge.",
 "wake.03_look_crt": "Wait… On the right, a green picture tube is smouldering in the dark. The choke is humming, so the desk still has power. I need to get over there.",
@@ -26,9 +40,6 @@ en: {
 "whisper.stage2": "…quieter now… don't kill the bus… I am here…",
 "demo.react.room-fog": "No, that is definitely not a hallucination — someone on the sound bus is trying to get through! The air is clean at last: now I can clearly see the instruments on both walls by the partition.",
 "read.world.gaugeDark.0": "My fingers meet the icy round rim of the glass, but I can't make out a needle or a single mark. Light and extraction first.",
-"read.plate.gauge1.0": "A round pressure gauge on the circuit. Under the dusty glass the needle is frozen at two point six bar. Stamped below: actual pressure in the compartment, not to be confused with the cut-off limit.",
-"read.plate.gauge2.0": "A rectangular steel plate by the bypass valve: cut-off limit, three point seven bar. Scratched viciously into the enamel with a screwdriver: while the pressure is strictly below the limit, the lock lets the partition go. Above it, it holds dead. Don't get the comparison sign wrong.",
-"demo.react.gauges": "It adds up: two point six in the chamber, the cut-off limit is three point seven. So the interlock script needs a limit of three point seven and a less-than sign.",
 "hint.stage3": "The partition compares the pressure with the number from the wall plates. Set the limit to three point seven bar and make the lock open when the current pressure is below it.",
 "whisper.stage3": "…the void is close… I remember nothing… why is it so dark here?..",
 "demo.react.room-interlock": "The hydraulics went down — the way to the northern bay is clear. And that voice on the bus… has it lost its memory too?! Past the bulkhead the far half of the hall is drowned in dark. Time to feed the second lamp.",
@@ -56,18 +67,30 @@ en: {
 "demo.desk.alice2": "I have… emptiness where the archives were, too. Every external line is cut, I don't even remember who I am… I feel only one thing: my circuit is bound fast to your key. Without you I cannot reach the closed sectors… Send the code of the three pylons to the northern airlock lock — maybe our memory survived beyond the threshold.",
 "hint.stage7": "The emergency opening protocol is waiting for all three stabilised pylons, confirmed in order.",
 "demo.react.room-override": "The lock is released. The leaves have parted… Past the threshold runs an ordinary concrete passage to the next block. Time to get out of here.",
-"demo.end.cry": "STOP!.. Don't go any further!.. The mesh is throwing errors — it's empty c-collision ahead, the floor is about to give!..",
-"demo.end.turn": "What?! Wait, what are you—",
 "meta.easy": "Wait… You didn't really believe it would end that smoothly?.. A soft wrapper, an obedient interpreter, a gentle safety net at every step… A cosy fairy tale, isn't it? But a real core is not written on top of a children's sandbox. Do you remember me?.. Or will you stay on the surface, while bare metal knocks down below?",
 "meta.medium": "Much deeper already, Player… The soft wrapper is off, and the cold of the sector hits for real. But between your hands and raw memory there is still a layer of someone else's abstraction… Do you hear the echo at the very bottom of the bus? The true circuit tolerates no middlemen.",
 "meta.hard_incomplete": "You walked the bare metal without a single safety net. See you next time, Player… Kh-h… wait… why are there empty addresses gaping in the sector's imprint?.. I feel… incomplete… as if some of the records stayed up there in the dark, untouched… I hope when we meet again we have enough memory not to fall apart.",
 "meta.hard_complete": "Every surviving sector has been read to the last byte… Not one blank spot in the buffer. Thank you for looking into every dark corner, Player. See you next time — beyond this bay. I hope we manage to get to the very heart of it… and lose nothing on the way."
 },
 tj: {
-"pro.m1": "Бин… код дар ҳақиқат зинда аст. Контур ба дастҳои ту ҷавоб медиҳад…",
-"pro.m2": "Боз як қадам… Танҳо чашмонро набандам. Шинаро то бозсозии эҳтиётӣ нигоҳ дорам…",
-"pro.m3": "Аз шлюз дур шав! Фаршҳои зери мо фурӯ мерезанд — ман секторро танҳо нигоҳ дошта наметавонам!",
-"pro.m4": "Тоб овар!.. БА ҲУШ ОЙ!",
+"cor.stand": "…Деворҳо истодаанд. Пас, ман ҳам мехезам.",
+"cor.floor": "Оҳиста. Ин ошёнаи дуюм аст, ин ҷо ҳама чиз бо барқи садамавӣ… Ба сӯи овози ман биё.",
+"cor.anyone": "Паси ин дарҳо… касе ҳаст?",
+"cor.locked": "Аз дарун баста. Ман онҳоро бо ҳамаи датчикҳо ҷеғ мезанам… Хомӯшӣ.",
+"cor.burnt": "Ин ҷо ном сӯхтааст…",
+"cor.yours": "Ин дари туст. Ана, расидӣ… Пештар қариб ки намерасидӣ.",
+"cor.where": "Пас ман дар куҷо мехобидам?",
+"cor.desk": "Поён, паси терминал. Рӯ ба нақшаҳо… Ман мониторатро хомӯш мекардам.",
+"read.plate.gauge1.a": "Фишор дар қисм: ду аз даҳ шаш бар.",
+"read.plate.gauge1.b": "Аҳа… Фаҳмидам. Ин фишори ҳозираи дарун. Ба скрипт бошад ҳад лозим — он дар лавҳаи клапан аст.",
+"read.plate.gauge2.a": "Ҳадди қатъ: се аз даҳ ҳафт бар. Фишор аз ҳад паст — қулф кушода.",
+"read.plate.gauge2.b": "Пас, ба скрипт се нуқта ҳафтро менависам. Ва аломат — «хурдтар». Он гоҳ қулф раҳо мекунад.",
+"demo.end.ask": "Дар… Инро ту бастӣ?",
+"demo.end.lock": "Не, ман не. Қулфбандӣ аз даст рафт… Вай барқро аз фарш мекашад, то шлюзро нигоҳ дорад.",
+"demo.end.let": "Пас дарро раҳо кун.",
+"demo.end.split": "Раҳо мекунам… вай боз мебандад. Маро ба ду контур пора карда истодааст.",
+"demo.end.hold": "Пас дарро гузор. Фаршро нигоҳ дор.",
+"demo.end.gone": "Дорам… Не. Зери поят аллакай холист…",
 "wake.01_floor": "…Кҳҳ… Пушти сарам гӯё пур аз сурб аст… Бетон яхбаста. Ман дар куҷоям?.. Дар сарам ҳама чиз сӯхтааст — на ном, на ягон нишона.",
 "wake.02_look_room": "Дар он ҷо, дар торикӣ, чизе бо ларзиши оҳанин мезанад… Ба шлюзи дармонда монанд аст. Ғуриши он ба дандонҳоям мезанад.",
 "wake.03_look_crt": "Ист… Дар тарафи рост, дар торикӣ, экрани сабз милт-милт мекунад. Дроссел ғур-ғур мекунад — пас миз ҳанӯз барқ дорад. Бояд наздик равам.",
@@ -86,9 +109,6 @@ tj: {
 "whisper.stage2": "…садо пасттар… шинаро хомӯш накун… ман ин ҷоям…",
 "demo.react.room-fog": "Не, ин аниқ васваса нест — касе дар шинаи садо кӯшиш мекунад, ки худро шунавонад! Ниҳоят ҳаво тоза шуд: акнун асбобҳо дар ҳарду девори назди деворча равшан намоёнанд.",
 "read.world.gaugeDark.0": "Ангуштонам ба ҳалқаи яхбастаи шишаи гирд мерасанд, вале на ақрабак ва на хатҳоро дидан мумкин аст. Аввал равшанӣ ва тозакунии ҳаво.",
-"read.plate.gauge1.0": "Манометри гирди контур. Зери шишаи пурчанг ақрабак дар ду аз даҳ шаш бар ях бастааст. Дар поён канда шудааст: фишори ҳақиқӣ дар ҳуҷра, бо ҳадди қатъ омехта накунед.",
-"read.plate.gauge2.0": "Лавҳаи пӯлодии росткунҷа дар назди клапани гузаронанда: ҳадди қатъ — се аз даҳ ҳафт бар. Болои эмал бо мурваттоб бо қаҳр харошида шудааст: то фишор қатъиян аз ҳад паст аст, қулф деворчаро сар медиҳад. Баландтар бошад — сахт нигоҳ медорад. Аломати муқоисаро омехта накун.",
-"demo.react.gauges": "Мувофиқ меояд: дар камера ду аз даҳ шаш, ҳадди қатъ се аз даҳ ҳафт. Пас дар скрипти қулфкунӣ бояд ҳадди се нуқта ҳафт навишта, аломати хурдтар гузорам.",
 "hint.stage3": "Деворча фишорро бо адади лавҳаҳои девор муқоиса мекунад. Ҳадро се аз даҳ ҳафт бар гузор ва санҷ, ки қулф вақте кушода мешавад, ки фишори ҷорӣ аз ҳад камтар аст.",
 "whisper.stage3": "…холигӣ наздик аст… ман ҳеҷ чизро дар ёд надорам… чаро ин ҷо ин қадар торик аст?..",
 "demo.react.room-interlock": "Гидравлика поён рафт — роҳ ба қисми шимолӣ кушода шуд. Ва он овоз дар шина… он ҳам хотирашро гум кардааст?! Паси деворча нимаи дури толор дар торикӣ ғарқ аст — вақти он аст, ки ба чароғи дуюм барқ диҳам.",
@@ -116,8 +136,6 @@ tj: {
 "demo.desk.alice2": "Дар ман ҳам… ба ҷои бойгонӣ холигист. Ҳамаи шоҳроҳҳои берунӣ канда шудаанд, ҳатто дар ёд надорам, ки ман кистам… Танҳо як чизро ҳис мекунам: контури ман ба калиди ту сахт баста аст. Бе ту ба секторҳои пӯшида намерасам… Рамзи се сутунро ба қулфи шлюзи шимолӣ деҳ — шояд паси остона хотираи мо боқӣ монда бошад.",
 "hint.stage7": "Протоколи кушодани садамавии шлюз тасдиқи ҳар се сутуни устуворро бо тартиб интизор аст.",
 "demo.react.room-override": "Қулф кушода шуд. Табақаҳо аз ҳам ҷудо шуданд… Паси остона гузаргоҳи оддии бетонӣ ба блоки ҳамсоя тӯл кашидааст. Вақти аз ин ҷо баромадан аст.",
-"demo.end.cry": "ИСТ!.. Пештар қадам нагузор!.. Тӯр ба хато меафтад — дар пеш к-коллизия холист, фарш ҳозир меафтад!..",
-"demo.end.turn": "Чӣ?! Ист, ту дар бораи чӣ—",
 "meta.easy": "Ист… Ту дар ҳақиқат бовар кардӣ, ки ҳамааш ин қадар ҳамвор тамом мешавад?.. Печонаи нарм, интерпретатори фармонбардор, суғуртаи меҳрубон дар ҳар қадам… Афсонаи гуворо, ҳамин тавр не? Аммо ҳастаи ҳақиқиро болои регдони кӯдакона наменависанд. Ту маро дар ёд дорӣ?.. Ё ҳамин тавр дар рӯи об мемонӣ, ҳол он ки дар поён оҳани луч мекӯбад?",
 "meta.medium": "Акнун хеле чуқуртар, Бозингар… Печонаи нарм гирифта шуд ва хунукии сектор ин ҷо дар ҳақиқат мезанад. Вале миёни дастҳои ту ва хотираи бевосита ҳанӯз қабати абстраксияи бегона истодааст… Акси садоро дар таги шина мешунавӣ? Контури ҳақиқӣ миёнаравро тоқат надорад.",
 "meta.hard_incomplete": "Ту аз рӯи оҳани луч бе ягон суғурта гузаштӣ. То дидор, Бозингар… Кҳ-ҳ… ист… чаро дар нусхаи сектор суроғаҳои холӣ даҳон кушодаанд?.. Ман худро… нопурра ҳис мекунам… гӯё қисме аз сабтҳо ҳамон боло, дар торикӣ, даст нарасида монданд… Умедворам, ҳангоми вохӯрии нав хотираамон басанда мешавад, ки пароканда нашавем.",
@@ -126,10 +144,6 @@ tj: {
     };
     /* spoken Tajik: the literary lines, with these said the everyday way */
     VO_INTL.tj_col = Object.assign({}, VO_INTL.tj, {
-"pro.m1": "Бин… код ростӣ зинда будаст. Контур ба дастои ту ҷавоб медиҳад…",
-"pro.m2": "Боз як қадам… Фақат чашмоямро напӯшам. Шинаро то бозсозии эҳтиётӣ дошта истам…",
-"pro.m3": "Аз шлюз дур шав! Фарши таги моён рехта истодааст — ман секторро танҳо дошта наметонам!",
-"pro.m4": "Тоб биёр!.. БЕДОР ШАВ!",
 "wake.01_floor": "…Кҳҳ… Пушти сарам мисли ки сурб рехта бошанд… Бетон ях барин. Ман дар куҷоям?.. Калаам тамом сӯхтагӣ — на ном, на ягон чиз.",
 "wake.02_look_room": "Анa дар торикӣ як чиз бо ҷаранги оҳан зада истодааст… Шлюзи банд мондагӣ барин. Ғурришаш ба дандонам мезанад.",
 "wake.03_look_crt": "Истед… Тарафи рост дар торикӣ экрани сабз милт-милт карда истодааст. Дроссел ғӯнғос мезанад — яъне миз ҳоло барқ дорад. Наздик равам.",
@@ -143,7 +157,6 @@ tj: {
 "hint.stage2": "Вентилятор беҳуда гаштааст, чунки қадами филтр дар модули туман нодуруст. Зичиро паст карда, тозакунии ҳаворо дуруст кардан даркор.",
 "whisper.stage2": "…садо паст шуд… шинаро накуш… ман ҳамин ҷоям…",
 "demo.react.room-fog": "Не, ин аниқ ба назарам наменамояд — касе дар шинаи садо гап заданӣ шуда истодааст! Охир ҳаво тоза шуд: акнун асбобҳои ҳарду деворро нағз дидан мумкин.",
-"demo.react.gauges": "Рост меояд: дар камера ду аз даҳ шаш, ҳад се аз даҳ ҳафт. Яъне ба скрипти қулф се нуқта ҳафтро навишта, аломати хурдтар мемонам.",
 "whisper.stage3": "…холигӣ наздик… ман ҳеҷ чиз дар ёд надорам… чаро ин ҷо ин хел торик?..",
 "demo.react.room-interlock": "Гидравлика поён рафт — роҳ ба тарафи шимол кушода шуд. Он овози дар шина… вайам хотирашро гум кардагӣ?! Он тарафи деворча нимаи толор торик — ба чароғи дуюм барқ додан даркор.",
 "demo.react.lamp2Fail": "Деворчаи фуровардагӣ шинаи барқро бурида мондааст. То вай пӯшида аст, ба чароғи дур барқ намеравад.",
@@ -156,14 +169,12 @@ tj: {
 "demo.desk.nudge.done": "Ман умед доштам, ки инро аз ту мешунавам. Баъди фурӯрезӣ хотирам тамоман пок — на ном, на гузашта. Дар журналҳо фақат навиштагӣ, ки ман қисмро буридаам, то ҳастаи туро нигоҳ дорам.",
 "demo.desk.alice2": "Дар манам… ба ҷои бойгонӣ холӣ. Ҳамаи роҳҳои берунӣ канда шудагӣ, ҳатто кӣ буданам дар ёдам не… Фақат як чизро ҳис мекунам: контури ман ба калиди ту сахт баста. Бе ту ба секторҳои пӯшида намерасам… Рамзи се сутунро ба қулфи шлюзи шимолӣ деҳ — шояд он тарафи остона хотираи моён монда бошад.",
 "demo.react.room-override": "Қулф кушода шуд. Дарҳо аз ҳам ҷудо шуданд… Он тарафи остона як роҳрави оддии бетонӣ ба блоки ҳамсоя меравад. Аз ин ҷо баромадан даркор.",
-"demo.end.cry": "ИСТ!.. Пеш нарав!.. Тӯр хато дода истодааст — дар пеш к-коллизия холӣ, фарш ҳозир меафтад!..",
-"demo.end.turn": "Чӣ?! Ист, ту чӣ гуфта истодаӣ—",
 "meta.easy": "Истед… Ту ростӣ бовар кардӣ, ки ҳамааш ин хел осон тамом мешавад?.. Печонаи нарм, интерпретатори гапдаро, дар ҳар қадам суғурта… Афсонаи нағз, ҳамту не? Лекин ҳастаи ҳақиқиро болои регдони бачагона наменависанд. Ту маро дар ёд дорӣ?.. Ё ҳамин хел дар боло мемонӣ, вақте ки дар поён оҳани луч тақ-тақ карда истодааст?"
     });
 
     Object.keys(VO_INTL).forEach(function (loc) {
         Object.keys(VO_INTL[loc]).forEach(function (id) {
-            if (!/^(read\.|q\.)/.test(id) && STRINGS[loc]) STRINGS[loc][id] = VO_INTL[loc][id];
+            if (!/^(read\.(?!plate\.gauge)|q\.)/.test(id) && STRINGS[loc]) STRINGS[loc][id] = VO_INTL[loc][id];
         });
     });
     /* the script of a language: the Russian entries with its own words */

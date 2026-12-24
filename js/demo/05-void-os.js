@@ -1512,21 +1512,25 @@
     function applyScriptToOs() {
         if (typeof VO_SCRIPTS === "undefined") return;
         const OWN = {
-            ru: { bar: "бар", metric: "метрика", node: "УЗЕЛ",
+            ru: { metric: "метрика", node: "УЗЕЛ",
                   override: "голос вернулся, а дверь заперта протоколом. сбросить замок последовательностью якорей",
                   recover: "собрать голос заново: run /home/operator/recover.sh",
                   seen: "прочитать чёрный ящик: cat /var/log/blackbox.log",
                   me: "кто-то стоял за этим пультом до самого конца. кто — запись не говорит." },
-            en: { bar: "bar", metric: "metric", node: "NODE",
+            en: { metric: "metric", node: "NODE",
                   override: "the voice is back, but the door is locked by protocol. reset the lock with the anchor sequence",
                   recover: "put the voice together again: run /home/operator/recover.sh",
                   seen: "read the black box: cat /var/log/blackbox.log",
-                  me: "it was me. the one standing at this desk during the hit was me." },
-            tj: { bar: "бар", metric: "метрика", node: "ГИРЕҲ",
+                  me: "it was me. the one standing at this desk during the hit was me.",
+                  gauge1: "PRESSURE GAUGE · CHAMBER A\nCompartment pressure: {v} bar",
+                  gauge2: "VENT VALVE\nCut-off limit: {v} bar\nPressure below the limit — lock open" },
+            tj: { metric: "метрика", node: "ГИРЕҲ",
                   override: "овоз баргашт, вале дар бо протокол қулф аст. қулфро бо пайдарпаии лангарҳо кушо",
                   recover: "овозро аз нав ҷамъ кун: run /home/operator/recover.sh",
                   seen: "қуттии сиёҳро хон: cat /var/log/blackbox.log",
-                  me: "ин ман будам. ҳангоми зарба дар назди ин миз худам истода будам." }
+                  me: "ин ман будам. ҳангоми зарба дар назди ин миз худам истода будам.",
+                  gauge1: "МАНОМЕТР · КАМЕРАИ А\nФишор дар қисм: {v} бар",
+                  gauge2: "КЛАПАНИ ТОЗАКУНӢ\nҲадди қатъ: {v} бар\nФишор аз ҳад паст — қулф кушода" }
         };
         OWN.tj_col = OWN.tj;
         const RU_FILES = {
@@ -1537,8 +1541,8 @@
  "log.sessions": "═══ ЧЁРНЫЙ ЯЩИК // ПОСЛЕДНИЕ 80 СЕКУНД ═══\n[УЗЕЛ]    рекордер отсека\n[СВОДКА]  телеметрия до принудительного сброса\n\n[T-80]  пробой внешней магистрали\n[T-71]  потеря связи с верхними уровнями\n[T-60]  дежурный пульта: ручное отключение опор 01 и 02\n[T-58]  питание переброшено на защиту голосового ядра\n[T-24]  провал перекрытий переходного коридора\n[T-09]  ударная перегрузка нейрошины\n[T-00]  сброс в изолированный отсек\n[ДЕЖУРНЫЙ]  идентификатор не читается",
  "log.anchor": "═══ ЖУРНАЛ МЕТРИКИ ТОМА // ЯКОРЯ ═══\n[t-0412] опоры {A1}, {A2}, {A3} :: ONLINE, связность 100 %\n[t-0009] root@duty-console: manual_override --disable {A1}, {A2}\n[t-0004] границы сектора: критическая деградация\n[t-0001] core0: Потеря целостности периметра… Верни якоря в сеть, одной третьей опоры нам не хватит!..",
  "log.alice": "═══ ШИНА ЯДРА // ПОСЛЕДНИЙ АУДИОСЛЕД ═══\n[СТАТУС]  связь оборвана\n[ЗАПИСЬ]  t-0001\n\n«Лампа над твоим столом — единственная, что ещё греет контур… Если связь оборвётся — найди меня на шине, когда стихнет удар…»",
- "plate.gauge1": "КАМЕРА А · ФАКТИЧЕСКОЕ ДАВЛЕНИЕ: {v} БАР\n(НЕ ПУТАТЬ С ПОРОГОМ СБРОСА)",
- "plate.gauge2": "КЛАПАН ПРОДУВКИ · ПОРОГ ОТСЕЧКИ: {v} БАР\nP < ПОРОГА -> ЗАМОК ОТКРЫТ",
+ "plate.gauge1": "МАНОМЕТР · КАМЕРА А\nДавление в отсеке: {v} бар",
+ "plate.gauge2": "КЛАПАН ПРОДУВКИ\nПорог отсечки: {v} бар\nДавление ниже порога — замок открыт",
  "plate.pylon1": "ОПОРА 01 · КОНТУР ГЕОМЕТРИИ [ОТКЛ]\nУЗЕЛ: {A1}\n// ЖУРНАЛ: /var/log/anchor.log",
  "plate.pylon2": "ОПОРА 02 · ПЕРИМЕТР ШЛЮЗА [ОТКЛ]\nУЗЕЛ: {A2}",
  "plate.pylon3": "ОПОРА 03 · РЕЗЕРВНОЕ ПИТАНИЕ ТЕРМИНАЛА [АКТИВНА]\nУЗЕЛ: {A3}"
@@ -1558,8 +1562,10 @@
         ru["plate.pylon1"] = lines("read.plate.pylon1.0") + "\n[" + own.node + "] {A1}\n\n// /var/log/anchor.log";
         ru["plate.pylon2"] = lines("read.plate.pylon2.0") + "\n[" + own.node + "] {A2}";
         ru["plate.pylon3"] = lines("read.plate.pylon3.0") + "\n[" + own.node + "] {A3}\n\n// lamp0";
-        ru["plate.gauge1"] = lines("read.plate.gauge1.0") + "\n\n{v} " + own.bar + "";
-        ru["plate.gauge2"] = lines("read.plate.gauge2.0") + "\n\n{v} " + own.bar + "";
+        /* word for word what he reads off them (read.plate.gauge*.a), with the
+           figure in digits: it goes into the script as it stands */
+        if (own.gauge1) ru["plate.gauge1"] = own.gauge1;
+        if (own.gauge2) ru["plate.gauge2"] = own.gauge2;
         ru["world.gaugeDark"] = S["read.world.gaugeDark.0"].sub;
         ru["world.gaugeFog"] = S["read.world.gaugeDark.0"].sub;
         ru["world.doorLook"] = S["read.world.doorLook.0"].sub;
@@ -2067,6 +2073,10 @@
                 }
             }
         };
+
+        const SAVED = ["fog", "lamps", "door", "corruption", "aliceState", "repaired", "visited", "lastLine",
+                       "questIdx", "examined", "remembered", "ranFsck", "anchorsBound", "glitches", "room",
+                       "interlock", "lockOverridden", "sessionsRestored"];
 
         function remember(key) {
             if (world.remembered[key]) return false;
@@ -2652,6 +2662,7 @@
                 world.gauges = { vent: 3.7, pressure: 2.6 };
                 world.interlock  = "held";
                 world.lockOverridden = false;
+                world.sessionsRestored = false;
                 world.room       = { w: 16, d: 26, h: 5, barrier: 4 };
                 buildFs(diff, tasks);
                 /* The conf file ships as a template with the opening values
@@ -2659,6 +2670,35 @@
                    `cat /etc/void.conf` disagreeing with the room. */
                 syncConfFile();
                 emit("world", { what: "boot" });
+            },
+            /* ---- the saved run (05c-session.js) ----
+               Plain data, everything a player's work has changed; the files
+               themselves are rebuilt by boot() and the memories put back. */
+            snapshot: function () {
+                const out = {};
+                SAVED.forEach(function (k) { out[k] = world[k]; });
+                return JSON.parse(JSON.stringify(out));
+            },
+            /* after boot(), before the scene is shown */
+            restore: function (snap) {
+                SAVED.forEach(function (k) {
+                    if (snap && snap[k] !== undefined) world[k] = JSON.parse(JSON.stringify(snap[k]));
+                });
+                /* a save made one mistake short of losing must not load as a loss */
+                world.corruption = Math.min(60, Math.max(0, +world.corruption || 0));
+                world.doorOpened = false;
+                (world.tasks || []).forEach(function (t) {
+                    const hit = world.repaired[t.id] && lookup(t.file);
+                    if (hit) hit.node.broken = false;
+                });
+                if (allRepaired()) ["/boot/initrd.img", "/etc/core/lucidity.state"].forEach(function (f) {
+                    const hit = lookup(f);
+                    if (hit) hit.node.broken = false;
+                });
+                Object.keys(world.remembered).forEach(function (k) { if (MEMORIES[k]) MEMORIES[k](); });
+                world.questIdx = Math.max(0, Math.min(QUESTS.length - 1, world.questIdx | 0));
+                syncConfFile();
+                emit("world", { what: "restore" });
             },
             exec: function (raw) {
                 const line = String(raw || "").trim();

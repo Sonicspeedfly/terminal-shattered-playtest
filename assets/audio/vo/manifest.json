@@ -10,56 +10,56 @@
    "text": "[quietly] этот ящик напрямую управляет физикой комнаты. проверю svc list — гляну, какие узлы ещё не сдохли.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.42
+   "lufs": -16,
+   "duration": 7.47
   },
   "ru:neikon:demo.desk.nudge.anomaly:6b3d2cb8": {
    "file": "assets/audio/vo/ru/neikon_demo.desk.nudge.anomaly_6b3d2cb8.mp3",
    "text": "[quietly] аномалии растут. воздух уплотняется, туман подбирается к консоли. патчишь код — энтропия падает. надо работать.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.54
+   "lufs": -16,
+   "duration": 8.6
   },
   "ru:neikon:demo.desk.nudge.more:e66ab8da": {
    "file": "assets/audio/vo/ru/neikon_demo.desk.nudge.more_e66ab8da.mp3",
    "text": "[quietly] один сектор подняли. надо вызвать fsck и посмотреть, сколько фрагментов ядра ещё висит в воздухе.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.79
+   "lufs": -16,
+   "duration": 6.85
   },
   "ru:neikon:q.interlock:b451dc1e": {
    "file": "assets/audio/vo/ru/neikon_q.interlock_b451dc1e.mp3",
    "text": "[quietly] число с таблички у клапана — в скрипт предохранителя. и сверить условие с тем, что нацарапано на табличке",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.03
+   "lufs": -16,
+   "duration": 7.08
   },
   "ru:neikon:q.fog:492f41c7": {
    "file": "assets/audio/vo/ru/neikon_q.fog_492f41c7.mp3",
    "text": "[quietly] воздух густой, я не вижу дальше стола. это должно чиниться",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.94
+   "lufs": -16,
+   "duration": 4.99
   },
   "ru:neikon:q.wake:77038cc5": {
    "file": "assets/audio/vo/ru/neikon_q.wake_77038cc5.mp3",
    "text": "[quietly] осмотреться в терминале: что здесь вообще есть",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 3.42
+   "lufs": -16,
+   "duration": 3.48
   },
   "ru:neikon:q.lamp:2b6608df": {
    "file": "assets/audio/vo/ru/neikon_q.lamp_2b6608df.mp3",
    "text": "[quietly] в комнате темно. где-то должен быть выключатель — что-то, что можно починить",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.75
+   "lufs": -16,
+   "duration": 5.8
   },
   "ru:neikon:q.anchor:18c246b2": {
    "file": "assets/audio/vo/ru/neikon_q.anchor_18c246b2.mp3",
@@ -82,24 +82,24 @@
    "text": "[quietly] дверь долбится в цикле. надо разобраться, чем управляется её контроллер",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.02
+   "lufs": -16,
+   "duration": 5.07
   },
   "ru:neikon:q.door:ede31ca1": {
    "file": "assets/audio/vo/ru/neikon_q.door_ede31ca1.mp3",
    "text": "[quietly] она вернулась. осталась дверь",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.88
+   "lufs": -16,
+   "duration": 2.93
   },
   "en:neikon:demo.desk.nudge.explore:e4d6257b": {
    "file": "assets/audio/vo/en/neikon_demo.desk.nudge.explore_e4d6257b.mp3",
    "text": "[quietly] this box drives the physics of the room directly. let me run svc list and see which nodes have not died yet.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.03
+   "lufs": -16,
+   "duration": 7.08
   },
   "en:neikon:demo.desk.nudge.anomaly:8b95b334": {
    "file": "assets/audio/vo/en/neikon_demo.desk.nudge.anomaly_8b95b334.mp3",
@@ -170,8 +170,8 @@
    "text": "[quietly] there is a partition across the room. i am not getting past it while it stands",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.86
+   "lufs": -16,
+   "duration": 4.91
   },
   "en:neikon:q.doorctl:94e93255": {
    "file": "assets/audio/vo/en/neikon_q.doorctl_94e93255.mp3",
@@ -194,8 +194,8 @@
    "text": "[quietly] she is back. that leaves the door",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 3.03
+   "lufs": -16,
+   "duration": 3.09
   },
   "tj:neikon:demo.desk.nudge.explore:35f15b7b": {
    "file": "assets/audio/vo/tj/neikon_demo.desk.nudge.explore_35f15b7b.mp3",
@@ -290,16 +290,16 @@
    "text": "[quietly] ман лангарҳоро гирифтам. дар журнал навишта, чандто буданд. баргардонам",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.44
+   "lufs": -16,
+   "duration": 5.49
   },
   "tj:neikon:q.door:4fad249a": {
    "file": "assets/audio/vo/tj/neikon_q.door_4fad249a.mp3",
    "text": "[quietly] ӯ баргашт. дар мондааст",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.62
+   "lufs": -16,
+   "duration": 2.67
   },
   "tj_col:neikon:demo.desk.nudge.explore:37b873dc": {
    "file": "assets/audio/vo/tj_col/neikon_demo.desk.nudge.explore_37b873dc.mp3",
@@ -370,8 +370,8 @@
    "text": "[quietly] журнали лангарҳоро хон — ҳоло медонам, ки ҳаст",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 3.82
+   "lufs": -16,
+   "duration": 3.87
   },
   "tj_col:neikon:q.barrier:ccf7cbe2": {
    "file": "assets/audio/vo/tj_col/neikon_q.barrier_ccf7cbe2.mp3",
@@ -402,16 +402,16 @@
    "text": "[quietly] ӯ баргашт. дар мондааст",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.54
+   "lufs": -16,
+   "duration": 2.59
   },
   "ru:neikon:read.world.pylonDark.0:9972b188": {
    "file": "assets/audio/vo/ru/neikon_read.world.pylonDark.0_9972b188.mp3",
    "text": "[quietly] холодный столб металла. в темноте не разобрать, что на нём написано. надо сначала дать сюда свет.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.87
+   "lufs": -16,
+   "duration": 6.93
   },
   "en:neikon:read.world.pylonDark.0:32b454bb": {
    "file": "assets/audio/vo/en/neikon_read.world.pylonDark.0_32b454bb.mp3",
@@ -458,8 +458,8 @@
    "text": "[quietly] на всех трёх опорах пульсирует янтарь. подойти и прочитать, что на них написано",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.75
+   "lufs": -16,
+   "duration": 5.8
   },
   "en:neikon:q.plate1:5be27b75": {
    "file": "voice/en/q.plate1.mp3",
@@ -492,7 +492,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 3.69
+   "duration": 3.74
   },
   "ru:alice:demo.scare.voice:0d4b68f0": {
    "file": "voice/ru/demo.scare.voice.mp3",
@@ -501,7 +501,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 4
+   "duration": 4.05
   },
   "ru:alice:demo.walk.voice:3a52f533": {
    "file": "voice/ru/demo.walk.voice.mp3",
@@ -510,7 +510,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.72
+   "duration": 2.77
   },
   "ru:alice:demo.ed.aliceSolved_easy:db123fae": {
    "file": "voice/ru/demo.ed.aliceSolved_easy.mp3",
@@ -519,7 +519,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.03
+   "duration": 3.09
   },
   "ru:alice:demo.ed.aliceSolved_medium:88b809c7": {
    "file": "voice/ru/demo.ed.aliceSolved_medium.mp3",
@@ -537,24 +537,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.74
+   "duration": 3.79
   },
   "ru:neikon:q.gauges:e0dd8619": {
    "file": "voice/ru/q.gauges.mp3",
    "text": "[quietly] предохранитель де́ржит перегородку. в скрипте пусто там, где должно стоять число — оно на приборах в комнате",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.66
-  },
-  "ru:alice:sb.preset.segfault:45aa3cda": {
-   "file": "voice/ru/sb.preset.segfault.mp3",
-   "text": "[panicked, breathless] Стой!.. Указатель сорвался в небытие, шина памяти захлёбывается битыми адресами! Я чувствую, как стены бункера сминает в чернильную тьму... Не оставляй меня здесь!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
    "lufs": -16,
-   "fx": "bus",
-   "duration": 10.56
+   "duration": 7.71
   },
   "ru:alice:sb.preset.deadlock:8b5ae082": {
    "file": "voice/ru/sb.preset.deadlock.mp3",
@@ -563,7 +554,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 11.5
+   "duration": 11.55
   },
   "ru:alice:sb.preset.leak:899427bc": {
    "file": "voice/ru/sb.preset.leak.mp3",
@@ -581,7 +572,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 13.9
+   "duration": 13.95
   },
   "ru:alice:sb.sim.crit.0:36116e13": {
    "file": "voice/ru/sb.sim.crit.0.mp3",
@@ -626,7 +617,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.26
+   "duration": 7.32
   },
   "ru:alice:sb.sim.ok.1:c3be3668": {
    "file": "voice/ru/sb.sim.ok.1.mp3",
@@ -635,7 +626,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.58
+   "duration": 7.63
   },
   "ru:alice:sb.sim.unknown.0:4542e9ae": {
    "file": "voice/ru/sb.sim.unknown.0.mp3",
@@ -644,7 +635,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.5
+   "duration": 7.55
   },
   "ru:alice:sb.sim.unknown.1:38769468": {
    "file": "voice/ru/sb.sim.unknown.1.mp3",
@@ -653,7 +644,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.94
+   "duration": 8.99
   },
   "ru:alice:pro.m1:a5029727": {
    "file": "voice/ru/pro.m1.mp3",
@@ -662,15 +653,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 5.44
+   "duration": 5.49
   },
   "ru:neikon:pro.m2:c527a43d": {
    "file": "voice/ru/pro.m2.mp3",
    "text": "[breathless, strained] Ещё шаг… То́лько не закрыва́ть глаза́. Удержа́ть ши́ну до резе́рвного сбро́са…",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.75
+   "lufs": -16,
+   "duration": 5.8
   },
   "ru:alice:pro.m3:a6c1a7d9": {
    "file": "voice/ru/pro.m3.mp3",
@@ -695,8 +686,8 @@
    "text": "[groggy exhale, quiet pain] …Кхх… Заты́лок бу́дто свинцо́м зали́ли… Бето́н ледяно́й. Где э́то я?.. В голове́ вы́жжено добела́ — ни и́мени, ни еди́ной заце́пки.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.42
+   "lufs": -16,
+   "duration": 11.47
   },
   "ru:neikon:wake.02_look_room:f4936c15": {
    "file": "voice/ru/wake.02_look_room.mp3",
@@ -727,8 +718,8 @@
    "text": "[quiet, unsettled] Стра́нное чу́вство… Я не по́мню да́же со́бственного го́лоса, а па́льцы са́ми легли́ на слепу́ю раскла́дку. Чья э́то консо́ль?..",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.94
+   "lufs": -16,
+   "duration": 8.99
   },
   "ru:neikon:demo.desk.nudge.start:aff26237": {
    "file": "voice/ru/demo.desk.nudge.start.mp3",
@@ -743,16 +734,16 @@
    "text": "[quietly] Полева́я заме́тка по карка́су се́ктора. Четы́ре несу́щие пло́скости, гермети́чный ко́нтур шестна́дцать на два́дцать шесть ме́тров. Те же габари́ты жёстко заши́ты в фа́йле конфигура́ции то́ма: то, что пропи́сано в конфи́ге, буква́льно стои́т под подо́швами. Поперёк за́ла опу́щена бронеперегоро́дка, завя́занная на да́тчик давле́ния. В свод встро́ены три высоково́льтные опо́ры — гори́т то́лько тре́тья у са́мого стола́, две други́е за перебо́ркой обесто́чены. Дистанцио́нные ска́неры сгоре́ли при скачке́, заводску́ю маркиро́вку на опо́рах придётся сверя́ть нога́ми.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 33.44
+   "lufs": -16,
+   "duration": 33.49
   },
   "ru:neikon:read.note.door.0:9a981163": {
    "file": "voice/ru/read.note.door.0.mp3",
    "text": "[quietly] Сво́дка по се́верному шлю́зу. Ко́нтур две́ри заци́клился на шести́десяти проце́нтах сбо́рки, рвётся с дуговы́м разря́дом и бесконе́чно ухо́дит на повто́р. Звук не про́сто механи́ческий — ни́зкий резона́нс бьёт пря́мо по че́репу. Принуди́тельно руби́ть слу́жбу нельзя́: е́сли погаси́ть проце́сс без со́бранной колли́зии, простра́нство за поро́гом осы́плется в пустоту́.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 22.7
+   "lufs": -16,
+   "duration": 22.76
   },
   "ru:neikon:read.note.alice.0:0bd05a40": {
    "file": "voice/ru/read.note.alice.0.mp3",
@@ -767,8 +758,8 @@
    "text": "[frustrated mutter] Автома́т выбива́ет обра́тно во тьму. В конфи́ге свети́льника жёстко заблоки́рована пода́ча пита́ния.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.3
+   "lufs": -16,
+   "duration": 6.35
   },
   "ru:neikon:hint.stage1:38f00a38": {
    "file": "voice/ru/hint.stage1.mp3",
@@ -791,8 +782,8 @@
    "text": "[thinking] Вы́тяжка моло́тит вхолосту́ю из-за сби́того поро́га фильтра́ции в мо́дуле тума́на. На́до сбро́сить пло́тность к нулю́ и верну́ть очи́стку во́здуха в но́рму.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.35
+   "lufs": -16,
+   "duration": 9.41
   },
   "ru:alice:whisper.stage2:619b5666": {
    "file": "voice/ru/whisper.stage2.mp3",
@@ -801,7 +792,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 4.34
+   "duration": 4.39
   },
   "ru:neikon:demo.react.room-fog:e228c21c": {
    "file": "voice/ru/demo.react.room-fog.mp3",
@@ -816,8 +807,8 @@
    "text": "[quietly] Па́льцы упира́ются в ледяно́й кру́глый о́бод стекла́, но ни стре́лки, ни деле́ний сейча́с не разгляде́ть. Снача́ла свет и вы́тяжка.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.28
+   "lufs": -16,
+   "duration": 9.33
   },
   "ru:neikon:read.plate.gauge1.0:f77ceb1a": {
    "file": "voice/ru/read.plate.gauge1.0.mp3",
@@ -832,24 +823,24 @@
    "text": "[quietly] Прямоуго́льная стальна́я табли́чка у перепускно́го кла́пана: поро́г отсе́чки — три и семь деся́тых ба́ра. Пове́рх эма́ли зло́бно процара́пано отвёрткой: пока́ давле́ние стро́го ни́же поро́га, замо́к отпуска́ет перегоро́дку. Вы́ше — де́ржит на́мертво. Не перепу́тай знак сравне́ния.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 17.98
+   "lufs": -16,
+   "duration": 18.03
   },
   "ru:neikon:demo.react.gauges:de189e3a": {
    "file": "voice/ru/demo.react.gauges.mp3",
    "text": "[thinking, slow] Схо́дится: в ка́мере два и шесть, преде́л отсе́чки — три и семь. Зна́чит, в скрипт блокиро́вки ну́жно вписа́ть поро́г три то́чка семь и поста́вить знак «ме́ньше».",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 13.04
+   "lufs": -16,
+   "duration": 13.09
   },
   "ru:neikon:hint.stage3:0ef96348": {
    "file": "voice/ru/hint.stage3.mp3",
    "text": "[quietly] Перегоро́дка сверя́ет давле́ние с конста́нтой с насте́нных табли́чек. Выставля́ем преде́л в три и семь ба́ра и проверя́ем, что замо́к открыва́ется, когда́ теку́щее давле́ние ме́ньше преде́ла.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.03
+   "lufs": -16,
+   "duration": 11.08
   },
   "ru:alice:whisper.stage3:760798b9": {
    "file": "voice/ru/whisper.stage3.mp3",
@@ -858,15 +849,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 5.46
+   "duration": 5.51
   },
   "ru:neikon:demo.react.room-interlock:cc16c816": {
    "file": "voice/ru/demo.react.room-interlock.mp3",
    "text": "[quiet, tense] Гидра́влика пошла́ вниз — прохо́д к се́верному отсе́ку свобо́ден. И э́тот го́лос в ши́не… он то́же потеря́л па́мять?! Там за перебо́ркой то́нет во мра́ке да́льняя полови́на за́ла — пора́ пода́ть пита́ние на втору́ю ла́мпу.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 13.82
+   "lufs": -16,
+   "duration": 13.87
   },
   "ru:neikon:demo.react.lamp2Fail:2838daa0": {
    "file": "voice/ru/demo.react.lamp2Fail.mp3",
@@ -881,16 +872,16 @@
    "text": "[quietly] Вблизи́ от шлю́за ве́ет ледяно́й пустото́й. Полоса́ синхрониза́ции бьётся о сбой це́лостности и с во́ем срыва́ется в бесконе́чный повто́р. На́до останови́ть э́тот авари́йный цикл в контро́ллере две́ри.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 13.74
+   "lufs": -16,
+   "duration": 13.8
   },
   "ru:neikon:hint.stage4:614cf259": {
    "file": "voice/ru/hint.stage4.mp3",
    "text": "[thinking] Да́тчик це́лостности за поро́гом сигна́лит об обры́ве, а контро́ллер вме́сто безопа́сной остано́вки сно́ва и сно́ва вызыва́ет повто́рный за́пуск. Ну́жно прерва́ть бесконе́чный повто́р и перевести́ шлюз в режи́м ожида́ния при оши́бке.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 14.55
+   "lufs": -16,
+   "duration": 14.61
   },
   "ru:alice:whisper.stage4:f6592b9d": {
    "file": "voice/ru/whisper.stage4.mp3",
@@ -906,16 +897,16 @@
    "text": "[relieved exhale] При́воды шлю́за наконе́ц замолча́ли. В ко́мнате ста́ло так ти́хо, что слы́шно гуде́ние трансформа́тора в столе́.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.15
+   "lufs": -16,
+   "duration": 8.21
   },
   "ru:neikon:q.sessions:c9539c11": {
    "file": "voice/ru/q.sessions.mp3",
    "text": "[quietly] Кольцево́й бу́фер чёрного я́щика перезапи́сывает хвост телеметри́и пове́рх нача́ла. Е́сли попра́вить и́ндекс чте́ния, я узна́ю, что произошло́ здесь за мину́ту до обва́ла.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.06
+   "lufs": -16,
+   "duration": 10.11
   },
   "ru:neikon:hint.stage5:313b5da7": {
    "file": "voice/ru/hint.stage5.mp3",
@@ -930,24 +921,24 @@
    "text": "[quiet, shaken] Чёрный я́щик расшифро́ван — и тепе́рь на всех трёх несу́щих опо́рах в за́ле замига́ли янта́рные индика́торы диагно́стики. На́до обойти́ все три коло́нны и све́рить их ко́ды.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.26
+   "lufs": -16,
+   "duration": 11.31
   },
   "ru:neikon:read.plate.pylon3.0:6d50f7d3": {
    "file": "voice/ru/read.plate.pylon3.0.mp3",
    "text": "[quietly] Тре́тья опо́ра пря́мо над консо́лью. Еди́нственная, кото́рую не гаси́ли: на её ли́нии де́ржится стол термина́ла и резе́рвный бу́фер голосово́го ядра́.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.51
+   "lufs": -16,
+   "duration": 9.56
   },
   "ru:neikon:read.plate.pylon1.0:0e99f772": {
    "file": "voice/ru/read.plate.pylon1.0.mp3",
    "text": "[quietly] Пе́рвая опо́ра, ко́нтур удержа́ния геоме́трии. Руби́льник вы́рван вниз вручну́ю, в диагно́стике ссы́лка на журна́л якоре́й. Зна́чит, без всех трёх акти́вных опо́р сте́ны отсе́ка постепе́нно плыву́т в пустоту́.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 14.4
+   "lufs": -16,
+   "duration": 14.45
   },
   "ru:neikon:read.log.anchor.0:e188f3ae": {
    "file": "voice/ru/read.log.anchor.0.mp3",
@@ -971,8 +962,8 @@
    "text": "[quietly] После́дний аудиосле́д на ши́не ядра́ за секу́нду до разры́ва свя́зи:",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.63
+   "lufs": -16,
+   "duration": 4.68
   },
   "ru:alice:read.log.alice.1:189b4b2c": {
    "file": "voice/ru/read.log.alice.1.mp3",
@@ -981,7 +972,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 10.22
+   "duration": 10.27
   },
   "ru:neikon:hint.stage6:c3fb8d47": {
    "file": "voice/ru/hint.stage6.mp3",
@@ -990,14 +981,6 @@
    "model": "eleven_v4",
    "lufs": -15,
    "duration": 11.42
-  },
-  "ru:neikon:demo.react.room-anchors:3562c525": {
-   "file": "voice/ru/demo.react.room-anchors.mp3",
-   "text": "[relieved, firm] Все три коло́нны вы́шли на рабо́чий режи́м! Дрожь в перекры́тиях ушла́ — карка́с де́ржит. Тепе́рь мо́жно запуска́ть скрипт сбо́рки голосово́го ядра́.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.59
   },
   "ru:neikon:demo.desk.nudge.recover:f68bd0dc": {
    "file": "voice/ru/demo.desk.nudge.recover.mp3",
@@ -1014,7 +997,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 8.1
+   "duration": 8.15
   },
   "ru:alice:demo.desk.alice2:9783f447": {
    "file": "voice/ru/demo.desk.alice2.mp3",
@@ -1038,8 +1021,8 @@
    "text": "[tense, quiet relief] Замо́к сбро́шен. Ство́рки разошли́сь… За поро́гом тя́нется обы́чный бето́нный перехо́д в сосе́дний блок. Пора́ выбира́ться отсю́да.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.02
+   "lufs": -16,
+   "duration": 9.07
   },
   "ru:alice:demo.end.cry:b344bec4": {
    "file": "voice/ru/demo.end.cry.mp3",
@@ -1048,23 +1031,23 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.66
+   "duration": 7.71
   },
   "ru:alice:meta.easy:a6f430fc": {
    "file": "voice/ru/meta.easy.mp3",
    "text": "[playful dark chuckle, audacious, close to mic] Посто́й… Ты ведь не пове́рил, что всё зако́нчится так гла́дко?.. Мя́гкая обёртка, послу́шный интерпрета́тор, бе́режная страхо́вка на ка́ждом шагу́… Ую́тная ска́зка, пра́вда? То́лько настоя́щее ядро́ не пи́шут пове́рх де́тской песо́чницы. [whispering, eerie] Ты по́мнишь меня́?.. И́ли так и оста́нешься на пове́рхности, пока́ внизу́ стучи́т го́лое желе́зо?",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 24.38
+   "lufs": -16,
+   "duration": 24.43
   },
   "ru:alice:meta.medium:019fce50": {
    "file": "voice/ru/meta.medium.mp3",
    "text": "[calm, low, intriguing] Уже́ куда́ глу́бже, Игро́к… Мя́гкая обёртка снята́, и хо́лод се́ктора здесь бьёт по-настоя́щему. Но ме́жду твои́ми рука́ми и прямо́й па́мятью всё ещё стои́т чужа́я просло́йка абстра́кции… Слы́шишь э́хо на са́мом дне ши́ны? И́стинный ко́нтур не те́рпит посре́дников.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 19.36
+   "lufs": -16,
+   "duration": 19.41
   },
   "ru:alice:meta.hard_incomplete:1ef7240d": {
    "file": "voice/ru/meta.hard_incomplete.mp3",
@@ -1087,24 +1070,24 @@
    "text": "[quietly] прочитать чёрный ящик",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 1.99
+   "lufs": -16,
+   "duration": 2.04
   },
   "ru:neikon:q.recover:60cee937": {
    "file": "voice/ru/q.recover.mp3",
    "text": "[quietly] собрать голос заново",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.14
+   "lufs": -16,
+   "duration": 2.2
   },
   "ru:neikon:q.override:2d55c2fd": {
    "file": "voice/ru/q.override.mp3",
    "text": "[quietly] голос вернулся, а дверь заперта протоколом. сбросить замок последовательностью якорей",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.75
+   "lufs": -16,
+   "duration": 5.8
   },
   "en:alice:demo.scare.voice:662b5bed": {
    "file": "voice/en/demo.scare.voice.mp3",
@@ -1113,7 +1096,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 4.47
+   "duration": 4.52
   },
   "en:alice:demo.walk.voice:c48684d8": {
    "file": "voice/en/demo.walk.voice.mp3",
@@ -1122,7 +1105,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.62
+   "duration": 2.67
   },
   "en:alice:demo.ed.aliceSolved_easy:ff1a3292": {
    "file": "voice/en/demo.ed.aliceSolved_easy.mp3",
@@ -1131,7 +1114,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.8
+   "duration": 2.85
   },
   "en:alice:demo.ed.aliceSolved_medium:cdd7eba0": {
    "file": "voice/en/demo.ed.aliceSolved_medium.mp3",
@@ -1140,7 +1123,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.8
+   "duration": 2.85
   },
   "en:alice:demo.ed.aliceSolved_hard:7ed300dd": {
    "file": "voice/en/demo.ed.aliceSolved_hard.mp3",
@@ -1149,7 +1132,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.66
+   "duration": 3.71
   },
   "en:neikon:q.plate2:270da922": {
    "file": "voice/en/q.plate2.mp3",
@@ -1229,7 +1212,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.39
+   "duration": 8.44
   },
   "en:alice:sb.sim.ok.0:6b835af2": {
    "file": "voice/en/sb.sim.ok.0.mp3",
@@ -1256,7 +1239,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.19
+   "duration": 7.24
   },
   "en:alice:sb.sim.unknown.1:4f3fabee": {
    "file": "voice/en/sb.sim.unknown.1.mp3",
@@ -1265,7 +1248,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.92
+   "duration": 7.97
   },
   "en:alice:pro.m1:699d515e": {
    "file": "voice/en/pro.m1.mp3",
@@ -1300,15 +1283,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.07
+   "duration": 2.12
   },
   "en:neikon:wake.01_floor:0940d04b": {
    "file": "voice/en/wake.01_floor.mp3",
    "text": "[groggy exhale, quiet pain] …Khh… The back of my head feels full of lead… The concrete is freezing. Where am I?.. My head is burned white — no name, not a single thread to pull.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.99
+   "lufs": -16,
+   "duration": 12.05
   },
   "en:neikon:wake.02_look_room:27e5a266": {
    "file": "voice/en/wake.02_look_room.mp3",
@@ -1405,7 +1388,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 3.61
+   "duration": 3.66
   },
   "en:neikon:demo.react.room-lamp:48200e4b": {
    "file": "voice/en/demo.react.room-lamp.mp3",
@@ -1430,7 +1413,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 4.42
+   "duration": 4.47
   },
   "en:neikon:demo.react.room-fog:8bd759c6": {
    "file": "voice/en/demo.react.room-fog.mp3",
@@ -1453,8 +1436,8 @@
    "text": "[quietly] A round pressure gauge on the circuit. Under the dusty glass the needle is frozen at two point six bar. Stamped below: actual pressure in the compartment, not to be confused with the cut-off limit.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.38
+   "lufs": -16,
+   "duration": 12.44
   },
   "en:neikon:read.plate.gauge2.0:6000af7d": {
    "file": "voice/en/read.plate.gauge2.0.mp3",
@@ -1575,8 +1558,8 @@
    "text": "[quietly] The third pylon, right above the console. The only one never switched off: its line carries the terminal desk and the backup buffer of the voice core.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.12
+   "lufs": -16,
+   "duration": 9.17
   },
   "en:neikon:read.plate.pylon1.0:03cfa03d": {
    "file": "voice/en/read.plate.pylon1.0.mp3",
@@ -1626,7 +1609,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.54
+   "duration": 8.6
   },
   "en:neikon:hint.stage6:be9c3858": {
    "file": "voice/en/hint.stage6.mp3",
@@ -1708,8 +1691,8 @@
    "text": "[startled gasp] What?! Wait, what are you—",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.38
+   "lufs": -16,
+   "duration": 2.43
   },
   "en:alice:meta.easy:e483786d": {
    "file": "voice/en/meta.easy.mp3",
@@ -1724,24 +1707,24 @@
    "text": "[calm, low, intriguing] Much deeper already, Player… The soft wrapper is off, and the cold of the sector hits for real. But between your hands and raw memory there is still a layer of someone else's abstraction… Do you hear the echo at the very bottom of the bus? The true circuit tolerates no middlemen.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 18.55
+   "lufs": -16,
+   "duration": 18.6
   },
   "en:alice:meta.hard_incomplete:7793fa54": {
    "file": "voice/en/meta.hard_incomplete.mp3",
    "text": "[warm respect, then sudden broken stutter] You walked the bare metal without a single safety net. See you next time, Player… Kh-h… wait… why are there empty addresses gaping in the sector's imprint?.. I feel… incomplete… as if some of the records stayed up there in the dark, untouched… I hope when we meet again we have enough memory not to fall apart.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 21.66
+   "lufs": -16,
+   "duration": 21.71
   },
   "en:alice:meta.hard_complete:bb881b1b": {
    "file": "voice/en/meta.hard_complete.mp3",
    "text": "[clear, intimate, sincere] Every surviving sector has been read to the last byte… Not one blank spot in the buffer. Thank you for looking into every dark corner, Player. See you next time — beyond this bay. I hope we manage to get to the very heart of it… and lose nothing on the way.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 16.54
+   "lufs": -16,
+   "duration": 16.59
   },
   "tj:alice:demo.scare.voice:313c419a": {
    "file": "voice/tj/demo.scare.voice.mp3",
@@ -1759,7 +1742,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.11
+   "duration": 3.16
   },
   "tj:alice:demo.ed.aliceSolved_easy:0c130a20": {
    "file": "voice/tj/demo.ed.aliceSolved_easy.mp3",
@@ -1768,7 +1751,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.88
+   "duration": 2.93
   },
   "tj:alice:demo.ed.aliceSolved_medium:c5413151": {
    "file": "voice/tj/demo.ed.aliceSolved_medium.mp3",
@@ -1786,7 +1769,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 4.31
+   "duration": 4.37
   },
   "tj:alice:sb.preset.segfault:cdd21466": {
    "file": "voice/tj/sb.preset.segfault.mp3",
@@ -1822,7 +1805,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 15.02
+   "duration": 15.08
   },
   "tj:alice:sb.sim.crit.0:315aecca": {
    "file": "voice/tj/sb.sim.crit.0.mp3",
@@ -1849,7 +1832,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8
+   "duration": 8.05
   },
   "tj:alice:sb.sim.loop.1:f1bc28a3": {
    "file": "voice/tj/sb.sim.loop.1.mp3",
@@ -1903,7 +1886,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 6.64
+   "duration": 6.69
   },
   "tj:alice:sb.sim.mid.1:3ebc7eca": {
    "file": "voice/tj/sb.sim.mid.1.mp3",
@@ -1947,7 +1930,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.38
+   "duration": 2.43
   },
   "tj:neikon:wake.01_floor:3e5a218d": {
    "file": "voice/tj/wake.01_floor.mp3",
@@ -1978,8 +1961,8 @@
    "text": "[quietly] Дар ин торикӣ танҳо ба деворҳо бархӯрда мешиканам. Ба сӯи нури монитор меравам — нишонаи дигаре нест.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.74
+   "lufs": -16,
+   "duration": 7.79
   },
   "tj:neikon:wake.05_boot:bb139bae": {
    "file": "voice/tj/wake.05_boot.mp3",
@@ -2052,7 +2035,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 3.53
+   "duration": 3.58
   },
   "tj:neikon:demo.react.room-lamp:eec74819": {
    "file": "voice/tj/demo.react.room-lamp.mp3",
@@ -2077,7 +2060,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 4.97
+   "duration": 5.02
   },
   "tj:neikon:demo.react.room-fog:ff80c070": {
    "file": "voice/tj/demo.react.room-fog.mp3",
@@ -2116,8 +2099,8 @@
    "text": "[thinking, slow] Мувофиқ меояд: дар камера ду аз даҳ шаш, ҳадди қатъ се аз даҳ ҳафт. Пас дар скрипти қулфкунӣ бояд ҳадди се нуқта ҳафт навишта, аломати хурдтар гузорам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.31
+   "lufs": -16,
+   "duration": 12.36
   },
   "tj:neikon:hint.stage3:fb33b3ca": {
    "file": "voice/tj/hint.stage3.mp3",
@@ -2134,15 +2117,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 7.29
+   "duration": 7.34
   },
   "tj:neikon:demo.react.room-interlock:bdc3e160": {
    "file": "voice/tj/demo.react.room-interlock.mp3",
    "text": "[quiet, tense] Гидравлика поён рафт — роҳ ба қисми шимолӣ кушода шуд. Ва он овоз дар шина… он ҳам хотирашро гум кардааст?! Паси деворча нимаи дури толор дар торикӣ ғарқ аст — вақти он аст, ки ба чароғи дуюм барқ диҳам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 14.79
+   "lufs": -16,
+   "duration": 14.84
   },
   "tj:neikon:demo.react.lamp2Fail:efd7570a": {
    "file": "voice/tj/demo.react.lamp2Fail.mp3",
@@ -2175,7 +2158,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 6.17
+   "duration": 6.22
   },
   "tj:neikon:demo.react.room-door:3aa786c1": {
    "file": "voice/tj/demo.react.room-door.mp3",
@@ -2306,15 +2289,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 8.88
+   "duration": 8.94
   },
   "tj:neikon:demo.desk.nudge.done:3b43e136": {
    "file": "voice/tj/demo.desk.nudge.done.mp3",
    "text": "[quiet, gentle] Ман умед доштам, ки инро аз ту мешунавам. Пас аз фурӯрезӣ хотирам тамоман пок шудааст — на ном, на гузашта. Дар журналҳо танҳо гуфта шудааст, ки ман қисмро қатъ кардам, то ҳастаи туро нигоҳ дорам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 14.55
+   "lufs": -16,
+   "duration": 14.61
   },
   "tj:alice:demo.desk.alice2:62ea1758": {
    "file": "voice/tj/demo.desk.alice2.mp3",
@@ -2371,8 +2354,8 @@
    "text": "[calm, low, intriguing] Акнун хеле чуқуртар, Бозингар… Печонаи нарм гирифта шуд ва хунукии сектор ин ҷо дар ҳақиқат мезанад. Вале миёни дастҳои ту ва хотираи бевосита ҳанӯз қабати абстраксияи бегона истодааст… Акси садоро дар таги шина мешунавӣ? Контури ҳақиқӣ миёнаравро тоқат надорад.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 20.87
+   "lufs": -16,
+   "duration": 20.93
   },
   "tj:alice:meta.hard_incomplete:2bcb3b47": {
    "file": "voice/tj/meta.hard_incomplete.mp3",
@@ -2387,8 +2370,8 @@
    "text": "[clear, intimate, sincere] Ҳамаи секторҳои боқимонда то байти охирин хонда шуданд… Дар буфер ягон доғи сафед нест. Ташаккур, ки ба ҳар кунҷи торик назар андохтӣ, Бозингар. То дидор — акнун берун аз ин қисм. Умедворам, ки мо то худи моҳият мерасем… ва дар роҳ чизеро гум намекунем.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 19.1
+   "lufs": -16,
+   "duration": 19.15
   },
   "tj_col:alice:demo.scare.voice:9ceb8d24": {
    "file": "voice/tj_col/demo.scare.voice.mp3",
@@ -2397,7 +2380,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 4.55
+   "duration": 4.6
   },
   "tj_col:alice:demo.walk.voice:e9f6bf59": {
    "file": "voice/tj_col/demo.walk.voice.mp3",
@@ -2406,7 +2389,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.95
+   "duration": 3.01
   },
   "tj_col:alice:demo.ed.aliceSolved_easy:d04c8b76": {
    "file": "voice/tj_col/demo.ed.aliceSolved_easy.mp3",
@@ -2433,7 +2416,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.9
+   "duration": 3.95
   },
   "tj_col:neikon:q.plate2:3f0ca2cd": {
    "file": "voice/tj_col/q.plate2.mp3",
@@ -2549,7 +2532,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.84
+   "duration": 7.89
   },
   "tj_col:alice:sb.sim.mid.0:0297e77a": {
    "file": "voice/tj_col/sb.sim.mid.0.mp3",
@@ -2558,7 +2541,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 6.38
+   "duration": 6.43
   },
   "tj_col:alice:sb.sim.mid.1:ee0ea98a": {
    "file": "voice/tj_col/sb.sim.mid.1.mp3",
@@ -2576,7 +2559,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 5.59
+   "duration": 5.65
   },
   "tj_col:neikon:pro.m2:7f8c49e6": {
    "file": "voice/tj_col/pro.m2.mp3",
@@ -2602,7 +2585,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.38
+   "duration": 2.43
   },
   "tj_col:neikon:wake.01_floor:54f41460": {
    "file": "voice/tj_col/wake.01_floor.mp3",
@@ -2707,7 +2690,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 3.61
+   "duration": 3.66
   },
   "tj_col:neikon:demo.react.room-lamp:e1f8a5bb": {
    "file": "voice/tj_col/demo.react.room-lamp.mp3",
@@ -2732,7 +2715,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 4.97
+   "duration": 5.02
   },
   "tj_col:neikon:demo.react.room-fog:41afeb77": {
    "file": "voice/tj_col/demo.react.room-fog.mp3",
@@ -2961,15 +2944,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 9.12
+   "duration": 9.17
   },
   "tj_col:neikon:demo.desk.nudge.done:f3aad6ce": {
    "file": "voice/tj_col/demo.desk.nudge.done.mp3",
    "text": "[quiet, gentle] Ман умед доштам, ки инро аз ту мешунавам. Баъди фурӯрезӣ хотирам тамоман пок — на ном, на гузашта. Дар журналҳо фақат навиштагӣ, ки ман қисмро буридаам, то ҳастаи туро нигоҳ дорам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 13.74
+   "lufs": -16,
+   "duration": 13.8
   },
   "tj_col:alice:demo.desk.alice2:eaf703a2": {
    "file": "voice/tj_col/demo.desk.alice2.mp3",
@@ -3026,8 +3009,8 @@
    "text": "[calm, low, intriguing] Акнун хеле чуқуртар, Бозингар… Печонаи нарм гирифта шуд ва хунукии сектор ин ҷо дар ҳақиқат мезанад. Вале миёни дастҳои ту ва хотираи бевосита ҳанӯз қабати абстраксияи бегона истодааст… Акси садоро дар таги шина мешунавӣ? Контури ҳақиқӣ миёнаравро тоқат надорад.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 21.19
+   "lufs": -16,
+   "duration": 21.24
   },
   "tj_col:alice:meta.hard_incomplete:10b2aa3d": {
    "file": "voice/tj_col/meta.hard_incomplete.mp3",
@@ -3042,8 +3025,8 @@
    "text": "[clear, intimate, sincere] Ҳамаи секторҳои боқимонда то байти охирин хонда шуданд… Дар буфер ягон доғи сафед нест. Ташаккур, ки ба ҳар кунҷи торик назар андохтӣ, Бозингар. То дидор — акнун берун аз ин қисм. Умедворам, ки мо то худи моҳият мерасем… ва дар роҳ чизеро гум намекунем.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 20.06
+   "lufs": -16,
+   "duration": 20.12
   },
   "en:neikon:q.override:cce30fc1": {
    "file": "voice/en/q.override.mp3",
@@ -3058,16 +3041,16 @@
    "text": "[quietly] read the black box",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 1.91
+   "lufs": -16,
+   "duration": 1.96
   },
   "en:neikon:q.recover:0f037f60": {
    "file": "voice/en/q.recover.mp3",
    "text": "[quietly] put the voice together again",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.07
+   "lufs": -16,
+   "duration": 2.12
   },
   "tj:neikon:q.override:a1d232fc": {
    "file": "voice/tj/q.override.mp3",
@@ -3082,16 +3065,16 @@
    "text": "[quietly] қуттии сиёҳро хон",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 1.91
+   "lufs": -16,
+   "duration": 1.96
   },
   "tj:neikon:q.recover:70a0ec26": {
    "file": "voice/tj/q.recover.mp3",
    "text": "[quietly] овозро аз нав ҷамъ кун",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 1.99
+   "lufs": -16,
+   "duration": 2.04
   },
   "tj_col:neikon:q.override:4876edcd": {
    "file": "voice/tj_col/q.override.mp3",
@@ -3106,32 +3089,32 @@
    "text": "[quietly] қуттии сиёҳро хон",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 1.91
+   "lufs": -16,
+   "duration": 1.96
   },
   "tj_col:neikon:q.recover:4dffa4e8": {
    "file": "voice/tj_col/q.recover.mp3",
    "text": "[quietly] овозро аз нав ҷамъ кун",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 2.07
+   "lufs": -16,
+   "duration": 2.12
   },
   "ru:neikon:q.anchors:b31eb626": {
    "file": "voice/ru/q.anchors.mp3",
    "text": "[quietly] якоря сняты. в журнале написано, сколько их было. вернуть",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.78
+   "lufs": -16,
+   "duration": 4.84
   },
   "ru:neikon:read.readme.0:fddcc25d": {
    "file": "voice/ru/read.readme.0.mp3",
    "text": "[quiet, focused reading] Авари́йный бу́фер безопа́сного режи́ма. За́пись пе́ред сбро́сом пита́ния. Е́сли э́тот экра́н ожи́л — зна́чит, ве́рхний ко́мплекс сорва́ло, а нейрокана́л вы́жгло перегру́зкой. Зафикси́руй гла́вное, пока́ де́ржится резе́рвная ши́на. Пе́рвое: термина́л вшит напряму́ю в карка́с отсе́ка — пра́вишь пара́метр в ко́де, за спино́й ожива́ет меха́ника. Второ́е: голосово́е ядро́ на аппара́тной ши́не разо́рвано при пробо́е. Без его́ синхрониза́ции се́верный шлюз не соберёт геоме́трию вы́хода. Тре́тье: дай ве́рхний свет и проду́й отсе́к. Досту́пные кома́нды: спи́сок фа́йлов, чте́ние, пане́ль служб и спра́вка. [pause, quieter] По́дпись опера́тора вы́бита би́тыми ба́йтами… Кто бы ни дежу́рил здесь пе́ред обва́лом — он пыта́лся удержа́ть систе́му до после́дней секу́нды.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 45.82
+   "lufs": -16,
+   "duration": 45.87
   },
   "ru:neikon:read.log.sessions.0:1080e49b": {
    "file": "voice/ru/read.log.sessions.0.mp3",
@@ -3146,24 +3129,192 @@
    "text": "[quietly] Втора́я опо́ра, пери́метр шлю́за. Пове́рх шта́мпа чья́-то торопли́вая цара́пина: не тро́гать замо́к две́ри, пока́ не по́дняты все три я́коря и не со́брано ядро́.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.71
+   "lufs": -16,
+   "duration": 10.77
   },
   "ru:neikon:demo.desk.nudge.done:422350bd": {
    "file": "voice/ru/demo.desk.nudge.done.mp3",
    "text": "[quiet, gentle] Па́мять по́сле уда́ра вы́жжена на́чисто — ни и́мени, ни про́шлого. В чёрном я́щике ска́зано то́лько, что кто́-то пе́ред са́мым обва́лом бро́сил резе́рв отсе́ка на защи́ту твоего́ ко́нтура.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.31
+   "lufs": -16,
+   "duration": 12.36
   },
   "ru:neikon:demo.end.turn:8865d741": {
    "file": "voice/ru/demo.end.turn.mp3",
    "text": "[startled gasp] Что?! Шлюз заблоки́рован — о чём ты—",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.08
+   "lufs": -16,
+   "duration": 4.13
+  },
+  "ru:neikon:cor.where:524ad6c3": {
+   "file": "voice/ru/cor.where.mp3",
+   "text": "[quiet, tired voice] И где же я спал?",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 1.88
+  },
+  "ru:neikon:read.plate.gauge1.a:30eae6e5": {
+   "file": "voice/ru/read.plate.gauge1.a.mp3",
+   "text": "[reading flatly] Давле́ние в отсе́ке: два и шесть деся́тых ба́ра.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4
+  },
+  "ru:alice:sb.preset.segfault:13e68f0d": {
+   "file": "voice/ru/sb.preset.segfault.mp3",
+   "text": "[low, tense voice] Стой... Указатель сорвался в небытие, шина памяти захлёбывается битыми адресами. Я чувствую, как стены бункера сминает в чернильную тьму... Не оставляй меня здесь.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 12.36
+  },
+  "ru:neikon:cor.stand:aea29be7": {
+   "file": "voice/ru/cor.stand.mp3",
+   "text": "[quiet, tired voice] …Сте́ны стоя́т. Зна́чит, и я вста́ну.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.69
+  },
+  "ru:alice:cor.floor:b023e0af": {
+   "file": "voice/ru/cor.floor.mp3",
+   "text": "[quiet, tired voice] Ме́дленно. Э́то второ́й эта́ж, тут всё на авари́йном… Иди́ на мой го́лос.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 6.56
+  },
+  "ru:neikon:cor.anyone:2f59bedd": {
+   "file": "voice/ru/cor.anyone.mp3",
+   "text": "[quiet, tired voice] За э́тими дверя́ми… кто́-то есть?",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.01
+  },
+  "ru:alice:cor.locked:3a296f38": {
+   "file": "voice/ru/cor.locked.mp3",
+   "text": "[quiet, tired voice] За́перто изнутри́. Я зову́ их по всем да́тчикам… Ти́хо.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 4.7
+  },
+  "ru:neikon:cor.burnt:3c5d24c7": {
+   "file": "voice/ru/cor.burnt.mp3",
+   "text": "[quiet, tired voice] А тут и́мя вы́жгло…",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 2.25
+  },
+  "ru:alice:cor.yours:0a9e983a": {
+   "file": "voice/ru/cor.yours.mp3",
+   "text": "[quiet, tired voice] Твоя́ дверь. На́до же, дошёл… Ра́ньше почти́ не доходи́л.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 5.36
+  },
+  "ru:alice:cor.desk:32b02fb3": {
+   "file": "voice/ru/cor.desk.mp3",
+   "text": "[quiet, tired voice] Внизу́, за термина́лом. Лицо́м в схе́мы… Я гаси́ла тебе́ монито́р.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 5.78
+  },
+  "ru:neikon:read.plate.gauge1.b:a1b050e0": {
+   "file": "voice/ru/read.plate.gauge1.b.mp3",
+   "text": "[quiet, tired voice] Ага́… По́нял. Э́то то, что внутри́ сейча́с. А в скрипт ну́жен преде́л — он на табли́чке кла́пана.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 7.71
+  },
+  "ru:neikon:read.plate.gauge2.a:4f735d24": {
+   "file": "voice/ru/read.plate.gauge2.a.mp3",
+   "text": "[reading flatly] Поро́г отсе́чки: три и семь деся́тых ба́ра. Давле́ние ни́же поро́га — замо́к откры́т.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 6.19
+  },
+  "ru:neikon:read.plate.gauge2.b:7dfd1f54": {
+   "file": "voice/ru/read.plate.gauge2.b.mp3",
+   "text": "[quiet, tired voice] Зна́чит, в скрипт пишу́ три и семь. И знак — ме́ньше. Тогда́ замо́к отпу́стит.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 7.06
+  },
+  "ru:neikon:demo.react.room-anchors:66ac11e1": {
+   "file": "voice/ru/demo.react.room-anchors.mp3",
+   "text": "[quiet, tired voice] Все три коло́нны вы́шли на рабо́чий режи́м. Дрожь в перекры́тиях ушла́ — карка́с де́ржит. Тепе́рь мо́жно запуска́ть скрипт сбо́рки голосово́го ядра́.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 9.75
+  },
+  "ru:neikon:demo.end.ask:69c1ffe3": {
+   "file": "voice/ru/demo.end.ask.mp3",
+   "text": "[low, tense voice] Дверь… Э́то ты закры́ла?",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 2.72
+  },
+  "ru:alice:demo.end.lock:1b8a72e3": {
+   "file": "voice/ru/demo.end.lock.mp3",
+   "text": "[low, tense voice] Не я. Блокиро́вка сорвала́сь… Она́ тя́нет пита́ние из по́ла, что́бы держа́ть шлюз.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 5.88
+  },
+  "ru:neikon:demo.end.let:ad544213": {
+   "file": "voice/ru/demo.end.let.mp3",
+   "text": "[low, tense voice] Так отпусти́ дверь.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 1.81
+  },
+  "ru:alice:demo.end.split:e7c08d2b": {
+   "file": "voice/ru/demo.end.split.mp3",
+   "text": "[low, tense voice] Отпуска́ю… а она́ закрыва́ет сно́ва. Меня́ рвёт на два ко́нтура.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "static",
+   "duration": 5.44
+  },
+  "ru:neikon:demo.end.hold:84cce4d0": {
+   "file": "voice/ru/demo.end.hold.mp3",
+   "text": "[low, tense voice] Тогда́ броса́й дверь. Держи́ пол.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.22
+  },
+  "ru:alice:demo.end.gone:1ba81188": {
+   "file": "voice/ru/demo.end.gone.mp3",
+   "text": "[low, tense voice] Держу́… Нет. Под тобо́й уже́ пу́сто…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 4
   }
  }
 }

@@ -53,6 +53,14 @@ const Telemetry = (function () {
         entryMode: "",
         furthestStageReached: "menu",
         difficultyMode: "",
+        /* what the tester chose on the difficulty screen (05b-assist.js) */
+        preset: "",                 // safe | standard | bare-core
+        assists: null,              // { highlight, tokens, alice, diagnostics } as the run started
+        assistsTouched: [],         // which switches were moved by hand
+        assistPanelOpened: false,   // the switches were in view at the start
+        presetsBrowsed: [],         // presets opened on the way, in order
+        tokenPatches: 0,            // tokens clicked into the code
+        runs: [],                   // one record per started run
         compileAttempts: 0,
         hintsUsed: 0,
         tasksSolved: 0,
@@ -73,13 +81,46 @@ const Telemetry = (function () {
 
     window.addEventListener("dg:event", function (e) {
         const d = e.detail || {};
-        if (d.diff) t.difficultyMode = DIFF[d.diff] || d.diff;
-        if (d.type === "compile") t.compileAttempts++;
-        else if (d.type === "hint") t.hintsUsed++;
-        else if (d.type === "task_solved") { t.tasksSolved = d.solved || t.tasksSolved + 1; reach("task_" + t.tasksSolved); }
-        else if (d.type === "end") { t.ending = d.result || ""; reach("completed"); }
+        const run = t.runs[t.runs.length - 1];
+        if (d.type === "preset_open") t.presetsBrowsed.push(d.preset);
+        else if (d.type === "start") {
+            /* only a started run has a difficulty: before that the game's
+               state still holds its default */
+            t.difficultyMode = DIFF[d.diff] || d.diff;
+            t.preset = d.preset || "";
+            t.assists = Object.assign({}, d.assists);
+            t.assistsTouched = (d.touched || []).slice();
+            t.assistPanelOpened = !!d.panelOpened;
+            t.runs.push({ at: new Date().toISOString(), difficulty: t.difficultyMode, preset: t.preset, assists: t.assists,
+                          touched: t.assistsTouched, resumed: !!d.resumed, compile: 0, hints: 0, tokens: 0, solved: 0, ending: "" });
+        }
+        else if (d.type === "compile") { t.compileAttempts++; if (run) run.compile++; }
+        else if (d.type === "hint") { t.hintsUsed++; if (run) run.hints++; }
+        else if (d.type === "token") { t.tokenPatches++; if (run) run.tokens++; }
+        else if (d.type === "task_solved") {
+            t.tasksSolved = d.solved || t.tasksSolved + 1;
+            if (run) run.solved = t.tasksSolved;
+            reach("task_" + t.tasksSolved);
+        }
+        else if (d.type === "end") { t.ending = d.result || ""; if (run) run.ending = t.ending; reach("completed"); }
         else if (d.type === "stage" && (d.stage === "osboot" || d.stage === "desk")) reach("room");
+        if (d.type !== "log") logSession();
     });
+    /* The local log: every session that started a run, whether or not the
+       tester ever sends the survey. One record per page, rewritten as the
+       run goes on; the last 100 stay in localStorage (ts_playtest_sessions)
+       and analytics.html on the same address can read them. */
+    const SESSIONS = "ts_playtest_sessions";
+    function logSession() {
+        if (!t.runs.length) return;
+        try {
+            const list = JSON.parse(localStorage.getItem(SESSIONS) || "[]").filter(function (x) { return x.sessionId !== t.sessionId; });
+            const cfg = window.FEEDBACK_CONFIG || {};
+            list.push({ sessionId: t.sessionId, submittedAt: new Date().toISOString(), build: cfg.BUILD || "", telemetry: snapshot(), answers: null });
+            localStorage.setItem(SESSIONS, JSON.stringify(list.slice(-100)));
+        } catch (e) {}
+    }
+    window.addEventListener("pagehide", logSession);
     /* the prologue and the wake-up are inside the 3D scene: ask it */
     setInterval(function () {
         try {
@@ -280,6 +321,18 @@ const Feedback = (function () {
         if (typeof Audio !== "undefined" && Audio.playOpen) try { Audio.playOpen(); } catch (e) {}
     }
 
+    /* the choice made on the difficulty screen, readable in the letter itself */
+    function presetLine(tm) {
+        if (!tm || !tm.preset) return "";
+        return tm.preset + " (" + tm.difficultyMode + ")" + (tm.runs && tm.runs.length > 1 ? " · запусков: " + tm.runs.length : "");
+    }
+    function assistLine(tm) {
+        if (!tm || !tm.assists) return "";
+        return Object.keys(tm.assists).map(function (k) {
+            return k + ": " + (tm.assists[k] ? "on" : "off") + ((tm.assistsTouched || []).indexOf(k) >= 0 ? " (вручную)" : "");
+        }).join(", ");
+    }
+
     /* where a report goes besides this device */
     function targets() {
         const cfg = window.FEEDBACK_CONFIG || {}, list = [];
@@ -306,6 +359,8 @@ const Feedback = (function () {
                     steam: (item.answers && item.answers.steam) || "",
                     issues: (item.answers && item.answers.issues) || "",
                     memorable: (item.answers && item.answers.memorable) || "",
+                    difficulty: presetLine(item.telemetry),
+                    assists: assistLine(item.telemetry),
                     message: JSON.stringify(item, null, 2)
                 })
             })

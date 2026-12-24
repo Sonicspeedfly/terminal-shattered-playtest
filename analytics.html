@@ -82,7 +82,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
       <input type="text" id="url" placeholder="URL веб-приложения Apps Script (…/exec)">
       <input type="password" id="key" placeholder="ADMIN_READ_KEY">
       <button id="loadCloud">[ загрузить из облака ]</button>
-      <button id="loadLocal">[ локальный сервер ]</button>
+      <button id="loadLocal">[ локальный сервер ]</button><button id="loadSessions" type="button">журнал этого браузера</button>
       <button id="demo">[ demo sample data ]</button>
       <button id="expCsv">[ export CSV ]</button>
       <button id="expJson">[ export JSON ]</button>
@@ -126,8 +126,8 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
                  alice: "Сюжет и ИИ Элис", sandbox: "Тестовый полигон", trailer: "Трейлер" };
   const STEAM = { yes: "Точно в вишлист", maybe: "Интересно, доработать", hard: "Слишком сложно с кодом", no: "Не мой жанр" };
   const RATES = { atmosphere: "Атмосфера, звук, визуал", clarity: "Понятность терминала", hook: "Интерес / Hook" };
-  const STAGES = ["menu", "prologue", "awakening", "room", "task_1", "task_2", "task_3", "task_4", "task_5", "completed"];
-  const COLS = ["receivedAt", "sessionId", "submittedAt", "build", "lang", "entryMode", "furthestStageReached", "difficultyMode",
+  const STAGES = ["menu", "prologue", "awakening", "room", "task_1", "task_2", "task_3", "task_4", "task_5", "task_6", "task_7", "completed"];
+  const COLS = ["receivedAt", "sessionId", "submittedAt", "build", "lang", "entryMode", "furthestStageReached", "difficultyMode", "preset", "assists", "assistsTouched", "tokenPatches",
     "durationSec", "compileAttempts", "hintsUsed", "tasksSolved", "ending", "trailerWatched", "sandboxVisited", "secretsOpened",
     "screen", "userAgentSummary", "callsign", "status", "r_atmosphere", "r_clarity", "r_hook", "liked", "steam", "issues", "memorable"];
   let items = [], sel = null, demoOn = false, real = [];
@@ -152,12 +152,21 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
       t: {
         lang: t.lang || "", entryMode: t.entryMode || "", stage: t.furthestStageReached || "", diff: t.difficultyMode || "",
         dur: num(t.durationSec), compile: num(t.compileAttempts), hints: num(t.hintsUsed), tasks: num(t.tasksSolved), ending: t.ending || "",
+        preset: t.preset || "", assists: assistText(t.assists), touched: Array.isArray(t.assistsTouched) ? t.assistsTouched.join(", ") : (t.assistsTouched || ""),
+        tokens: num(t.tokenPatches), runs: Array.isArray(t.runs) ? t.runs.length : null, runList: Array.isArray(t.runs) ? t.runs : [],
         trailer: bool(t.trailerWatched), sandbox: bool(t.sandboxVisited), secrets: bool(t.secretsOpened), screen: t.screen || "", ua: t.userAgentSummary || ""
       }
     };
     const rs = Object.values(o.r).filter(v => v != null);
     o.avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
+    o.silent = !x.answers && !!x.telemetry;      // from the session log: the survey was never sent
     return o.id || o.issues || o.memorable || o.avg != null ? o : null;
+  }
+  /* { highlight: true, … } → "highlight, tokens" ("" = the report has none, "—" = all off) */
+  function assistText(a) {
+    if (!a) return "";
+    if (typeof a === "string") return a;
+    return Object.keys(a).filter(k => a[k]).join(", ") || "все выключены";
   }
   function setData(list, source) {
     const seen = new Set();
@@ -170,10 +179,11 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
   }
   function addData(list, source) { setData(real.map(denorm).concat(list), source); }
   function denorm(o) { return { sessionId: o.id, submittedAt: o.when, build: o.build,
-    telemetry: { lang: o.t.lang, entryMode: o.t.entryMode, furthestStageReached: o.t.stage, difficultyMode: o.t.diff, durationSec: o.t.dur,
+    telemetry: { lang: o.t.lang, entryMode: o.t.entryMode, furthestStageReached: o.t.stage, difficultyMode: o.t.diff, preset: o.t.preset, assists: o.t.assists,
+      assistsTouched: o.t.touched, tokenPatches: o.t.tokens, runs: o.t.runList, durationSec: o.t.dur,
       compileAttempts: o.t.compile, hintsUsed: o.t.hints, tasksSolved: o.t.tasks, ending: o.t.ending, trailerWatched: o.t.trailer,
       sandboxVisited: o.t.sandbox, secretsOpened: o.t.secrets, screen: o.t.screen, userAgentSummary: o.t.ua },
-    answers: { callsign: o.callsign, status: o.status, ratings: o.r, liked: o.liked, steam: o.steam, issues: o.issues, memorable: o.memorable } }; }
+    answers: o.silent ? null : { callsign: o.callsign, status: o.status, ratings: o.r, liked: o.liked, steam: o.steam, issues: o.issues, memorable: o.memorable } }; }
 
   /* ---- loading ---- */
   async function loadCloud() {
@@ -197,6 +207,16 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
       setData(j.items || [], "локальный сервер (data/feedback.json)");
       return true;
     } catch (e) { if (!quiet) status("локальный сервер не отвечает"); return false; }
+  }
+  /* the log this browser keeps of every started run (feedback.js, ts_playtest_sessions):
+     also the testers who closed the page without the survey */
+  function loadSessions() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("ts_playtest_sessions") || "[]"); } catch (e) {}
+    let sent = [];
+    try { sent = JSON.parse(localStorage.getItem("ts_feedback_history") || "[]"); } catch (e) {}
+    const has = new Set(sent.map(x => x.sessionId));
+    setData(sent.concat(list.filter(x => !has.has(x.sessionId))), "журнал этого браузера");
   }
   function parseCsv(text) {
     const rows = []; let row = [], f = "", q = false;
@@ -261,7 +281,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
   function toCsv() {
     const cell = v => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const rows = filtered().map(o => ({ receivedAt: "", sessionId: o.id, submittedAt: o.when, build: o.build, lang: o.t.lang, entryMode: o.t.entryMode,
-      furthestStageReached: o.t.stage, difficultyMode: o.t.diff, durationSec: o.t.dur, compileAttempts: o.t.compile, hintsUsed: o.t.hints,
+      furthestStageReached: o.t.stage, difficultyMode: o.t.diff, preset: o.t.preset, assists: o.t.assists, assistsTouched: o.t.touched, tokenPatches: o.t.tokens, durationSec: o.t.dur, compileAttempts: o.t.compile, hintsUsed: o.t.hints,
       tasksSolved: o.t.tasks, ending: o.t.ending, trailerWatched: o.t.trailer, sandboxVisited: o.t.sandbox, secretsOpened: o.t.secrets,
       screen: o.t.screen, userAgentSummary: o.t.ua, callsign: o.callsign, status: o.status, r_atmosphere: o.r.atmosphere, r_clarity: o.r.clarity,
       r_hook: o.r.hook, liked: o.liked.join(", "), steam: o.steam, issues: o.issues, memorable: o.memorable }));
@@ -345,6 +365,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
       '<div class="sec"><div>что запомнилось и что улучшить</div><div class="answer">' + esc(o.memorable || "—") + '</div></div>' +
       '<div class="sec"><div>телеметрия сессии</div><div class="facts">' +
         fact("длительность", mins) + fact("дошёл до", o.t.stage) + fact("финал", o.t.ending) + fact("сложность", o.t.diff) +
+        fact("пресет", o.t.preset) + fact("помощь", o.t.assists) + fact("тронул тумблеры", o.t.touched) + fact("патчей токенами", o.t.tokens) + fact("запусков", o.t.runs) +
         fact("компиляций", o.t.compile) + fact("подсказок", o.t.hints) + fact("задач решено", o.t.tasks) + fact("вход", o.t.entryMode) +
         fact("язык", o.t.lang) + fact("трейлер", o.t.trailer ? "да" : "нет") + fact("полигон", o.t.sandbox ? "да" : "нет") +
         fact("архив", o.t.secrets ? "да" : "нет") + fact("экран", o.t.screen) + fact("устройство", o.t.ua) + '</div></div>';
@@ -355,6 +376,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
   try { $("url").value = localStorage.getItem(LS.url) || cfg.TELEMETRY_ENDPOINT_URL || ""; $("key").value = localStorage.getItem(LS.key) || ""; } catch (e) {}
   $("loadCloud").onclick = loadCloud;
   $("loadLocal").onclick = () => loadLocal(false);
+  $("loadSessions").onclick = loadSessions;
   $("demo").onclick = demo;
   $("expCsv").onclick = () => save("terminal-shattered-feedback.csv", toCsv(), "text/csv;charset=utf-8");
   $("expJson").onclick = () => save("terminal-shattered-feedback.json", JSON.stringify(filtered().map(denorm), null, 1), "application/json");

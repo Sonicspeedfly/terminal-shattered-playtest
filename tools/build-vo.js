@@ -81,7 +81,9 @@ function manifestJs(dir) {
 }
 
 
-(async function main() {
+/* tools/gen-vo.js reads the line list through the same sandbox */
+module.exports = { sandbox: sandbox, manifestJs: manifestJs };
+if (require.main === module) (async function main() {
     const ctx = sandbox();
     const locales = vm.runInContext("VO_LOCALES", ctx);
     const lists = {};

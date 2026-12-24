@@ -347,6 +347,22 @@
             hiss(t, 0.32, "bandpass", 300, 1.2, 0.22, 0.2, sfxIn, 4200);
             tone("sine", 64, 30, t + 0.18, 0.5, 0.01, 0.7);
         }
+        /* a second of the corridor as it was: a warm fifth, and somebody's room
+           behind it. Quiet — it should be noticed after it has gone. n: 0…2 */
+        function warmth(n) {
+            if (!ready()) return;
+            const t = now(), root = [196, 174.6, 220][n % 3];
+            [1, 1.5, 2].forEach(function (k, i) { tone("sine", root * k, root * k, t + i * 0.05, 0.030 / (1 + i * 0.6), 0.35, 1.2); });
+            hiss(t, 1.3, "lowpass", 520, 0.6, 0.035, 0.4);
+        }
+        /* wood and steel giving way under a step: the floor's first warning */
+        function creak() {
+            if (!ready()) return;
+            const t = now();
+            tone("sawtooth", 92, 61, t, 0.05, 0.08, 0.55);
+            tone("triangle", 148, 83, t + 0.12, 0.06, 0.05, 0.5);
+            for (let i = 0; i < 6; i++) hiss(t + 0.1 + Math.random() * 0.6, rnd(0.01, 0.03), "bandpass", rnd(900, 2600), 3, rnd(0.03, 0.08), 0.002);
+        }
         /* the floor under him goes: a falling roar, then cut() */
         function fall() {
             if (!ready()) return;
@@ -642,6 +658,7 @@
         function watchStall(h, position) {
             let last = null, since = Date.now();
             const id = setInterval(function () {
+                if (Audio.isHeld && Audio.isHeld()) { since = Date.now(); return; }     // the pause menu, not a stall
                 const p = position();
                 if (p !== null && p !== last) { last = p; since = Date.now(); return; }
                 if (Date.now() - since > STALL_MS) {
@@ -652,6 +669,13 @@
             h.ended.then(function () { clearInterval(id); });
         }
 
+        const liveEls = new Set();        // <audio> elements speaking now (opened from disk)
+        /* the pause menu: the context stops through Audio.hold(); the elements by hand */
+        function hold(on) {
+            liveEls.forEach(function (el) {
+                try { if (on) el.pause(); else { const p = el.play(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+            });
+        }
         function elementHandle(url, opts) {
             const h = makeHandle();
             let el = preEls.get(url);
@@ -663,8 +687,9 @@
             el.preload = "auto";
             const stub = { stop: function () { h.stop(0); } };
             voices.add(stub);
+            liveEls.add(el);
             duck(true);
-            h.ended.then(function () { voices.delete(stub); duck(false); });
+            h.ended.then(function () { voices.delete(stub); liveEls.delete(el); duck(false); });
             let fadeTimer = 0;
             h.stopper = function (ms) {
                 if (!h.live) return;
@@ -706,7 +731,9 @@
                 const t = now() + 0.02;
                 const lead = leadOf(url, buf);
                 let head = ctx.createGain();
-                head.gain.value = opts.gain || 1;
+                /* the second voice adds to the first: together no louder than one */
+                const lvl = (opts.gain || 1) * (opts.double ? 0.8 : 1);
+                head.gain.value = lvl;
                 const out = ctx.createGain();   // the fade lives here
                 out.gain.value = 1;
                 out.connect(voiceIn);
@@ -743,7 +770,7 @@
                 if (opts.double) {
                     const b = ctx.createBufferSource(), bp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
                     b.buffer = buf; b.playbackRate.value = 0.985;
-                    const bg = ctx.createGain(); bg.gain.value = 0.7;
+                    const bg = ctx.createGain(); bg.gain.value = lvl * 0.7;
                     if (bp) { bp.pan.value = 0.8; b.connect(bg).connect(bp).connect(out); }
                     else b.connect(bg).connect(out);
                     b.start(t + 0.028, lead);
@@ -829,11 +856,11 @@
             settleRoom: settleRoom,
             setListener: setListener,
             step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall,
-            gasp: gasp, rustle: rustle, palm: palm, tinnitus: tinnitus,
+            gasp: gasp, creak: creak, rustle: rustle, palm: palm, tinnitus: tinnitus,
             buzz: buzz, arc: arc, breaker: breaker, fans: fans, thud: thud, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,
-            stopVoices: stopVoices, stopAll: stopAll,
+            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth,
             get ducked() { return ducks > 0; }
         };
     })();

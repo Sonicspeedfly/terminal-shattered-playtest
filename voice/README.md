@@ -216,7 +216,7 @@ node assets/build-media.js [--force]  веб-копии звука, пакет 0
 своей записи читает сервер (`serve.js`), по порядку:
 
 1. **ElevenLabs** — Milly Maple - Cool and Bright, Eleven v4, настройки со
-   страницы голоса: Stability посередине (0.5), Similarity на максимуме
+   страницы голоса: Stability 0.6 (ниже 0.5 голос срывается на крик), Similarity на максимуме
    (1.0), Language Auto, MP3 44.1 кГц 128 кбит/с. Clone strength (Low)
    в публичном API не задаётся; низкое значение — то, с чего ElevenLabs
    начинает профессиональный клон. Нужен интернет и ключ с правом

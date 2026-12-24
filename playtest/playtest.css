@@ -27,6 +27,8 @@ body.pt .bs-fab { display: none !important; }
 /* ---- the menu on the title screen ---- */
 body.pt .boot-menu .pt-primary { font-size: 1.12em; letter-spacing: 0.24em; }
 body.pt .boot-menu .pt-primary .arrow { color: var(--pt-cyan-hi); }
+body.pt .boot-menu .pt-note { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; letter-spacing: 0.02em; text-transform: none; line-height: 1.35; color: rgba(230, 240, 242, 0.72); white-space: normal; }
+body.pt .boot-menu .pt-off { cursor: default; opacity: 0.55; }
 body.pt .boot-menu .pt-minor { display: flex; gap: 10px; }
 body.pt .boot-menu .pt-minor .boot-btn { opacity: 0.7; font-size: 0.85em; flex: 1 1 auto; width: auto; min-width: 0; }
 body.pt .boot-menu .pt-minor .pt-lang { flex: 0 0 96px; justify-content: center; }

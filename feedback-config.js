@@ -8,5 +8,5 @@ window.FEEDBACK_CONFIG = {
 
     TELEMETRY_ENDPOINT_URL: "",
     LOCAL_ENDPOINT: "api/feedback",
-    BUILD: "playtest-1"
+    BUILD: "playtest-2"
 };

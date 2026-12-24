@@ -183,10 +183,11 @@
                     nothing (the subtitle alone)
        --------------------------------------------------------------- */
     const VoiceQueue = (function () {
+        /* pausable: the menu freezes the queue with everything else (21a-clock.js) */
+        const setTimeout = GameClock.setTimeout, clearTimeout = GameClock.clearTimeout;
         const core = createVoiceQueue({
-            now: function () { return (typeof performance !== "undefined" ? performance : Date).now(); },
-            setTimeout: function (f, ms) { return setTimeout(f, ms); },
-            clearTimeout: function (id) { clearTimeout(id); }
+            now: function () { return GameClock.now(); },
+            setTimeout: setTimeout, clearTimeout: clearTimeout
         });
 
         /* a handle that exists before we know what will play in it */
@@ -308,7 +309,8 @@
         let step = null;
         function playStep(o) {
             return new Promise(function (resolve) {
-                let done = false, started = false, timer = 0;
+                let done = false, started = false, timer = 0, heard = false;
+                const readTime = function () { return Math.max(1800, String(o.subtitle || "").length * 55); };
                 const finish = function () {
                     if (done) return;
                     done = true;
@@ -317,21 +319,27 @@
                     if (o.onEnd) o.onEnd();
                     resolve();
                 };
-                const start = function () {
+                const start = function (played) {
                     if (started || done) return;
                     started = true;
-                    if (o.onStart) o.onStart();
+                    heard = played === true;
+                    if (o.onStart) o.onStart(heard);
+                };
+                /* no sound to wait for (no take, the voice switched off, a take
+                   that would not load): the line stays as long as it takes to read */
+                const hold = function () {
+                    start(false);
+                    clearTimeout(timer);
+                    timer = setTimeout(finish, readTime());
                 };
                 const me = step = { skip: function () { core.stopWho(o.speaker, 80); finish(); } };
                 timer = setTimeout(finish, 45000);
                 say({
                     id: o.id, text: o.subtitle, who: o.speaker, fallback: "neural", priority: "story_critical",
-                    onStart: start, onEnd: finish,
-                    onDrop: function () {
-                        start();
-                        clearTimeout(timer);
-                        timer = setTimeout(finish, Math.max(1800, String(o.subtitle || "").length * 55));
-                    }
+                    opts: o.opts,
+                    onStart: start,
+                    onEnd: function () { if (heard) finish(); else hold(); },
+                    onDrop: hold
                 });
             });
         }

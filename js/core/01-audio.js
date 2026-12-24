@@ -41,7 +41,16 @@
         }
         function resume() {
             ensureCtx();
-            if (ctx && ctx.state === "suspended") ctx.resume();
+            if (ctx && ctx.state === "suspended" && !held) ctx.resume();
+        }
+        /* the pause menu: every graph in the game hangs off this one context,
+           so suspending it stops the voices, the room and the music where they
+           are — and nothing may wake it until the menu closes */
+        let held = false;
+        function hold(on) {
+            held = !!on;
+            if (!ctx) return;
+            try { const p = held ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
         }
         function applyVolumes() {
             if (!ctx) return;
@@ -390,7 +399,7 @@
         }
 
         return {
-            resume, isReady: () => ctx !== null,
+            resume, hold, isHeld: () => held, isReady: () => ctx !== null,
             setVolume, setMusicEnabled, setSfxEnabled,
             getVolume: (k) => vol[k],
             isMusicEnabled: () => musicEnabled,

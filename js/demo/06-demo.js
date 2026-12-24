@@ -9,6 +9,9 @@
    ============================================================ */
 
     const DG = (function () {
+        /* every timer of the run is pausable (js/core/21a-clock.js) */
+        const setTimeout = GameClock.setTimeout, clearTimeout = GameClock.clearTimeout;
+
 
         /* Locale-aware string lookup.  Delegates to the global `t()`
            defined alongside STRINGS; if for some reason it is not
@@ -60,7 +63,7 @@
                field was both dead and misleading and has been dropped; the
                editor takes its language tag from the task itself. */
             easy: {
-                label:        "EASY",
+                label:        "EASY // SAFE MODE",
                 sanityDecay:  0.15,
                 fearGainBad:  8,
                 fearGainGood: -4,
@@ -68,13 +71,12 @@
                 shakeChance:  0.15,
                 shakeHard:    false,
                 voice:        true,     // every difficulty speaks: the voice-over ships with the game
-                hintStrength: 1.0,     // full hints
                 bootDelay:    1800,
                 endText:      "EASY-ending · ты ушёл, не разобравшись.",
                 endSub:       "ты увидел половину сцены. на HARD спрятано больше — досиди до конца титров."
             },
             medium: {
-                label:        "MEDIUM",
+                label:        "MEDIUM // STANDARD",
                 sanityDecay:  0.35,
                 fearGainBad:  16,
                 fearGainGood: -3,
@@ -82,13 +84,12 @@
                 shakeChance:  0.50,
                 shakeHard:    false,
                 voice:        true,     // every difficulty speaks: the voice-over ships with the game
-                hintStrength: 0.65,    // some hints get garbled
                 bootDelay:    2200,
                 endText:      "MEDIUM-ending · ты увидел больше, но не всё.",
                 endSub:       "часть архива Элис всё ещё закрыта. HARD пускает дальше."
             },
             hard: {
-                label:        "HARD",
+                label:        "HARD // BARE CORE",
                 sanityDecay:  0.60,
                 fearGainBad:  28,
                 fearGainGood: -2,
@@ -96,7 +97,6 @@
                 shakeChance:  0.90,
                 shakeHard:    true,
                 voice:        true,
-                hintStrength: 0.32,    // hints are sparse and corrupted
                 bootDelay:    2600,
                 endText:      "HARD-ending · полная правда.",
                 endSub:       "это та концовка, ради которой игра написана."
@@ -1321,6 +1321,7 @@
             decayTimer: null,
             ended:    false,
             // editor state
+            assist:   Assist.preset("easy"),   // the four switches of this run (05b-assist.js)
             tasks:    [],         // tasks for the chosen difficulty
             taskIdx:  0,
             edOpen:   false,
@@ -1330,12 +1331,12 @@
         };
 
         /* ---- DOM refs (resolved at init) ---- */
-        let elRoot, elClose, elBootLines, elEndTitle, elEndSub, elEndLog,
+        let elRoot, elPause, elBootLines, elEndTitle, elEndSub, elEndLog,
             elRestart, elExitEnd,
             elEditor, elEdLang, elEdFile, elEdTag, elEdTitle, elEdHint,
             elEdArea, elEdGutter, elEdStatus, elEdRun, elEdReset, elEdHintBtn,
             elEdHintNoobBtn, elEdClose,
-            elEdOut, elEdOutHead, elEdOutCmd,
+            elEdPatch, elEdOut, elEdOutHead, elEdOutCmd,
             /* the desk: VoidOS worked from the chair */
             elDesk, elTermOut, elTermIn, elTermForm, elTermPs, elDeskLeave,
             elDock, elWinLayer, elDeskClock, elDeskNudgeText,
@@ -1352,7 +1353,7 @@
         function init() {
             elRoot       = document.getElementById("demoGame");
             if (!elRoot) return;
-            elClose      = document.getElementById("dgClose");
+            elPause      = document.getElementById("dgPause");
             elDesk           = elRoot.querySelector(".dg-desk");
             elTermOut        = document.getElementById("dgTermOut");
             elTermIn         = document.getElementById("dgTermIn");
@@ -1393,6 +1394,7 @@
             elEdHintBtn  = document.getElementById("dgEdHintBtn");
             elEdHintNoobBtn = document.getElementById("dgEdHintNoobBtn");
             elEdClose    = document.getElementById("dgEdClose");
+            elEdPatch    = document.getElementById("dgEdPatch");
             elEdOut      = document.getElementById("dgEdOut");
             elEdOutHead  = document.getElementById("dgEdOutHead");
             elEdOutCmd   = document.getElementById("dgEdOutCmd");
@@ -1424,7 +1426,7 @@
             elOsSkip     = document.getElementById("dgOsSkip");
             if (elOsSkip) elOsSkip.addEventListener("click", skipOsBoot);
 
-            if (elClose)   elClose.addEventListener("click", close);
+            wirePause();
             if (elRestart) elRestart.addEventListener("click", function () { gotoStage("diff"); });
             if (elExitEnd) elExitEnd.addEventListener("click", close);
             const crSkip = document.getElementById("dgCrSkip");
@@ -1437,8 +1439,9 @@
             }
 
             elRoot.querySelectorAll(".dg-diff-card").forEach(function (b) {
-                b.addEventListener("click", function () { startGame(b.getAttribute("data-diff")); });
+                b.addEventListener("click", function () { pickDifficulty(b.getAttribute("data-diff")); });
             });
+            Assist.mount(document.getElementById("dgAssist"), function (diff, picked) { startGame(diff, picked); });
             if (elDeskLeave) elDeskLeave.addEventListener("click", standUp);
 
 
@@ -1447,12 +1450,12 @@
             if (elEdRun)   elEdRun.addEventListener("click", runEditor);
             if (elEdReset) elEdReset.addEventListener("click", resetEditor);
             if (elEdHintBtn) elEdHintBtn.addEventListener("click", function () {
-                showEditorHint("tech");
+                showEditorHint("alice", "full");
                 const task = state.edTask || state.tasks[state.taskIdx];
                 if (state.edOpen && task) sayStageHint(task);
             });
             if (elEdHintNoobBtn) elEdHintNoobBtn.addEventListener("click", function () { showDiagnostics(true); });
-            if (elEdArea)  elEdArea.addEventListener("input", refreshGutter);
+            if (elEdArea)  elEdArea.addEventListener("input", function () { refreshGutter(); renderPatch(); });
             if (elEdArea)  elEdArea.addEventListener("scroll", function () {
                 if (elEdGutter) elEdGutter.scrollTop = elEdArea.scrollTop;
             });
@@ -1477,9 +1480,10 @@
                 }
             });
 
-            /* ESC unwinds one layer at a time — it must never drop the whole
-               demo from inside the OS, because the way back in is a full
-               replay of the intro. Order: repair pane → window → desk → out. */
+            /* Escape unwinds one layer at a time and never leaves the game by
+               itself. Repair pane → window → up from the desk; on foot (and
+               anywhere there is nothing left to unwind) it opens the pause
+               menu, and only the button in there goes back to the title. */
             /* A stray Ctrl+P anywhere inside the demo opens the browser's
                print dialog — a modal that freezes the presentation until
                someone finds the Cancel button. Inside a game there is
@@ -1491,8 +1495,23 @@
                     e.preventDefault();
                     return;
                 }
-                if (e.key !== "Escape") return;
                 if (!elRoot.classList.contains("open")) return;
+                /* M does the same on foot: a browser may keep Escape for itself
+                   (full screen, a captured mouse) */
+                if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey
+                    && (pauseOn || state.stage === "void" || state.stage === "osboot")
+                    && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {
+                    e.preventDefault();
+                    if (pauseOn) closePause(); else openPause();
+                    return;
+                }
+                if (e.key !== "Escape") return;
+                if (pauseOn) {
+                    e.preventDefault();
+                    /* not the tail of the very Escape that opened it */
+                    if (!e.repeat && performance.now() - pauseAt > 350) closePause();
+                    return;
+                }
                 if (state.credits) { e.preventDefault(); if (!e.repeat) skipCredits(); return; }
                 if (state.edOpen) { e.preventDefault(); closeEditor(); return; }
                 if (state.stage === "desk") {
@@ -1501,15 +1520,123 @@
                     if (!WM.closeTop()) standUp();
                     return;
                 }
-                // ESC that just handed the mouse back from pointer lock is
-                // the player asking for their cursor, not for the exit.
-                if (Date.now() - voidUnlockAt < 500) return;
-                // ...and an ESC arriving right after standing up is the tail
-                // of that same keypress, not a request to leave the demo.
-                if (Date.now() - stoodUpAt < 600) return;
-                close();
+                e.preventDefault();
+                /* the Escape that stood him up is not also a pause */
+                if (e.repeat || Date.now() - stoodUpAt < 600) return;
+                openPause();
             });
         }
+
+        /* ============================================================
+           THE PAUSE MENU
+           ------------------------------------------------------------
+           Everything stands still under it: the render loop keeps drawing
+           the same frame, the game clock holds every timer, the audio
+           context is suspended mid-word. «Продолжить» lets go of all of it
+           exactly where it was; «Выйти в меню» is the only way out.
+           ============================================================ */
+        let pauseOn = false, pauseAt = 0, pauseFrom = null;
+        function canPause() {
+            return !pauseOn && !state.credits && elRoot.classList.contains("open") && state.stage !== "end";
+        }
+        function openPause() {
+            if (!elPause || !canPause()) return;
+            saveNow();
+            pauseOn = true;
+            pauseAt = performance.now();
+            pauseFrom = document.activeElement;
+            GameClock.hold();
+            try { VoidScene.pause(true); } catch (e) {}
+            try { Audio.hold(true); } catch (e) {}
+            if (typeof GameAudio !== "undefined") GameAudio.hold(true);
+            try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) {}
+            elRoot.classList.add("paused");
+            const note = document.getElementById("dgPauseNote");
+            if (note) note.textContent = pauseNote();
+            elPause.hidden = false;
+            const go = document.getElementById("dgPauseGo");
+            if (go) go.focus();
+            emitJury("pause", { on: true });
+        }
+        function closePause() {
+            if (!pauseOn) return;
+            pauseOn = false;
+            elPause.hidden = true;
+            elRoot.classList.remove("paused");
+            try { Audio.hold(false); } catch (e) {}
+            if (typeof GameAudio !== "undefined") GameAudio.hold(false);
+            try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) {}
+            try { VoidScene.pause(false); } catch (e) {}
+            GameClock.go();
+            if (pauseFrom && pauseFrom.focus && pauseFrom !== document.body && document.contains(pauseFrom)) {
+                try { pauseFrom.focus(); } catch (e) {}
+            }
+            pauseFrom = null;
+            emitJury("pause", { on: false });
+        }
+        /* what leaving now would cost him, said before he leaves */
+        function pauseNote() {
+            if (window.__dgNoSave) return tx("demo.pause.note.sandbox");
+            const inf = SaveGame.info();
+            if (state.roomReached) {
+                if (!savedOk || !inf) return tx("demo.pause.note.nosave");
+                return tx("demo.pause.note.saved").replace("{n}", String(inf.solved)).replace("{total}", String(inf.total));
+            }
+            if (state.stage === "boot" || state.stage === "diff") return tx("demo.pause.note.start");
+            return tx(inf ? "demo.pause.note.prologueOld" : "demo.pause.note.prologue");
+        }
+        function wirePause() {
+            const on = function (id, fn) { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
+            on("dgPauseGo", closePause);
+            on("dgPauseMenu", function () { closePause(); close(); });
+            on("dgPauseBtn", openPause);                   // touch: there is no key to press
+            on("dgDiffMenu", close);                        // nothing has begun yet
+            if (elPause) elPause.addEventListener("keydown", function (e) {
+                /* the two buttons are the whole world while it is open */
+                if (!/^(Tab|ArrowUp|ArrowDown)$/.test(e.key)) return;
+                e.preventDefault();
+                const b = Array.prototype.slice.call(elPause.querySelectorAll("button"));
+                const at = b.indexOf(document.activeElement), back = e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey);
+                b[(at + (back ? b.length - 1 : 1)) % b.length].focus();
+            });
+            /* the tab or the phone put away mid-scene: it waits for him */
+            document.addEventListener("visibilitychange", function () {
+                if (!document.hidden) return;
+                saveNow();
+                if (window.__demoActive && (state.stage === "void" || state.stage === "osboot")) openPause();
+            });
+            window.addEventListener("pagehide", saveNow);
+        }
+
+        /* ---- the saved run (05c-session.js): written by itself ---------- */
+        let saveTimer = 0, savedOk = true, playMark = 0;
+        function canSave() {
+            return !!state.roomReached && !state.ended && !state.endingPlayed && !window.__dgNoSave
+                && window.__demoActive && /^(void|desk|osboot)$/.test(state.stage);
+        }
+        function saveSoon() {
+            if (saveTimer || !canSave()) return;
+            saveTimer = setTimeout(saveNow, 400);
+        }
+        function saveNow() {
+            clearTimeout(saveTimer);
+            saveTimer = 0;
+            if (!canSave()) return;
+            const now = GameClock.now();
+            state.played = (state.played || 0) + (now - playMark);
+            playMark = now;
+            if (state.edOpen && state.edTask && elEdArea) state.drafts[state.edTask.id] = elEdArea.value;
+            const run = {};
+            RUN_KEYS.forEach(function (k) { run[k] = state[k]; });
+            savedOk = SaveGame.write({
+                diff: state.diff, assist: state.assist, touched: state.assistTouched || [], opened: !!state.assistOpened,
+                anchors: state.anchors, total: state.tasks.length, played: Math.round(state.played),
+                world: VoidOS.snapshot(), run: run, history: deskHistory.slice(-60), done: false
+            });
+        }
+        /* what has been said and shown already, so that it is not said twice */
+        const RUN_KEYS = ["osBooted", "saidBoot", "firstDeskHint", "wakeShown", "aliceWindowSeen", "lampFails",
+                          "seenTasks", "drafts", "fails", "walkStep"];
 
         /* Everything that can make noise on the slide deck, in one place, so
            entering and leaving the demo cannot forget a channel. */
@@ -1547,15 +1674,29 @@
             // Also gag the Alice ambient chatter loop while playing.
             state.chatterWasOn = (window.__chatterEnabled !== false);
             window.__chatterEnabled = false;
-            gotoStage("boot");
+            if (typeof source !== "object" || !source || !source.save) gotoStage("boot");
+        }
+        /* «Продолжить» on the title screen: the room as he left it */
+        function resumeRun() {
+            const save = SaveGame.read();
+            if (!save) return false;
+            window.__dgNoSave = false;
+            open({ save: save });
+            startGame(save.diff, { flags: save.assist, touched: save.touched, opened: save.opened }, save);
+            return true;
         }
 
         function close() {
             if (!elRoot) return;
+            saveNow();
+            closePause();
+            endScene();
             elRoot.classList.remove(
                 "open", "shake", "shake-hard", "speaking",
-                "fearpulse", "fearbreach", "bad-ending", "fear-100"
+                "fearpulse", "fearbreach", "bad-ending", "fear-100", "in-cutscene", "in-ending"
             );
+            recordShow(null); lockHud(null); proHint("");
+            state.roomReached = false;
             elRoot.setAttribute("aria-hidden", "true");
             document.body.style.overflow = "";
             neikonHush();
@@ -1629,7 +1770,7 @@
             if (elRoot) elRoot.setAttribute("data-stage", name);
             emitJury("stage", { stage: name });
             if (name === "boot") runBootSequence();
-            else if (name === "diff") { /* nothing — buttons drive next step */ }
+            else if (name === "diff") resetDifficulty();   // the cards drive the next step
             else if (name === "void") {
                 // the wake-up is a one-time cinematic; coming back from the
                 // desk just picks the room up where it was left
@@ -1680,20 +1821,41 @@
             }
         }
 
-        function startGame(diff) {
+        /* EASY starts at once with every assist on. MEDIUM and HARD open the
+           switch panel under the cards first (05b-assist.js): medium with the
+           switches in view, hard with all of them off behind a quiet line. */
+        function pickDifficulty(diff) {
+            elRoot.querySelectorAll(".dg-diff-card").forEach(function (c) {
+                const on = c.getAttribute("data-diff") === diff;
+                c.classList.toggle("on", on);
+                c.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            const stage = elRoot.querySelector('.dg-stage[data-stage="diff"]');
+            if (stage) stage.classList.toggle("picked", diff !== "easy");
+            if (diff === "easy") { Assist.close(); startGame("easy"); return; }
+            emitJury("preset_open", { preset: Assist.mode(diff), picked: diff });
+            Assist.open(diff);
+        }
+        /* back on the choice screen: nothing chosen yet */
+        function resetDifficulty() {
+            elRoot.querySelectorAll(".dg-diff-card").forEach(function (c) {
+                c.classList.remove("on");
+                c.setAttribute("aria-pressed", "false");
+            });
+            const stage = elRoot.querySelector('.dg-stage[data-stage="diff"]');
+            if (stage) stage.classList.remove("picked");
+            Assist.close();
+        }
+        /* the four switches of this run: highlight, tokens, alice, diagnostics */
+        function assistOn(flag) { return !!(state.assist && state.assist[flag]); }
+
+        /* picked: { flags, touched, opened } from the switch panel; without
+           it the preset's own flags stand (easy, and any scripted start) */
+        function startGame(diff, picked, save) {
             const prof = Object.assign({}, PROFILES[diff] || PROFILES.easy);
 
-            // Pull the global "hints" setting from the slide deck and let
-            // it override hintStrength for this run. off → never show
-            // hints, rare → 25%, full → 100%.
-            const sg = (typeof window.settingsState !== "undefined") ? window.settingsState : null;
-            if (sg) {
-                if (sg.hints === "off")  prof.hintStrength = 0;
-                if (sg.hints === "rare") prof.hintStrength = Math.min(prof.hintStrength, 0.35);
-                if (sg.hints === "full") prof.hintStrength = 1.0;
-            }
-
             state.diff     = diff;
+            state.assist   = Object.assign(Assist.preset(diff), picked && picked.flags);
             state.profile  = prof;
             state.sanity   = 100;
             state.fear     = 0;
@@ -1702,7 +1864,13 @@
             state.historyIdx = -1;
             state.ended    = false;
             // load tasks for this difficulty
-            state.anchors  = rollAnchors();
+            state.anchors  = save && save.anchors ? save.anchors : rollAnchors();
+            state.assistTouched = (picked && picked.touched) || [];
+            state.assistOpened  = !!(picked && picked.opened);
+            state.resumed  = !!save;       // a run picked up from its save starts on his feet
+            state.roomReached = false;     // the first checkpoint: standing in the room
+            state.played   = (save && save.played) || 0;
+            playMark       = GameClock.now();
             state.tasks    = (TASKS_BY_DIFF[diff] || []).map(function (t) {
                 return Object.assign({}, t, {
                     code:    withAnchors(t.code),
@@ -1712,6 +1880,8 @@
             state.drafts   = {};
             state.wakeShown = false;
             cut = null;
+            endScene();
+            recordShow(null); lockHud(null); proHint("");
             if (elRoot) { elRoot.classList.remove("in-cutscene", "coolant", "has-read-sub"); readSub(""); }
             state.fails    = {};
             clearBeats();
@@ -1719,7 +1889,6 @@
             state.edOpen   = false;
             state.edDiag   = false;
             state.seenTasks = {};      // regions already shown in the System window
-            state.saidGauges = false;  // his deduction after the second plate
             state.saidBoot = false;    // his line when VoidOS first boots
             state.firstDeskHint = false;    // his line when VoidOS first boots
             state.aliceTalking = false;
@@ -1734,10 +1903,19 @@
             try { WM.closeAll(); } catch (e) {}
             elTermOut = elTermIn = elTermForm = elTermPs = null;
             deskHistory = []; deskHistIdx = -1;
+            if (save && save.run) {
+                RUN_KEYS.forEach(function (k) { if (save.run[k] !== undefined) state[k] = save.run[k]; });
+                deskHistory = (save.history || []).slice();
+                deskHistIdx = deskHistory.length;
+            }
 
             /* boot the machine the player will actually be living in */
             wireVoidOs();
             VoidOS.boot(diff, state.tasks, { anchors: state.anchors });
+            if (save) {
+                VoidOS.restore(save.world);
+                state.taskIdx = state.progress.tasksSolved = Object.keys(VoidOS.world.repaired).length;
+            }
             /* A replay starts from a fresh world but the scene still holds
                the last run's geometry, and boot() emits nothing to correct
                it. Sync once, up front. */
@@ -1757,6 +1935,11 @@
             // The run opens in the void: Neikon wakes on the floor, walks to
             // the terminal, boots it, and only then sits down to VoidOS.
             gotoStage("void");
+            /* what the tester chose, for the playtest report */
+            emitJury("start", {
+                preset: Assist.mode(diff), assists: Object.assign({}, state.assist),
+                touched: state.assistTouched, panelOpened: state.assistOpened, resumed: state.resumed
+            });
         }
 
         function flashEditorGlitch() {
@@ -1829,26 +2012,31 @@
             if (elVoidCompass) elVoidCompass.classList.remove("on");
             if (elVoidSub)  elVoidSub.textContent = "";
             if (elVoidTouch) elVoidTouch.classList.toggle("on", isTouchDevice());
+            elRoot.classList.toggle("touch", isTouchDevice());
             if (elVoidHelp) {
                 const k = elVoidHelp.querySelector(".k");
                 if (k) k.innerHTML = tx(isTouchDevice() ? "demo.void.help_touch_html"
                                                        : "demo.void.help_html");
             }
 
-            /* The way in: the corridor of memory, then waking on the floor
+            /* The way in: the second floor of the Base, then waking a floor below
                (04-void-scene.js, «THE PROLOGUE»). ?skipPrologue=1 starts on
                his feet, where the wake-up would have left him. */
-            const intro = proSkipped() ? "skip" : "prologue";
+            const intro = proSkipped() || state.resumed ? "skip" : "prologue";
             if (typeof GameAudio !== "undefined") GameAudio.unlock();
             if (typeof VoiceManager !== "undefined") VoiceManager.warmup();
-            /* the prologue's memories and the wake-up, decoded before their cue */
-            VoiceQueue.preload(["pro.m1", "pro.m2", "pro.m3", "pro.m4", "demo.void.sub1", "demo.void.sub2", "demo.void.sub3"]);
+            /* the corridor and the wake-up, decoded before their cue */
+            if (intro === "prologue") VoiceQueue.preload(COR_LINES.concat(["wake.01_floor", "wake.02_look_room", "wake.03_look_crt"]));
 
             const started = VoidScene.start(elVoidCanvas, {
                 glitch:   voidGlitchAmount(),
                 scan:     sg.crt === "off" ? 0 : (sg.crt === "dim" ? 0.45 : 1),
                 vignette: sg.vignette === "off" ? 0.25 : 1,
                 intro:    intro,
+                /* what is written on the doors and on the two wall instruments */
+                plates:   { jack: tx("demo.plate.jack"), jason: tx("demo.plate.jason"), zoum: tx("demo.plate.zoum") },
+                labels:   { gauge1: tx("demo.label.gauge1").replace("{p}", VoidOS.world.gauges.pressure.toFixed(1)).split("|"),
+                            gauge2: tx("demo.label.gauge2").replace("{v}", VoidOS.world.gauges.vent.toFixed(1)).split("|") },
                 onWake:   onVoidWake,
                 onMove:   onVoidMove,
                 onArrive: onVoidArrive,
@@ -1861,23 +2049,34 @@
             });
             if (!started) { gotoStage("osboot"); return; }
 
-            if (intro === "skip") {
+            if (state.resumed) {
+                /* picked up from the save: the room is as he left it, and he knows it */
+                if (elVoidLids) elVoidLids.style.setProperty("--lid", "1");
+                roomSoundOn();
+                if (typeof GameAudio !== "undefined") GameAudio.settleRoom();
+                state.roomReached = true;
+                resumeVoidStage();
+                proHint(tx("demo.resume.toast").replace("{n}", String(state.taskIdx)).replace("{total}", String(state.tasks.length)), 5200, true);
+                saveSoon();
+            } else if (intro === "skip") {
                 if (elVoidLids) elVoidLids.style.setProperty("--lid", "1");
                 roomSoundOn();
                 if (typeof GameAudio !== "undefined") GameAudio.settleRoom();
                 roomTimeline(1500);
             } else {
-                /* eyes open in the corridor; the hint until the first step */
-                if (elVoidLids) elVoidLids.style.setProperty("--lid", "1");
-                proSub(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"), "hint");
-                if (typeof GameAudio !== "undefined") { GameAudio.startCorridor(); GameAudio.heart(62); }
+                /* he comes to on the second floor: the lids and the blur are
+                   driven by onPrologue("rising") until he is on his feet */
+                if (elVoidLids) { elVoidLids.classList.add("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
+                if (elVoidCanvas) elVoidCanvas.style.filter = "blur(10px)";
+                risen = {}; corChain = Promise.resolve();
+                if (typeof GameAudio !== "undefined") { GameAudio.startCorridor(); GameAudio.heart(58); }
             }
             logEvent("sys", tx("demo.void.log_wake"));
         }
 
         /* ---- the prologue, as the demo hears it ------------------------- */
 
-        let proGen = 0;                         // bumps on every memory and at the fall: stale lines stay silent
+        let proGen = 0;                         // bumps at the fall and on leaving: stale lines stay silent
         let proSubTimer = 0;
         const proLast = {};
         function proRation(what, ms) {
@@ -1916,6 +2115,55 @@
             const n = state.tasks.indexOf(task) + 1;
             if (n > 0) sayScript("hint.stage" + n, { priority: "inspection" });
         }
+        /* ---- a scene: the camera is not his, the lines follow each other ----
+           openScene() hides the HUD and takes the Space bar (skip). The steps
+           are promises: line() is over when its sound is — or, with no sound,
+           when there was time to read it — and wait() is a beat of silence.
+           Skipped or left, everything still to come resolves at once. */
+        let scene = null;
+        function openScene(keys) {
+            endScene();
+            const me = scene = { skipped: false, wake: null };
+            const onKey = function (e) {
+                if (pauseOn || e.repeat || (keys || ["Space"]).indexOf(e.code) < 0) return;
+                e.preventDefault(); e.stopPropagation();
+                me.skipped = true;
+                VoiceQueue.skipStep();
+                if (me.wake) me.wake();
+            };
+            document.addEventListener("keydown", onKey, true);
+            elRoot.classList.add("in-cutscene");
+            me.alive = function () { return scene === me && voidActive; };
+            me.end = function () {
+                document.removeEventListener("keydown", onKey, true);
+                if (scene === me) { scene = null; elRoot.classList.remove("in-cutscene"); }
+                if (me.wake) me.wake();
+            };
+            me.wait = function (ms) {
+                return new Promise(function (go) {
+                    if (me.skipped || !me.alive()) { go(); return; }
+                    const id = setTimeout(done, ms);
+                    function done() { clearTimeout(id); me.wake = null; go(); }
+                    me.wake = done;
+                });
+            };
+            /* show(played) puts the line on screen; the default is his or her subtitle */
+            me.line = function (id, who, show, opts) {
+                if (me.skipped || !me.alive()) return Promise.resolve();
+                const text = tx(id);
+                return VoiceQueue.playStep({
+                    id: id, subtitle: text, speaker: who, opts: opts,
+                    onStart: function (played) {
+                        if (me.skipped || !me.alive()) return;
+                        proSub(text, who);
+                        if (show) show(played, text);
+                    }
+                });
+            };
+            return me;
+        }
+        function endScene() { if (scene) scene.end(); }
+
         /* ---- waking, as a locked shot: each look has its own line -------- */
         let cut = null;
         function wakeCutscene() {
@@ -1924,7 +2172,7 @@
             const alive = function () { return cut === me && voidActive; };
             const lids = function (v) { if (elVoidLids) elVoidLids.style.setProperty("--lid", v); };
             const onKey = function (e) {
-                if (e.code !== "Space") return;
+                if (e.code !== "Space" || pauseOn) return;
                 e.preventDefault(); e.stopPropagation();
                 me.skipped = true;
                 VoiceQueue.skipStep();
@@ -1984,16 +2232,16 @@
         function glitchWarning() {
             const el = document.createElement("div");
             el.className = "dg-glitch-flash";
-            el.textContent = "/!\\ ERR_REALITY_NOT_INCLUDED // COLLISION_NULL";
+            el.textContent = tx("demo.end.flash");
             elRoot.appendChild(el);
             setTimeout(function () { el.remove(); }, 450);
         }
         /* the body's own signals: heavy blinks in the memory, coolant in the lungs */
         let blinkAt = 0, coughAt = 0;
         setInterval(function () {
-            if (!window.__demoActive || !elRoot) return;
+            if (!window.__demoActive || !elRoot || pauseOn) return;
             const now = Date.now();
-            if (voidActive && VoidScene.stage && VoidScene.stage() === "corridor") {
+            if (voidActive && !scene && risen.up && VoidScene.stage && VoidScene.stage() === "corridor") {
                 if (now > blinkAt) {
                     if (blinkAt) {
                         elRoot.classList.add("pro-blink");
@@ -2048,72 +2296,132 @@
             if (!elVoidSub) return;
             clearTimeout(proSubTimer);
             elVoidSub.textContent = text || "";
-            elVoidSub.classList.remove("plate", "pro-alice", "pro-neikon", "pro-hint", "pro-whisper");
+            elVoidSub.classList.remove("plate", "pro-alice", "pro-neikon", "pro-whisper", "torn", "own");
             if (who) elVoidSub.classList.add("pro-" + who);
-            const names = { ru: ["ГОЛОС ЯДРА", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ"], en: ["CORE VOICE", "OPERATOR", "WHISPER ON THE BUS"],
-                            tj: ["ОВОЗИ ҲАСТА", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА"] };
+            const names = { ru: ["ЭЛИС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ"], en: ["ALICE", "OPERATOR", "WHISPER ON THE BUS"],
+                            tj: ["ЭЛИС", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА"] };
             const label = (names[curLoc()] || names.tj)[["alice", "neikon", "whisper"].indexOf(who)];
             elVoidSub.setAttribute("data-label", label || "");
             elVoidSub.classList.toggle("on", !!text);
             if (ms) proSubTimer = setTimeout(function () { elVoidSub.classList.remove("on"); }, ms);
         }
-        /* Where each memory is heard from: the first ahead on the left, the
-           second inside his own head, the third behind his shoulder, the
-           last right at his ear, twice. */
-        function proMemoryVoice(n, pose) {
-            const sy = Math.sin(pose.yaw), cy = Math.cos(pose.yaw);
-            const at = function (right, up, fwd) {        // a point relative to the head
-                return [pose.x + cy * right - sy * fwd, pose.y + up, pose.z - sy * right - cy * fwd];
-            };
-            if (n === 1) return { pos: at(-1.3, 0.1, 2.6), reverb: 0.55, radio: true };
-            if (n === 2) return { reverb: 0.25, gain: 0.9 };
-            if (n === 3) return { pos: at(0.9, 0.15, -1.3), reverb: 0.45 };
-            return { pos: at(-0.35, 0, 0.05), reverb: 0.2, double: true, gain: 1.1 };
+        /* the walking hint, on its own line: a voice may be speaking over it */
+        let proHintTimer = 0;
+        function proHint(text, ms, top) {
+            if (!elRoot) return;
+            let el = elRoot.querySelector(".dg-pro-hint");
+            if (!el) { el = document.createElement("div"); el.className = "dg-pro-hint"; elRoot.appendChild(el); }
+            clearTimeout(proHintTimer);
+            if (text) el.textContent = text;
+            if (text) el.classList.toggle("top", !!top);
+            el.classList.toggle("on", !!text);
+            if (text && ms) proHintTimer = setTimeout(function () { el.classList.remove("on"); }, ms);
+        }
+
+        /* ---- the second floor ------------------------------------------- */
+        const COR_LINES = ["cor.stand", "cor.floor", "cor.anyone", "cor.locked", "cor.burnt", "cor.yours", "cor.where", "cor.desk"];
+        let risen = {}, corChain = Promise.resolve();
+        /* said while he walks: one after another, and he slows down to listen */
+        function corSay(id, who, pace) {
+            const gen = proGen;
+            corChain = corChain.then(function () {
+                if (gen !== proGen || !voidActive) return null;
+                const text = tx(id);
+                return VoiceQueue.playStep({
+                    id: id, subtitle: text, speaker: who,
+                    onStart: function () {
+                        if (gen !== proGen || !voidActive) return;
+                        proSub(text, who);
+                        if (pace) VoidScene.setPace(pace);
+                    }
+                }).then(function () {
+                    if (gen !== proGen || !voidActive) return;
+                    proSub("");
+                    VoidScene.setPace(1);
+                });
+            });
+        }
+        /* coming to against the wall: lids, focus, breath, on the scene's clock */
+        function onRising(t) {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            const once = function (key, at, fn) { if (!risen[key] && t >= at) { risen[key] = true; fn(); } };
+            let lid;
+            if (t < 0.45) lid = 0;
+            else if (t < 1.25) lid = 0.34 * ssm((t - 0.45) / 0.8);
+            else if (t < 1.75) lid = 0.34 + Math.sin(t * 17) * 0.02;
+            else if (t < 2.05) lid = 0.34 - 0.30 * ssm((t - 1.75) / 0.3);
+            else if (t < 2.25) lid = 0.04;
+            else lid = 0.04 + 0.96 * ssm((t - 2.25) / 0.6);
+            if (elVoidLids) elVoidLids.style.setProperty("--lid", lid.toFixed(3));
+            const blur = 10 * (1 - ssm((t - 1.6) / 3.2));
+            if (elVoidCanvas) elVoidCanvas.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "";
+            once("breath", 0.5, function () { if (GA) GA.gasp(); });
+            once("cloth", 1.3, function () { if (GA) GA.rustle(0.7); });
+            once("line", 1.5, function () { corSay("cor.stand", "neikon"); corSay("cor.floor", "alice", 0.62); });
+            once("wall", 2.8, function () { if (GA) { GA.palm(); GA.rustle(1.2); } });
+            once("foot", 3.6, function () { if (GA) GA.step(-1, 0.7); });
+            once("foot2", 4.5, function () { if (GA) GA.step(1, 0.55); });
+        }
+        /* His own door. The camera is the scene's: the plate, the whole door,
+           the handle nobody has worn down. Then the floor. */
+        function ownDoorScene() {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            const me = openScene();
+            const shot = function (name, dur) { return function () { VoidScene.shot(name, dur); }; };
+            me.wait(1500)
+                .then(function () { return me.line("cor.burnt", "neikon", shot("plate", 2.0)); })
+                .then(function () { return me.wait(450); })
+                .then(function () { return me.line("cor.yours", "alice", shot("door", 2.8)); })
+                .then(function () { return me.wait(350); })
+                .then(function () { return me.line("cor.where", "neikon", shot("handle", 1.7)); })
+                .then(function () { return me.wait(550); })
+                .then(function () { return me.line("cor.desk", "alice", shot("plate", 4.5)); })
+                .then(function () { return me.wait(900); })
+                .then(function () {
+                    const on = me.alive();
+                    me.end();
+                    if (!on) return;
+                    proSub("");
+                    if (GA) { GA.creak(); GA.heart(104); }
+                    shake(false);
+                    VoidScene.cue("crack");
+                    VoidScene.shot("floor", 0.55);
+                    setTimeout(function () { if (voidActive) VoidScene.cue("fall"); }, 950);
+                });
         }
         function onPrologue(name, d) {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
-            if (name === "moving") { if (elVoidSub && elVoidSub.classList.contains("pro-hint")) proSub(""); return; }
-            /* steps go quiet under a voice; cracks and data blips are rationed,
-               or a fast walker gets a wall of sound on top of Alice */
-            if (name === "step") { if (GA) GA.step(d.side, (0.55 + 0.45 * (d.weight || 1)) * (GA.ducked ? 0.45 : 1)); return; }
-            if (name === "compile") { if (GA && proRation("compile", 1200)) GA.compile(); return; }
-            if (name === "shatter") { if (GA && d.near && proRation("shatter", 800)) GA.shatter((d.walls ? 0.7 : 1) * (GA.ducked ? 0.6 : 1)); return; }
-            if (name === "memory") {
-                const key = "pro.m" + d.n;
-                if (GA) { GA.memoryFlash(); GA.heart(62 + d.n * 16); }
-                const who = (typeof VO_LINES !== "undefined" && VO_LINES[key] && VO_LINES[key].speaker) || "alice";
-                const text = tx(key);
-                const hold = Math.max(2600, text.length * 70 + 1400);
-                const opts = proMemoryVoice(d.n, d.pose);
-                /* A memory cuts the one before it instead of queueing: a
-                   player who walks faster than Alice talks would otherwise
-                   hear the last line after the floor has already gone. And
-                   nothing that was still loading plays once it has (proGen). */
-                const gen = ++proGen;
-                /* he slows to listen, and walks on when the line is over */
-                const pace = function (k) { if (gen === proGen) { try { VoidScene.setPace(k); } catch (e) {} } };
-                pace(0.4);
-                const resume = function () { pace(1); };
-                let played = false;
-                /* through the one queue, as a line that cuts whatever is
-                   still playing (cut: the memory before it fades in 120 ms);
-                   its subtitle goes up when its sound does */
-                VoiceQueue.say({
-                    id: key, text: text, who: who, opts: opts,
-                    priority: "story_critical",
-                    onStart: function (ok) {
-                        played = ok;
-                        if (voidActive) proSub(text, who, hold);
-                    },
-                    onEnd: function () { if (played) resume(); else setTimeout(resume, hold); },
-                    onDrop: resume
-                });
+            if (name === "rising") { onRising(d.t); return; }
+            if (name === "up") {
+                risen.up = true;
+                if (elVoidLids) { elVoidLids.classList.remove("wake-seq"); elVoidLids.style.setProperty("--lid", "1"); }
+                if (elVoidCanvas) elVoidCanvas.style.filter = "";
+                if (GA) GA.heart(66);
+                proHint(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"));
                 return;
             }
-            if (name === "fall") { if (GA) { GA.fall(); GA.heart(150); } return; }
+            if (name === "moving") { proHint(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"), 2600); return; }
+            /* steps go quiet under a voice */
+            if (name === "step") { if (GA) GA.step(d.side, (0.55 + 0.45 * (d.weight || 1)) * (GA.ducked ? 0.45 : 1)); return; }
+            /* A door that used to open. The memory itself is silent; only past
+               the second one does he ask — and the third passes without a word. */
+            if (name === "door") {
+                if (GA) { GA.warmth(d.n - 1); GA.heart(66 + d.n * 5); }
+                if (d.n === 2) setTimeout(function () {
+                    if (!voidActive) return;
+                    corSay("cor.anyone", "neikon", 0.6);
+                    corSay("cor.locked", "alice", 0.5);
+                }, 1500);
+                return;
+            }
+            if (name === "own-door") {
+                proHint("");
+                if (GA) GA.heart(80);
+                corChain.then(function () { if (voidActive && VoidScene.stage() === "corridor") ownDoorScene(); });
+                return;
+            }
+            if (name === "fall") { proGen++; endScene(); proSub(""); if (GA) { GA.fall(); GA.heart(150); } return; }
             if (name === "black") {
-                /* a memory still being said is heard out over the black */
-                proGen++;
                 if (GA) GA.cut();
                 proSub("");
                 if (elVoidLids) { elVoidLids.classList.add("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
@@ -2168,6 +2476,8 @@
            Without the wake-up (?skipPrologue=1) nobody showed them, so
            there he still says them. */
         function roomTimeline(first) {
+            state.roomReached = true;               // the run's first checkpoint
+            saveSoon();
             const base = first < 0 ? 0 : first;
             if (hasScript()) {
                 if (first >= 0) voidSay("wake.01_floor", first, 6000);
@@ -2226,7 +2536,7 @@
                     if (shown || !elVoidSub || !voidActive) return;
                     shown = true;
                     elVoidSub.textContent = text;
-                    elVoidSub.classList.remove("pro-alice", "pro-neikon", "pro-hint", "pro-whisper", "plate");
+                    elVoidSub.classList.remove("pro-alice", "pro-neikon", "pro-whisper", "torn", "own", "plate");
                     elVoidSub.classList.add("on");
                     voidLater(function () {
                         if (elVoidSub && elVoidSub.textContent === text) elVoidSub.classList.remove("on");
@@ -2444,13 +2754,11 @@
 
         let voidBestDist = 999;
         let arrivedHandled = false;
-        /* Esc is how the browser gives the mouse back during pointer lock —
-           and it is also how you leave the demo. Remember when the lock was
-           released so the same keypress doesn't do both. */
-        let voidUnlockAt = 0;
-
-        function onVoidLock(on) {
-            if (!on) voidUnlockAt = Date.now();
+        /* With the mouse captured the browser keeps Escape for itself: the page
+           only sees the lock go. So a lock he dropped (byHim — not a cutscene,
+           not sitting down) is that Escape, and opens the pause menu. */
+        function onVoidLock(on, byHim) {
+            if (!on && byHim && state.stage === "void" && Date.now() - stoodUpAt > 600) openPause();
             if (elVoidHelp) elVoidHelp.classList.toggle("locked", on);
         }
 
@@ -2531,22 +2839,85 @@
                 playEnding();
                 return;
             }
+            if (scene) return;                       // already reading
+            const gauge = /^gauge[12]$/.test(id);
+            plateNow = gauge;
             const res = VoidOS.examine(id);
+            plateNow = false;
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
+            /* a legible instrument is read in two steps, with the camera on it */
+            if (gauge && res.cls === "out" && hasScript()) { readPlate(id, res.lines); return; }
             if (res.lines && res.lines.length) {
                 showVoidText(res.lines);
                 deskPrint(res.cls || "out", ["", "// " + id, ""].concat(res.lines));
                 neikonRead(res.lines);
             }
-            /* Both instruments read: he puts the two numbers together out
-               loud, after the plate — the deduction is his, not a hint. */
-            const ex = VoidOS.world.examined;
-            if (/^gauge[12]$/.test(id) && ex.gauge1 && ex.gauge2 && !state.saidGauges) {
-                state.saidGauges = true;
-                neikonReact("gauges");
-            }
             syncQuestGuide();
+        }
+
+        /* ---- the two wall instruments: what it says, then what it means ----
+           Phase A: the camera steps up to the plate, and the words on it are
+           put up as a quotation from it — «[ЗАПИСЬ]: …», mono italic on a
+           plate — while he reads them out flat. A silence of 0.8 s. Phase B:
+           an ordinary line of his own, in the other type, about what that
+           means for the script. Space or [E] skips; then he has his feet back. */
+        let plateNow = false;
+        function recordShow(src, text) {
+            if (!elRoot) return;
+            let el = elRoot.querySelector(".dg-record");
+            if (!src) { if (el) el.classList.remove("on", "past"); return; }
+            if (!el) {
+                el = document.createElement("div");
+                el.className = "dg-record";
+                el.setAttribute("aria-live", "polite");
+                el.innerHTML = '<span class="rec-src"></span><p><b class="rec-tag"></b> <q></q></p>';
+                elRoot.appendChild(el);
+            }
+            el.querySelector(".rec-src").textContent = src;
+            el.querySelector(".rec-tag").textContent = tx("demo.record.tag");
+            el.querySelector("q").textContent = text;
+            el.classList.remove("past");
+            el.classList.add("on");
+        }
+        function readPlate(id, lines) {
+            const src = lines[0], words = lines.slice(1).join(" ").replace(/([а-яёa-zҷӣӯҳқғ])\s+(?=[А-ЯЁA-ZҶҲҚҒ])/g, "$1. ");
+            const thought = tx("read.plate." + id + ".b");
+            playerActed();
+            VoiceQueue.purge(["read", "react"], 150);
+            VoiceQueue.preload(["read.plate." + id + ".a", "read.plate." + id + ".b"]);
+            clearTimeout(voidTextTimer);
+            proSub("");
+            const me = openScene(["Space", "KeyE", "Enter"]);
+            VoidScene.focus(id, 0.75);
+            deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
+            deskPrint("ai", "// " + thought);
+            me.wait(650)
+                .then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    recordShow(src, words);
+                    return me.line("read.plate." + id + ".a", "neikon", function () { proSub(""); });
+                })
+                .then(function () { return me.wait(800); })
+                .then(function () {
+                    const el = elRoot.querySelector(".dg-record");
+                    if (el) el.classList.add("past");
+                    return me.line("read.plate." + id + ".b", "neikon", function (played, text) {
+                        proSub("— " + text, "neikon");
+                        elVoidSub.classList.add("own");
+                    });
+                })
+                .then(function () { return me.wait(350); })
+                .then(function () {
+                    const on = me.alive();
+                    me.end();
+                    recordShow(null);
+                    if (!on) return;
+                    proSub("");
+                    VoidScene.release();
+                    syncQuestGuide();
+                    saveSoon();
+                });
         }
 
         /* A longer read-out in the void: the subtitle line can only hold a
@@ -2557,7 +2928,7 @@
             if (!elVoidSub) return;
             if (voidTextTimer) clearTimeout(voidTextTimer);
             elVoidSub.textContent = [].concat(lines).join("\n");
-            elVoidSub.classList.remove("pro-alice", "pro-neikon", "pro-hint", "pro-whisper");
+            elVoidSub.classList.remove("pro-alice", "pro-neikon", "pro-whisper", "torn", "own");
             elVoidSub.classList.add("on", "plate");
             voidTextTimer = setTimeout(function () {
                 if (elVoidSub) elVoidSub.classList.remove("on", "plate");
@@ -2587,6 +2958,8 @@
 
         function stopVoidStage() {
             voidActive = false;
+            proGen++;
+            endScene();
             voidClearTimers();
             voidBestDist = 999;
             try { VoidScene.stop(); } catch (e) {}
@@ -3868,7 +4241,7 @@
                     try { Audio.playOpen(); } catch (e) {}
                     logEvent("ok", "objective :: " + data.next);
                 }
-                if (kind === "remember") {
+                if (kind === "remember" && !plateNow) {
                     showVoidText([data.line]);
                     deskPrint("ai", [data.line]);
                 }
@@ -3886,6 +4259,7 @@
                 if (state.edDiag) showDiagnostics(false);
                 refreshDeskPanels();
                 paintMonitor();
+                saveSoon();
             });
         }
 
@@ -3901,6 +4275,8 @@
             try { paces = Math.round(VoidScene.walked() / 0.75); } catch (e) {}
             const beats = [];
             beats.push(tx("demo.report.title")  + prof.label);
+            beats.push(tx("demo.report.assists") + Assist.count(state.assist) + " / " + Assist.FLAGS.length +
+                       (Assist.count(state.assist) ? "  (" + Assist.list(state.assist) + ")" : ""));
             beats.push(tx("demo.report.steps")  + paces);
             beats.push(tx("demo.report.tasks")  + state.taskIdx + " / " + state.tasks.length);
             beats.push(tx("demo.report.sanity") + Math.round(state.sanity));
@@ -3963,11 +4339,79 @@
         /* ============================================================
            THE ENDING
            ------------------------------------------------------------
-           He walks through the door under his own name for the first
-           time in the episode — and the camera stops being his. Alice
-           sees the drop about half a second before he does, which is
-           exactly not enough time.
+           He walks out through the airlock and it drops behind him. What is
+           going wrong is one thing, and everybody in the scene says it: the
+           lock has broken loose from Alice and is feeding on the floor's
+           power to hold itself shut. She lets go of the door and it takes
+           more; he tells her to drop the door and keep the floor; there is
+           nothing left to keep it with. The meter on screen counts the same
+           power down, the lamps and the cracks run on it (VoidScene.setPower).
            ============================================================ */
+        const END_LINES = [
+            /* line, who, where he looks (shot, s), the floor's power after it, silence before the next */
+            { id: "demo.end.ask",   who: "neikon", power: 0.92, gap: 260 },
+            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64, gap: 220 },
+            { id: "demo.end.let",   who: "neikon", power: 0.52, gap: 160 },
+            { id: "demo.end.split", who: "alice",  shot: ["door", 1.0],  power: 0.31, gap: 140, torn: true },
+            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17, gap: 120 },
+            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06, gap: 0 }
+        ];
+        /* the lock's own read-out: what it holds, and what that costs the floor */
+        function lockHud(power) {
+            if (!elRoot) return;
+            let el = elRoot.querySelector(".dg-lock-hud");
+            if (power == null) { if (el) el.remove(); return; }
+            if (!el) {
+                el = document.createElement("div");
+                el.className = "dg-lock-hud";
+                el.innerHTML = '<div class="lk"></div><div class="fl"><span></span><i><b></b></i><em></em></div>';
+                elRoot.appendChild(el);
+            }
+            const pc = Math.round(power * 100);
+            el.querySelector(".lk").textContent = tx("demo.end.hud.lock");
+            el.querySelector(".fl span").textContent = tx("demo.end.hud.floor");
+            el.querySelector(".fl em").textContent = pc + " %";
+            el.querySelector(".fl b").style.width = pc + "%";
+            el.classList.toggle("low", power < 0.35);
+        }
+        function endTalk() {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            const on = function () { return voidActive && state.endingPlayed; };
+            lockHud(1);
+            let chain = Promise.resolve();
+            END_LINES.forEach(function (l, n) {
+                chain = chain.then(function () {
+                    if (!on()) return null;
+                    const text = tx(l.id);
+                    return VoiceQueue.playStep({
+                        id: l.id, subtitle: text, speaker: l.who, opts: l.torn ? { double: true } : null,
+                        onStart: function () {
+                            if (!on()) return;
+                            proSub(text, l.who);
+                            if (l.torn && elVoidSub) { elVoidSub.classList.add("torn"); elVoidSub.setAttribute("data-text", text); }
+                            if (l.shot) VoidScene.endShot(l.shot[0], l.shot[1]);
+                            VoidScene.setPower(l.power);
+                            lockHud(l.power);
+                            if (GA) { if (n === 1) GA.buzz(); if (n === 3) GA.arc(); if (n === 4) GA.creak(); if (n === 5) GA.breaker(); GA.heart(84 + n * 9); }
+                            if (n >= 3) shake(false);
+                            if (l.who === "alice") logEvent("bad", "core0 :: " + text);
+                        }
+                    });
+                }).then(function () {
+                    return new Promise(function (go) { setTimeout(go, l.gap); });
+                });
+            });
+            chain.then(function () {
+                if (!on()) return;
+                VoidScene.setPower(0);
+                lockHud(0);
+                glitchWarning();
+                /* count from a painted frame, so a stall cannot eat the warning */
+                requestAnimationFrame(function () { requestAnimationFrame(function () {
+                    setTimeout(function () { if (on()) VoidScene.endCue("fall"); }, 420);
+                }); });
+            });
+        }
         function playEnding() {
             if (state.endingPlayed) return;
             state.endingPlayed = true;
@@ -3981,11 +4425,9 @@
 
             try { Audio.setAmbientIntensity(0); } catch (e) {}
 
-            /* He walks out onto the bridge himself (VoidScene.playBridge):
-               the airlock slams behind him, the voice cries out, he
-               turns, the floor goes. The old version took the controls away at the door
-               and played a fixed camera move; the player never chose to
-               step out. */
+            /* He walks out onto the bridge himself (VoidScene.playBridge);
+               the controls go only when the airlock comes down behind him. */
+            VoiceQueue.preload(END_LINES.map(function (l) { return l.id; }));
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             neikonHush();
             if (typeof VoiceQueue !== "undefined") VoiceQueue.stop(250);     // nothing from the room follows him out
@@ -4001,57 +4443,29 @@
                         shake(true);
                         logEvent("bad", "door0 :: sealed behind");
                     }
-                    if (name === "turn") {
-                        const mutter = tx("demo.end.turn");
-                        VoiceQueue.playStep({
-                            id: "demo.end.turn", subtitle: mutter, speaker: "neikon",
-                            onStart: function () { proSub(mutter, "neikon"); }
-                        }).then(function () {
-                            glitchWarning();
-                            /* count from a painted frame, so a stall cannot eat the warning */
-                            requestAnimationFrame(function () { requestAnimationFrame(function () {
-                                setTimeout(function () { VoidScene.endCue("fall"); }, 450);
-                            }); });
-                        });
-                    }
+                    if (name === "talk") endTalk();
                     if (name === "crack") {
                         if (GA) GA.crack(1);
                         shake(false);
                         logEvent("bad", "sector :: floor is not solid");
                     }
-                    if (name === "threshold") {
-                        try { Audio.playTransition(0.8); } catch (e) {}
-                    }
-                    if (name === "edge") {
-                        /* The room shows him the break a second before he
-                           takes it — one low jolt, no words. Alice's line
-                           still lands on `cry`, half a second too late. */
-                        try { Audio.playGlitch(0.5); } catch (e) {}
-                        shake(false);
-                        logEvent("bad", "sector :: floor plate absent beyond door0");
-                    }
-                    if (name === "cry") {
-                        const line = tx("demo.end.cry");
-                        try { Audio.playGlitch(1.4); } catch (e) {}
-                        logEvent("bad", "core0 :: " + line);
-                        VoiceQueue.playStep({
-                            id: "demo.end.cry", subtitle: line, speaker: "alice",
-                            onStart: function () { proSub(line, "alice"); }
-                        }).then(function () { VoidScene.endCue("turn"); });
-                    }
                     if (name === "fall") {
+                        proSub("");
+                        lockHud(null);
                         shake(true);
                         if (GA) { GA.crack(1.6); GA.windStart(); GA.fall(); }
                         try { Audio.playGhost(); } catch (e) {}
                     }
                     if (name === "black") {
                         VoiceQueue.stop(300);
-                        if (elVoidSub) elVoidSub.classList.remove("on", "cry");
+                        lockHud(null);
+                        if (elVoidSub) elVoidSub.classList.remove("on", "torn");
                         if (GA) GA.windStop(1.4);
                     }
                 },
                 onDone: function () {
                     stopVoidStage();
+                    if (!window.__dgNoSave) SaveGame.finish();      // over already here, so a tab closed on the credits counts; «Продолжить» comes back to the open airlock
                     runCredits(function () { endRun("cliff", {}); });
                 }
             });
@@ -4193,7 +4607,11 @@
             if (elEdTag)    elEdTag.textContent  = "task " +
                 (Math.max(0, state.tasks.indexOf(task)) + 1) + "/" + state.tasks.length;
             if (elEdTitle)  elEdTitle.textContent = taskField(task, "title");
-            if (elEdHint)   elEdHint.innerHTML = '<span style="opacity:0.55">' + tx("demo.ed.hintPrompt_html") + "</span>";
+            assistButtons();
+            if (elEdHint)   elEdHint.innerHTML = '<span style="opacity:0.7">' + editorPrompt() + "</span>";
+            /* Alice first nudges; the full explanation is one press or one
+               failed build away (showEditorHint) */
+            if (assistOn("alice")) showEditorHint("", "short");
             /* The interlock task sends the player out to a wall plate and
                back; reopening used to throw their half-done fix away. */
             if (elEdArea)   elEdArea.value = (state.drafts && state.drafts[task.id]) || task.code;
@@ -4203,6 +4621,7 @@
             }
             clearDiagnostics();
             refreshGutter();
+            renderPatch();
             edGlitchArm();
             elEditor.classList.add("open");
             elEditor.classList.remove("solved", "failed");
@@ -4220,6 +4639,7 @@
             if (state.edTask && elEdArea && state.drafts) {
                 state.drafts[state.edTask.id] = elEdArea.value;
             }
+            saveSoon();
             state.edOpen = false;
             state.edTask = null;
             elEditor.classList.remove("open", "solved");
@@ -4242,6 +4662,113 @@
             }
             clearDiagnostics();
             refreshGutter();
+            renderPatch();
+        }
+
+        /* ---- the assists in the editor (05b-assist.js) ------------------ */
+
+        /* a switched-off help has no button either */
+        function assistButtons() {
+            if (elEdHintBtn)     elEdHintBtn.hidden = !assistOn("alice");
+            if (elEdHintNoobBtn) elEdHintNoobBtn.hidden = !assistOn("diagnostics");
+        }
+        function editorPrompt() {
+            const parts = [];
+            if (assistOn("tokens"))      parts.push(tx("demo.ed.prompt.tokens"));
+            if (assistOn("alice"))       parts.push(tx("demo.ed.prompt.alice"));
+            if (assistOn("diagnostics")) parts.push(tx("demo.ed.prompt.diag"));
+            if (!parts.length)           parts.push(tx("demo.ed.prompt.bare"));
+            parts.push(tx("demo.ed.prompt.run"));
+            return "// " + parts.join(" · ");
+        }
+        /* what he has read so far: the panel offers a number or a name from
+           the room only after he has seen it there */
+        function patchContext() {
+            const w = VoidOS.world, log = !!w.visited["/var/log/anchor.log"];
+            return {
+                pressure: w.gauges.pressure, vent: w.gauges.vent, anchors: ANCHORS_NEED.slice(),
+                seen: { pressure: !!w.examined.gauge1, vent: !!w.examined.gauge2,
+                        anchors: [1, 2, 3].map(function (n) { return log || !!w.examined["pylon" + n]; }) }
+            };
+        }
+        /* [ ПАТЧ ]: under the code, one row for each place that can be wrong,
+           with ready tokens. A click writes the token into the code; the
+           build still decides whether it was the right one. */
+        function renderPatch() {
+            if (!elEdPatch) return;
+            const task = state.edTask;
+            const list = assistOn("tokens") && task ? Assist.slots(task.id, elEdArea.value, patchContext()) : [];
+            elEdPatch.hidden = !list.length;
+            elEdPatch.innerHTML = "";
+            if (!list.length) return;
+            const head = document.createElement("div");
+            head.className = "patch-head";
+            head.textContent = tx("demo.patch.head");
+            elEdPatch.appendChild(head);
+            list.forEach(function (sl) {
+                const row = document.createElement("div");
+                row.className = "patch-row";
+                const name = document.createElement("span");
+                name.className = "patch-name";
+                const line = Assist.lineOf(elEdArea.value, sl.at);
+                name.textContent = (line ? tx("demo.patch.line").replace("{n}", line) + " · " : "") + tx(sl.label);
+                row.appendChild(name);
+                const box = document.createElement("span");
+                box.className = "patch-tokens";
+                if (sl.at < 0) {
+                    const gone = document.createElement("i");
+                    gone.textContent = tx("demo.patch.gone");
+                    box.appendChild(gone);
+                } else sl.opts.forEach(function (o) {
+                    const b = document.createElement("button");
+                    b.type = "button";
+                    if (o.locked) {
+                        b.className = "tok locked";
+                        b.disabled = true;
+                        b.textContent = "?? " + tx(o.locked);
+                    } else {
+                        const on = sl.multi ? sl.on.indexOf(o.v) >= 0 : sl.cur === o.v;
+                        b.className = "tok" + (on ? " on" : "");
+                        b.setAttribute("aria-pressed", on ? "true" : "false");
+                        b.textContent = o.v;
+                        b.addEventListener("click", function () { applyToken(task, sl, o.v); });
+                    }
+                    box.appendChild(b);
+                });
+                row.appendChild(box);
+                elEdPatch.appendChild(row);
+            });
+        }
+        function applyToken(task, sl, value) {
+            if (!state.edOpen || state.edTask !== task) return;
+            const next = Assist.patch(elEdArea.value, sl, value);
+            if (next == null || next === elEdArea.value) return;
+            const top = elEdArea.scrollTop;
+            elEdArea.value = next;
+            elEdArea.scrollTop = top;
+            try { Audio.playClick(); } catch (e) {}
+            emitJury("token", { taskId: task.id, slot: sl.id });
+            refreshGutter();
+            renderPatch();
+            if (elEdStatus) {
+                elEdStatus.className = "ed-status warn";
+                elEdStatus.textContent = tx("demo.patch.done").replace("{n}", Assist.lineOf(next, sl.at));
+            }
+        }
+        /* the faulty rows as bands behind the code; `local` attachment makes
+           them scroll with the text */
+        function paintMarks(marks) {
+            if (!elEdArea) return;
+            const rows = Object.keys(marks || {}).map(Number).filter(Boolean);
+            if (!rows.length) { elEdArea.style.backgroundImage = ""; return; }
+            const cs = getComputedStyle(elEdArea);
+            const lh = parseFloat(cs.lineHeight) || 18.6, pad = parseFloat(cs.paddingTop) || 8;
+            const band = "linear-gradient(90deg, rgba(255,196,107,0.30), rgba(255,196,107,0.07))";
+            elEdArea.style.backgroundImage = rows.map(function () { return band; }).join(",");
+            elEdArea.style.backgroundSize = rows.map(function () { return "100% " + lh + "px"; }).join(",");
+            elEdArea.style.backgroundPosition = rows.map(function (n) { return "0 " + (pad + (n - 1) * lh) + "px"; }).join(",");
+            elEdArea.style.backgroundRepeat = "no-repeat";
+            elEdArea.style.backgroundAttachment = "local";
         }
 
         /* [ ДИАГНОСТИКА КОНТУРА ]: what the room's sensors say right now.
@@ -4250,7 +4777,7 @@
            the fix to the player. Numbers only he has read off the walls
            appear here — the rest says where to look. */
         function showDiagnostics(open) {
-            if (!state.edOpen || !elEdHint) return;
+            if (!state.edOpen || !elEdHint || !assistOn("diagnostics")) return;
             if (open) { state.edDiag = true; emitJury("hint", { mode: "diag" }); }
             if (!state.edDiag) return;
             const d = VoidOS.diagnostics();
@@ -4282,26 +4809,25 @@
                 }).join("") + "</div>";
         }
 
-        function showEditorHint(mode) {
-            if (!state.edOpen) return;
+        /* Alice's word on the open task. "short": one nudge, when the file
+           opens; otherwise the whole explanation in plain words. `mode` is
+           what the player pressed ("" = the game showed it by itself). */
+        function showEditorHint(mode, depth) {
+            if (!state.edOpen || !assistOn("alice")) return;
             state.edDiag = false;
+            state.edHintDepth = depth || "full";
             if (mode) emitJury("hint", { mode: mode });
             const task = state.edTask || state.tasks[state.taskIdx];
             if (!task) return;
-            // pick the requested variant; fall back to whatever exists
-            const isNoob = (mode === "noob")
-                || (!mode && (window.settingsState && window.settingsState.hintMode === "noob"));
-            const body = isNoob ? (taskField(task, "hintNoob") || taskField(task, "hint") || tx("demo.ed.noHint"))
-                                : (taskField(task, "hint")     || taskField(task, "hintNoob") || tx("demo.ed.noHint"));
-            const label = isNoob
-                ? '<strong style="color:var(--cyan)">'  + tx("demo.ed.labelJury") + '</strong> '
-                : '<strong style="color:var(--amber)">' + tx("demo.ed.labelTech") + '</strong> ';
+            const body = depth === "short"
+                ? (taskField(task, "hint")     || taskField(task, "hintNoob") || tx("demo.ed.noHint"))
+                : (taskField(task, "hintNoob") || taskField(task, "hint")     || tx("demo.ed.noHint"));
             state.edHintShown = true;
-            if (elEdHint) elEdHint.innerHTML = label + body;
-            state.edHintShown = true;
+            if (elEdHint) elEdHint.innerHTML = '<strong class="al-who">' + tx("demo.ed.labelAlice") + "</strong> " + body +
+                (depth === "short" ? '<br><span style="opacity:0.7">' + editorPrompt() + "</span>" : "");
         }
 
-        /* EASY (Python): which lines are still wrong — the line the build
+        /* The highlight assist: which lines are still wrong — the line the build
            would stop on, and the lines its notes point at. Re-asked on every
            edit, so the mark moves on to the next problem once one is fixed. */
         function edMarks(task, code) {
@@ -4344,7 +4870,7 @@
             // The textarea uses `white-space: pre`, so visual line == \n count.
             // We match line-for-line — no soft-wrap math needed.
             const lines = (elEdArea.value || "").split("\n").length;
-            const marks = state.diff === "easy" ? edMarks(state.edTask, elEdArea.value) : null;
+            const marks = assistOn("highlight") ? edMarks(state.edTask, elEdArea.value) : null;
             let g = "";
             for (let i = 1; i <= lines; ++i) {
                 const n = (i < 10 ? "0" + i : "" + i);
@@ -4352,6 +4878,7 @@
             }
             elEdGutter.innerHTML = g;
             if (elEditor) elEditor.classList.toggle("marked", !!marks && Object.keys(marks).length > 0);
+            paintMarks(marks);
             // keep gutter scroll in sync with textarea so numbers stay glued
             // to the same rows even when the user scrolls the code area
             elEdGutter.scrollTop = elEdArea.scrollTop;
@@ -4372,6 +4899,13 @@
                 s.textContent = l.text;
                 elEdOut.appendChild(s);
             });
+            /* the diagnostics assist: the same error in plain words, on top */
+            if (assistOn("diagnostics")) {
+                const p = document.createElement("span");
+                p.className = "ed-out-line ed-out-plain";
+                p.textContent = tx("demo.plain.head") + " " + tx(Assist.plainKey(d)).replace("{n}", d.line);
+                elEdOut.insertBefore(p, elEdOut.firstChild);
+            }
             elEdOut.classList.add("on");
             elEdOut.scrollTop = 0;
             if (elEdOutHead) elEdOutHead.classList.add("on");
@@ -4384,8 +4918,8 @@
 
         /* The verdict on a draft: null when it is right, else the located
            diagnostic the build pane shows. Pure — nothing is printed, nothing
-           counted — so EASY can also ask it, on every keystroke, which line
-           is still wrong (edMarks). */
+           counted — so the highlight assist can ask it on every keystroke
+           which line is still wrong (edMarks). */
         function gradeTask(task, code) {
             /* Matched against code, not against the player's notes. */
             const src = stripComments(code, task.lang);
@@ -4484,7 +5018,12 @@
             VoidOS.repairFailed(task.id);
             state.fails = state.fails || {};
             state.fails[task.id] = (state.fails[task.id] || 0) + 1;
-            if (state.fails[task.id] % 3 === 0) sayStageHint(task);
+            /* the hint assist: the whole explanation after the first miss, and
+               he thinks it through out loud on every second one */
+            if (assistOn("alice")) {
+                showEditorHint("", "full");
+                if (state.fails[task.id] % 2 === 0) sayStageHint(task);
+            }
             /* the room takes the damage the bug describes */
             const kind = TASK_GLITCH[task.id];
             if (kind && VoidOS.spawnGlitch(kind, task.id)) {
@@ -4783,21 +5322,21 @@
                 // Tajik and readme.txt is still talking to them in Russian.
                 try { VoidOS.relocalize(); } catch (e) { /* not booted yet */ }
                 refreshDeskPanels();
+                Assist.paint();
                 // Refresh input placeholder defensively.
                 if (elTermIn) elTermIn.placeholder = tx("demo.desk.placeholder");
                 // If the editor is open, refresh task title & default hint
                 // line so they switch language without the player having to
                 // reopen the editor.
                 if (state.edOpen) {
-                    const task = state.tasks[state.taskIdx];
+                    const task = state.edTask || state.tasks[state.taskIdx];
                     if (task) {
                         if (elEdTitle) elEdTitle.textContent = taskField(task, "title");
                         // Re-render whichever hint variant is currently shown
-                        if (state.edHintShown) {
-                            showEditorHint();
-                        } else if (elEdHint) {
-                            elEdHint.innerHTML = '<span style="opacity:0.55">' + tx("demo.ed.hintPrompt_html") + "</span>";
-                        }
+                        if (state.edDiag) showDiagnostics(false);
+                        else if (state.edHintShown) showEditorHint("", state.edHintDepth);
+                        else if (elEdHint) elEdHint.innerHTML = '<span style="opacity:0.7">' + editorPrompt() + "</span>";
+                        renderPatch();
                     }
                 }
                 // If we are on the end stage, re-render the result panel in
@@ -4852,6 +5391,7 @@
 
         return {
             open:  open,
+            resume: resumeRun,
             close: close,
             syncSettings: function () { /* the quick-fx mirror lived in the old HUD */ },
             syncLocale:   syncLocale
@@ -4859,6 +5399,7 @@
     })();
 
     window.__openDemoGame  = DG.open;
+    window.__resumeDemoGame = DG.resume;
     window.__closeDemoGame = DG.close;
     window.__demoSyncSettings = DG.syncSettings;
     window.__demoSyncLocale   = DG.syncLocale;

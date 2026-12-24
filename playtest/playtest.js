@@ -5,7 +5,12 @@
    (the crystal, the rain, the void) — no deck, no slides, no loader.
    Its menu is replaced with what a playtester needs:
 
-     [ НАЧАТЬ СЕССИЮ ]            the story: prologue → awakening →
+     [ ПРОДОЛЖИТЬ ]               the saved run (05c-session.js), with what
+                                  is in it said underneath; dimmed when
+                                  there is none — the two always stand
+                                  together
+     [ НОВАЯ ИГРА ]               the story from the start, difficulty
+                                  chosen again: prologue → awakening →
                                   room and terminal → ending → survey
      [ ТЕСТОВЫЙ ПОЛИГОН ]         the AI bench (Ollama or simulation),
                                   the room without the prologue on any
@@ -29,10 +34,13 @@
         const IDLE_ATTRACT_MS = 60000;
         const T = {
             ru: {
-                play: "НАЧАТЬ СЕССИЮ", sandbox: "ТЕСТОВЫЙ ПОЛИГОН // SANDBOX", trailer: "ТРЕЙЛЕР",
+                play: "НОВАЯ ИГРА", cont: "ПРОДОЛЖИТЬ", contNone: "сохранений пока нет", contDone: "эпизод пройден · вернёт к открытому шлюзу",
+                contAt: "починено {n} из {total}", dEasy: "лёгкая", dMedium: "средняя", dHard: "высокая", min: "мин",
+                newTitle: "НОВАЯ ИГРА", newLead: "У вас есть незаконченное прохождение: {save}. Новая игра заменит его, когда вы дойдёте до комнаты с терминалом. До этого момента старое сохранение цело.",
+                newGo: "НАЧАТЬ ЗАНОВО И ВЫБРАТЬ СЛОЖНОСТЬ", newCont: "ПРОДОЛЖИТЬ СТАРОЕ", sandbox: "ТЕСТОВЫЙ ПОЛИГОН // SANDBOX", trailer: "ТРЕЙЛЕР",
                 archive: "СЕКРЕТНЫЕ ДАМПЫ // АРХИВ", feedback: "ОСТАВИТЬ ОТЗЫВ", settings: "настройки",
                 version: "playtest build · спасибо, что тестируете",
-                back: "[ Вернуться в меню · ESC ]", toMenu: "✕ в меню",
+                back: "[ Вернуться в меню · ESC ]",
                 sbTitle: ">_ ТЕСТОВЫЙ ПОЛИГОН",
                 sbLead: "проверить отдельные механики без сюжета: комнату и задачи терминала на любой сложности, ИИ-стенд голосового ядра.",
                 sbRoom: "КОМНАТА И ТЕРМИНАЛ БЕЗ ПРОЛОГА", sbStory: "ПОЛНЫЙ ПРОЛОГ НА ЭТОЙ СЛОЖНОСТИ", sbAi: "ИИ-СТЕНД ЯДРА (Ollama)",
@@ -49,10 +57,13 @@
                 reader: ">_ ДАМП", lang: "язык"
             },
             en: {
-                play: "START SESSION", sandbox: "TEST POLYGON // SANDBOX", trailer: "TRAILER",
+                play: "NEW GAME", cont: "CONTINUE", contNone: "no saved game yet", contDone: "episode finished · back to the open airlock",
+                contAt: "{n} of {total} repaired", dEasy: "easy", dMedium: "medium", dHard: "hard", min: "min",
+                newTitle: "NEW GAME", newLead: "You have an unfinished run: {save}. A new game replaces it once you reach the room with the terminal. Until then the old save is safe.",
+                newGo: "START OVER AND PICK A DIFFICULTY", newCont: "CONTINUE THE OLD ONE", sandbox: "TEST POLYGON // SANDBOX", trailer: "TRAILER",
                 archive: "SECRET DUMPS // ARCHIVE", feedback: "LEAVE FEEDBACK", settings: "settings",
                 version: "playtest build · thank you for testing",
-                back: "[ Back to menu · ESC ]", toMenu: "✕ to menu",
+                back: "[ Back to menu · ESC ]",
                 sbTitle: ">_ TEST POLYGON",
                 sbLead: "try single mechanics without the story: the room and the terminal tasks on any difficulty, the core's AI bench.",
                 sbRoom: "ROOM AND TERMINAL, NO PROLOGUE", sbStory: "FULL PROLOGUE ON THIS DIFFICULTY", sbAi: "CORE AI BENCH (Ollama)",
@@ -68,7 +79,10 @@
                 arSlides: "pitch dumps // slides", arArch: "voidos architecture // developer notes",
                 reader: ">_ DUMP", lang: "language"
             },
-            tj: { play: "ОҒОЗИ СЕССИЯ", sandbox: "ПОЛИГОНИ САНҶИШӢ // SANDBOX", trailer: "ТРЕЙЛЕР",
+            tj: { play: "БОЗИИ НАВ", cont: "ИДОМА", contNone: "нигоҳдорӣ ҳанӯз нест", contDone: "эпизод ба охир расид · ба назди шлюзи кушода",
+                  contAt: "{n} аз {total} таъмир шуд", dEasy: "осон", dMedium: "миёна", dHard: "душвор", min: "дақ.",
+                  newTitle: "БОЗИИ НАВ", newLead: "Шумо бозии нотамом доред: {save}. Бозии нав онро вақте иваз мекунад, ки ба ҳуҷраи терминал мерасед.",
+                  newGo: "АЗ НАВ ОҒОЗ КАРДАН", newCont: "ИДОМАИ БОЗИИ КӮҲНА", back: "[ Ба меню · ESC ]", sandbox: "ПОЛИГОНИ САНҶИШӢ // SANDBOX", trailer: "ТРЕЙЛЕР",
                   archive: "ДАМПҲОИ ПИНҲОНӢ // АРХИВ", feedback: "ФИКР ГУЗОРЕД", settings: "танзимот" }
         };
         T.tj_col = T.tj;
@@ -86,11 +100,13 @@
         function renderMenu() {
             const menu = document.getElementById("bootMenu");
             if (!menu) return;
-            const item = function (act, key, cls) {
-                return '<li><button class="boot-btn' + (cls ? " " + cls : "") + '" data-action="pt-' + act + '"><span class="arrow">&gt;</span><span>' +
-                       esc(s(key)) + '</span></button></li>';
+            const item = function (act, key, cls, note, off) {
+                return '<li><button class="boot-btn' + (cls ? " " + cls : "") + '" data-action="pt-' + act + '"' + (off ? " disabled" : "") +
+                       '><span class="arrow">&gt;</span><span>' + esc(s(key)) + (note ? '<small class="pt-note">' + esc(note) + '</small>' : "") + '</span></button></li>';
             };
-            menu.innerHTML = item("play", "play", "pt-primary") + item("sandbox", "sandbox") + item("trailer", "trailer") +
+            const save = savedRun();
+            menu.innerHTML = item("continue", "cont", save ? "pt-primary" : "pt-off", save ? saveLine(save) : s("contNone"), !save) +
+                             item("play", "play", save ? "" : "pt-primary") + item("sandbox", "sandbox") + item("trailer", "trailer") +
                              item("archive", "archive") + item("feedback", "feedback") +
                              '<li class="pt-minor"><button class="boot-btn" data-action="pt-settings"><span class="arrow">&gt;</span><span>' + esc(s("settings")) +
                              '</span></button><button class="boot-btn pt-lang" data-action="pt-lang"><span>' + esc(loc().replace("_col", "·col").toUpperCase()) + '</span></button></li>';
@@ -99,12 +115,48 @@
             document.title = "terminal: shattered — playtest";   // the deck names the tab after itself
         }
 
+        /* the run in this browser (05c-session.js) and how the menu puts it */
+        function savedRun() { return typeof SaveGame !== "undefined" ? SaveGame.info() : null; }
+        function saveLine(x) {
+            const diff = s({ easy: "dEasy", medium: "dMedium", hard: "dHard" }[x.diff]);
+            const rest = x.done ? s("contDone") : s("contAt").replace("{n}", x.solved).replace("{total}", x.total);
+            const min = Math.max(1, Math.round(x.played / 60000));
+            return diff + " · " + rest + (x.done ? "" : " · " + min + " " + s("min"));
+        }
+        /* a new game never eats an unfinished one without saying so */
+        function newGame() {
+            const save = savedRun();
+            if (!save || save.done) { startSession(false); return; }
+            const d = openDrawer("pt-new",
+                '<h2>&gt;_ ' + esc(s("newTitle")) + '</h2><p class="pt-lead">' + esc(s("newLead").replace("{save}", saveLine(save))) + '</p>' +
+                '<div class="pt-list"><button type="button" data-new="go">&gt; ' + esc(s("newGo")) + '</button>' +
+                '<button type="button" data-new="cont">&gt; ' + esc(s("newCont")) + '</button></div>');
+            d.addEventListener("click", function (e) {
+                const b = e.target.closest("[data-new]");
+                if (!b) return;
+                sfx("playClick");
+                if (b.dataset.new === "go") startSession(false); else continueSession();
+            });
+            const first = d.querySelector("[data-new]");
+            if (first) first.focus();
+        }
+        function continueSession() {
+            closeDrawer();
+            if (typeof window.__resumeDemoGame !== "function" || !savedRun()) { renderMenu(); return; }
+            if (typeof Telemetry !== "undefined") Telemetry.setEntry("continue");
+            window.__skipPrologue = false;
+            sfx("stopMusic");
+            showMenu(false);
+            if (!window.__resumeDemoGame()) showMenu(true);
+        }
+
         function onMenuClick(e) {
             const btn = e.target.closest(".boot-btn");
             if (!btn || !/^pt-/.test(btn.dataset.action || "")) return;
             e.stopPropagation();                 // the menu click sound comes from 11-settings already
             const a = btn.dataset.action.slice(3);
-            if (a === "play") startSession(false);
+            if (a === "continue") continueSession();
+            else if (a === "play") newGame();
             else if (a === "sandbox") openSandbox();
             else if (a === "trailer") openTrailer(false);
             else if (a === "archive") openArchive();
@@ -132,18 +184,18 @@
         }
 
         /* skipPrologue: straight into the room (the sandbox); diff: pick the
-           difficulty card for the player once the demo offers it */
-        function startSession(skipPrologue, diff) {
+           difficulty card for the player once the demo offers it. A sandbox
+           run (either of the two) neither saves nor touches the saved game */
+        function startSession(skipPrologue, diff, sandbox) {
             closeDrawer();
             if (typeof Telemetry !== "undefined") Telemetry.setEntry(skipPrologue ? "sandbox" : "story");
             window.__skipPrologue = !!skipPrologue;
+            window.__dgNoSave = !!(skipPrologue || sandbox);
             sfx("stopMusic");
             showMenu(false);
             if (typeof window.__openDemoGame !== "function") return;
             window.__openDemoGame();
             const root = document.getElementById("demoGame");
-            const close = document.getElementById("dgClose");
-            if (close) close.textContent = s("toMenu");
             if (diff && root) {
                 let tries = 0;
                 const pick = function () {
@@ -158,14 +210,14 @@
             }
         }
 
-        /* the demo closed (its ✕, or Escape at the end): back to the menu */
+        /* the demo closed (its pause menu, or the end screen): back to the menu */
         function watchDemo() {
             const root = document.getElementById("demoGame");
             if (!root || typeof MutationObserver === "undefined") return;
             let was = false;
             new MutationObserver(function () {
                 const now = root.classList.contains("open");
-                if (was && !now) { window.__skipPrologue = false; showMenu(true); }
+                if (was && !now) { window.__skipPrologue = false; window.__dgNoSave = false; showMenu(true); }
                 was = now;
             }).observe(root, { attributes: true, attributeFilter: ["class"] });
         }
@@ -273,7 +325,7 @@
                 if (!go) return;
                 sfx("playClick");
                 if (go.dataset.go === "room") startSession(true, sbDiff);
-                else if (go.dataset.go === "story") { if (typeof Telemetry !== "undefined") Telemetry.setEntry("sandbox"); startSession(false, sbDiff); }
+                else if (go.dataset.go === "story") { if (typeof Telemetry !== "undefined") Telemetry.setEntry("sandbox"); startSession(false, sbDiff, true); }
                 else if (go.dataset.go === "ai" && typeof AiSandbox !== "undefined") { closeDrawer(); AiSandbox.open(); }
             });
             probeBackend(d.querySelector(".pt-badge"));

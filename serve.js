@@ -492,7 +492,9 @@ const ELEVEN_DEFAULTS = {
     voiceName: "Milly Maple - Cool and Bright",
     neikon: { voiceId: "qJBO8ZmKp4te7NTtYgzz", voiceName: "Egor T - Natural, Soothing & Relatable" },  // professional clone
     model: "eleven_v4",
-    settings: { stability: 0.5, similarity_boost: 1.0 },
+    /* 0.60, and never under 0.50: a low stability is what let a line slip
+       into a shriek. v4 has no style slider. The same as tools/gen-vo.js. */
+    settings: { stability: 0.6, similarity_boost: 1.0, style: 0 },
     outputFormat: "mp3_44100_128"
 };
 const ELEVEN_FILE = path.join(os.homedir(), ".terminal-shattered", "elevenlabs.json");
@@ -520,22 +522,35 @@ function elevenConfig() {
     c.apiKey = process.env.ELEVENLABS_API_KEY || cfg.apiKey || "";
     if (process.env.ELEVENLABS_VOICE_ID) c.voiceId = process.env.ELEVENLABS_VOICE_ID;
     if (process.env.ELEVENLABS_MODEL) c.model = process.env.ELEVENLABS_MODEL;
+    c.settings.stability = Math.max(0.5, Number(c.settings.stability) || 0.6);
+    /* Credits are spent on purpose or not at all. With a key on this computer
+       the game used to order every line it had no take for, in every language,
+       just by being opened. Now it speaks from the shipped takes; new ones are
+       made by tools/gen-vo.js. ELEVENLABS_LIVE=1 (or "live": true in the json)
+       brings live synthesis back. */
+    c.live = process.env.ELEVENLABS_LIVE === "1" || cfg.live === true;
     return c;
 }
 
 /* Eleven v4 takes its direction from audio tags in square brackets; the
    mood comes from LUCIDITY (sandbox) or from the line's words (demo). */
 const MOOD_TAGS = {
-    crit:    "[panicked, breathless]",
-    loop:    "[disoriented, slow, distant]",
-    ok:      "[sigh] [relieved, soft]",
+    crit:    "[low, tense voice]",
+    loop:    "[quiet, tired voice]",
+    ok:      "[quiet, tired voice]",
     neutral: ""
 };
+/* Capitals and "!" are an order to shout for v4: neither ever goes out
+   (voCalm() in js/core/23-voice-cache.js is the same rule). */
+function ttsCalm(s) {
+    return String(s).replace(/(?<![\p{L}\p{N}])(\p{Lu}[\p{Lu}\u0301]+)(?!\p{L})/gu, w => w.toLowerCase())
+        .replace(/!+(?=\.)/g, "").replace(/\?!+|!+\?/g, "?").replace(/!+/g, ".").replace(/(^|[^.])\.\.(?!\.)/g, "$1...");
+}
 
 /* Neikon has one register in the demo: thinking aloud, alone in the dark.
    One word on purpose: "[tired, quiet, thinking aloud]" got a 2.7 s sigh
    from Egor T on v4 and not one word of the line (checked by speech-to-text) */
-const NEIKON_TAG = "[quietly]";
+const NEIKON_TAG = "[quiet, tired voice]";
 
 /* tag: the audio tag in front of the text ("" for none); voiceId: whose voice */
 /* mandatory phonetics: a hard Н in his name (the same rule as voName() in
@@ -547,7 +562,7 @@ function ttsName(s) {
 
 function elevenSay(c, text, tag, voiceId) {
     const body = JSON.stringify({
-        text: (tag ? tag + " " : "") + ttsName(text),
+        text: (tag ? tag + " " : "") + ttsName(ttsCalm(text)),
         model_id: c.model,
         voice_settings: c.settings
     });
@@ -667,7 +682,7 @@ function piperSay(text, mood, v) {
    saved: two-pass loudnorm to LOUD_I with a true peak under LOUD_TP. Needs
    ffmpeg on PATH; without it the take is kept as it came, and the console
    says so once. */
-const LOUD_I = -15, LOUD_TP = -1.5;
+const LOUD_I = -16, LOUD_TP = -1.5;
 let loudWarned = false;
 function runFfmpeg(args, input) {
     return new Promise((resolve, reject) => {
@@ -685,7 +700,7 @@ function runFfmpeg(args, input) {
 }
 async function levelMp3(buf) {
     try {
-        const filt = "loudnorm=I=" + LOUD_I + ":TP=" + LOUD_TP + ":LRA=11";
+        const filt = "loudnorm=I=" + LOUD_I + ":TP=" + LOUD_TP + ":LRA=7";
         const a = await runFfmpeg(["-hide_banner", "-nostats", "-f", "mp3", "-i", "pipe:0", "-af", filt + ":print_format=json", "-f", "null", "-"], buf);
         const j = JSON.parse(a.err.slice(a.err.lastIndexOf("{"), a.err.lastIndexOf("}") + 1));
         const meas = ":measured_I=" + j.input_i + ":measured_TP=" + j.input_tp + ":measured_LRA=" + j.input_lra +
@@ -723,7 +738,7 @@ route("GET", "/api/tts/info", { guests: true }, (req, res) => {
     const guest = !isLocal(req), spent = guest && eleven.guestChars >= guestBudget(c);
     json(res, 200, {
         ok: true,
-        elevenlabs: { configured: !!c.apiKey, voice: c.voiceName, model: c.model,
+        elevenlabs: { configured: !!c.apiKey && c.live, voice: c.voiceName, model: c.model,
                       paused: Date.now() < eleven.cooldownUntil || spent,
                       why: spent ? "лимит для гостей исчерпан" : (eleven.why || null) },
         piper: PIPER.ok, piperVoice: PIPER.ok ? PIPER.name : null,
@@ -755,6 +770,7 @@ async function speakFor(req, res, guest) {
 
     const c = elevenConfig();
     if (engine === "piper") note = "";
+    else if (c.apiKey && !c.live) note = "ElevenLabs: живой синтез выключен (ELEVENLABS_LIVE=1)";
     else if (c.apiKey) {
         /* Alice's key stays what it was, so her cached lines stay valid;
            Neikon's carries his tag, so a new tag is not served from old takes */
@@ -854,6 +870,10 @@ const voInflight = new Map();                   // hash8 → Promise<entry>
 let voWrite = Promise.resolve();                // manifest writes, one after another
 
 function voNormalize(s) { return String(s || "").normalize("NFC").replace(/\s+/g, " ").trim(); }
+function voWords(s) {
+    return ttsName(voNormalize(s)).replace(/\[[^\]]*\]/g, " ").normalize("NFD").replace(/\u0301/g, "").normalize("NFC")
+        .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
 function voVoice(c, speaker) { return speaker === "neikon" ? c.neikon.voiceId : c.voiceId; }
 function voHash(text, voiceId, lang) {
     return crypto.createHash("sha256").update(voNormalize(text) + "|" + voiceId + "|" + lang).digest("hex").slice(0, 8);
@@ -903,7 +923,10 @@ function voLookup(line, c) {
     const hash = voHash(line.said + (line.fx ? "|fx:" + line.fx : ""), voiceId, line.lang);
     const key = line.lang + ":" + line.speaker + ":" + line.lineId + ":" + hash;
     const m = voReadManifest();
-    const e = m.lines[key];
+    /* a take with the same words is the right take, whatever direction it was
+       made with (voWords() in js/core/23-voice-cache.js) — never paid for twice */
+    const pre = line.lang + ":" + line.speaker + ":" + line.lineId + ":", words = voWords(line.said);
+    const e = m.lines[key] || m.lines[Object.keys(m.lines).find(k => k.startsWith(pre) && voWords(m.lines[k].text) === words)];
     const ok = e && fs.existsSync(path.join(ROOT, e.file));
     return { key, hash, voiceId, entry: ok ? e : null };
 }
@@ -1006,6 +1029,7 @@ route("POST", "/api/vo/synthesize", { guests: true }, async (req, res) => {
         return json(res, 200, { ok: true, cached: true, url: look.entry.file, entry: look.entry });
     }
     if (!c.apiKey) return json(res, 503, { ok: false, why: "ElevenLabs: ключ не задан" });
+    if (!c.live) return json(res, 503, { ok: false, why: "живой синтез выключен (ELEVENLABS_LIVE=1)" });
     const guest = !isLocal(req);
     if (guest && eleven.guestChars + line.said.length > guestBudget(c))
         return json(res, 503, { ok: false, why: "лимит для гостей исчерпан" });
@@ -1040,7 +1064,7 @@ route("POST", "/api/vo/warmup", { guests: true }, async (req, res, m, q) => {
                 (invalid.length ? ", " + invalid.length + " отклонено: " + invalid.join("; ") : ""));
     voWarming = voWarming.then(() => voLevelOld(lang));
     const local = isLocal(req);
-    if (missing.length && local && c.apiKey) {
+    if (missing.length && local && c.apiKey && c.live) {
         voWarming = voWarming.then(async () => {
             for (const line of missing) {
                 try { await voSynthesize(line, c, "warmup"); }
@@ -1049,7 +1073,7 @@ route("POST", "/api/vo/warmup", { guests: true }, async (req, res, m, q) => {
         });
     }
     json(res, 200, { ok: true, lang, hits, missing: missing.length, invalid,
-                     making: !!(missing.length && local && c.apiKey) });
+                     making: !!(missing.length && local && c.apiKey && c.live) });
 });
 
 /* ---- playtest feedback ------------------------------------------------------
