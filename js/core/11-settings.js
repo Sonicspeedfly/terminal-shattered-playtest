@@ -22,7 +22,7 @@
         vignette:     "on",   // on | off
         glitch:       "on",   // on | off
         contrast:     100,    // 60..140
-        uiScale:      "auto", // auto | 1 | 1.25 | 1.5 — kept by 11b-ui-scale.js
+        uiSize:       "auto", // small | auto | large — kept by 11b-ui-scale.js
         // ИГРА
         difficulty:   "cpp",  // python | cpp | c
         hints:        "rare", // off | rare | full
@@ -203,10 +203,6 @@
             </div>`;
         } else if (_settingsActiveTab === "video") {
             pane = `<div class="settings-pane active">
-                ${pickRow(t("ui.scale"), "uiScale", [
-                    { l: t("ui.scale.auto"), v: "auto" },
-                    { l: "100%", v: "1" }, { l: "125%", v: "1.25" }, { l: "150%", v: "1.5" }
-                ])}
                 ${pickRow(t("settings.video.crt"), "crt", [
                     { l: t("settings.video.crt.on"),  v: "on"  },
                     { l: t("settings.video.crt.dim"), v: "dim" },
@@ -221,6 +217,11 @@
                     { l: t("common.off"), v: "off" }
                 ])}
                 ${sliderRow(t("settings.video.contrast"), "contrast", 60, 140, 5, "%")}
+                ${pickRow(t("ui.scale"), "uiSize", [
+                    { l: t("ui.scale.small"), v: "small" },
+                    { l: t("ui.scale.auto"),  v: "auto"  },
+                    { l: t("ui.scale.large"), v: "large" }
+                ])}
                 <div class="settings-note">${t("settings.video.note_html")}</div>
             </div>`;
         } else if (_settingsActiveTab === "game") {
@@ -298,7 +299,7 @@
                 if (v === "true")  v = true;
                 if (v === "false") v = false;
                 settingsState[k] = v;
-                if (k === "uiScale" && typeof UIScale !== "undefined") UIScale.set(v);
+                if (k === "uiSize" && typeof UIScale !== "undefined") UIScale.set(v);
                 if (k === "juryIntro" || k === "locale")
                     try { localStorage.setItem(k === "locale" ? "ts.locale" : "ts.juryIntro", v); } catch (e) {}
                 applySettings();

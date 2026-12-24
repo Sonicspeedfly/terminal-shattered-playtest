@@ -1012,6 +1012,7 @@ body.epilepsy-safe .ev-cta-icon { animation: none; }
 /* js/core/20-ai-sandbox.js — over the deck and the 3D scene, under the
    evidence player and the toasts */
 
+.aisb { zoom: var(--ui, 1); --vu: var(--ui-vu, 1); }
 .aisb {
     --sb-cyan:  #00f0ff;
     --sb-amber: #ffc46b;
@@ -1027,8 +1028,8 @@ body.epilepsy-safe .ev-cta-icon { animation: none; }
 .aisb-win {
     position: relative;
     display: grid; grid-template-rows: auto 1fr;
-    width: min(1240px, 96vw);
-    height: min(860px, 94vh);
+    width: min(1240px, calc(96vw / var(--vu)));
+    height: min(860px, calc(94vh / var(--vu)));
     overflow: hidden;
     background: #06080e;
     border: 1px solid rgba(0, 240, 255, 0.45);

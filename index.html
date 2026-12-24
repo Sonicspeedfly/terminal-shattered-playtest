@@ -227,15 +227,6 @@
             <button type="button" id="dgPauseGo"><span data-i18n="demo.pause.go">Продолжить игру</span><kbd>Esc</kbd></button>
             <button type="button" id="dgPauseSkip" hidden><span data-i18n="demo.intro.skip">Пропустить вступление</span></button>
             <button type="button" id="dgPauseMenu"><span data-i18n="demo.pause.menu">Выйти в меню</span></button>
-            <div class="pz-scale">
-                <span data-i18n="ui.scale">масштаб интерфейса</span>
-                <span role="group">
-                    <button type="button" data-ui-scale="auto" data-i18n="ui.scale.auto">авто</button>
-                    <button type="button" data-ui-scale="1">100%</button>
-                    <button type="button" data-ui-scale="1.25">125%</button>
-                    <button type="button" data-ui-scale="1.5">150%</button>
-                </span>
-            </div>
             <p id="dgPauseNote"></p>
         </div>
         <div class="dg-pause-box dg-pause-ask" id="dgPauseAsk" role="alertdialog" aria-labelledby="dgPauseAskT" hidden>
@@ -491,11 +482,6 @@
             <span class="os-panel-mid">core0@void</span>
             <span class="os-tray">
                 <button type="button" class="os-journal" data-journal data-i18n-title="demo.journal.title"><span class="long" data-i18n="demo.journal.btn">[ ДНЕВНИК ЗАЦЕПОК ]</span><span class="short" data-i18n="demo.journal.short">ЖУРНАЛ</span><kbd>J</kbd><b class="jr-new" data-journal-new hidden></b></button>
-                <span class="ui-scale" role="group" data-i18n-aria="ui.scale" aria-label="масштаб интерфейса">
-                    <button type="button" data-ui-step="-1" data-i18n-title="ui.scale.less">−</button>
-                    <b data-ui-scale="now">100%</b>
-                    <button type="button" data-ui-step="1" data-i18n-title="ui.scale.more">+</button>
-                </span>
                 <span class="os-chip" id="dgDeskAnomalyChip">
                     <b data-i18n="demo.desk.anomaly">АНОМАЛИИ</b>&nbsp;<i id="dgMeterAnomalyVal">0 / 45</i>
                 </span>
