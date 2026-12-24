@@ -359,16 +359,17 @@
             hiss(t, 1.3, "lowpass", 520, 0.6, 0.035, 0.4);
         }
         /* a name coming apart in front of him: a dry, quiet digital crackle —
-           a few clipped bits, a stutter, and it is over in half a second */
-        function crackle() {
+           a few clipped bits, a stutter, and it is over in `sec` */
+        function crackle(sec) {
             if (!ready()) return;
             const t = now();
+            const len = sec || 0.55;
             for (let i = 0; i < 16; i++) {
-                const at = t + Math.pow(Math.random(), 0.8) * 0.55;
+                const at = t + Math.pow(Math.random(), 0.8) * len;
                 hiss(at, rnd(0.006, 0.018), "highpass", rnd(3200, 7600), 1.4, rnd(0.018, 0.045), 0.001);
                 if (i % 4 === 0) tone("square", rnd(500, 1900), rnd(180, 700), at, 0.009, 0.001, rnd(0.02, 0.05));
             }
-            tone("sine", 210, 96, t + 0.42, 0.03, 0.01, 0.35);
+            tone("sine", 210, 96, t + len * 0.76, 0.03, 0.01, 0.35);
         }
         /* wood and steel giving way under a step: the floor's first warning */
         function creak() {
@@ -385,6 +386,23 @@
             shatter(1.6);
             hiss(t, 0.6, "lowpass", 900, 0.8, 0.45, 0.08, sfxIn, 180);
             tone("sawtooth", 120, 30, t, 0.12, 0.05, 0.55);
+        }
+
+        /* The ground. A body landing on concrete: a low blow, the slap of the
+           cloth, the breath knocked out, a few pieces of the floor coming
+           down after him, and the ringing. Past sfxIn, which cut() has just
+           shut: this is what is left when everything else stops. */
+        function impact() {
+            if (!ready()) return;
+            const t = now() + 0.01, out = Audio.getSfxNode();
+            tone("sine", 104, 27, t, 0.62, 0.003, 0.50, out);
+            tone("triangle", 190, 58, t, 0.20, 0.002, 0.11, out);
+            hiss(t, 0.16, "lowpass", 1300, 0.7, 0.42, 0.002, out, 260);
+            hiss(t + 0.05, 0.32, "bandpass", 620, 1.2, 0.09, 0.03, out, 300);
+            [0.24, 0.37, 0.46, 0.71].forEach(function (d, i) {
+                hiss(t + d + rnd(0, 0.04), rnd(0.03, 0.07), "bandpass", rnd(700, 2100), 2.2, 0.10 - i * 0.02, 0.002, out);
+            });
+            tinnitus(5.5);
         }
 
         /* Waking up on the floor. The gasp is a formant sweep over breath
@@ -510,16 +528,17 @@
         }
         /* Wind in the void below: a long rising roar until windStop(). */
         let wind = null;
-        function windStart() {
+        /* rise: seconds to full strength (a short drop has no time for more) */
+        function windStart(rise) {
             if (!ready() || wind) return;
             const t = now();
             const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
             s.buffer = noise(); s.loop = true;
             b.type = "bandpass"; b.Q.value = 0.8;
             b.frequency.setValueAtTime(300, t);
-            b.frequency.exponentialRampToValueAtTime(1500, t + 3.5);
+            b.frequency.exponentialRampToValueAtTime(1500, t + (rise ? rise * 1.7 : 3.5));
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(0.32, t + 1.2);
+            g.gain.exponentialRampToValueAtTime(0.32, t + (rise || 1.2));
             s.connect(b).connect(g).connect(Audio.getSfxNode());   // past the duck: it is the whole world now
             s.start(t);
             wind = { s: s, g: g };
@@ -870,7 +889,7 @@
             startCorridor: startCorridor, stopCorridor: stopCorridor, startRoom: startRoom, stopRoom: stopRoom,
             settleRoom: settleRoom,
             setListener: setListener,
-            step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall,
+            step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
             gasp: gasp, creak: creak, rustle: rustle, palm: palm, tinnitus: tinnitus,
             buzz: buzz, arc: arc, breaker: breaker, fans: fans, thud: thud, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,

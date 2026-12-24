@@ -2563,13 +2563,12 @@
                         proSub(text, who);
                         if (pace) VoidScene.setPace(pace);
                     }
-                }).then(function () {
-                    if (gen !== proGen || !voidActive) return;
-                    proSub("");
-                    VoidScene.setPace(1);
                 });
-            }).then(function () {
+            }).catch(function () {}).then(function () {
+                /* whatever became of the line, its words leave the screen and
+                   the way on is open: his door waits for this chain */
                 if (gen !== proGen) return;
+                if (voidActive) { proSub(""); VoidScene.setPace(1); }
                 corLeft = Math.max(0, corLeft - 1);
                 if (!corLeft) VoidScene.setTalk(false);
             });
@@ -2613,7 +2612,7 @@
             proSub(""); proHint("");
             if (elVoidLids) { elVoidLids.classList.remove("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
-            if (GA) { GA.stopCorridor(0.3); GA.restore(0.3); GA.heart(0); GA.tinnitus(0); }
+            if (GA) { GA.stopCorridor(0.3); GA.restore(0.3); GA.heart(0); GA.windStop(0.1); }
             logEvent("sys", tx("demo.intro.skipped"));
             emitJury("intro_skip", {});
             state.wakeShown = false;
@@ -2696,17 +2695,19 @@
                 .then(function () { return me.line("cor.where", "neikon", shot("handle", 1.7)); })
                 .then(function () { return me.wait(550); })
                 .then(function () { return me.line("cor.desk", "alice", shot("plate", 4.5)); })
-                .then(function () { return me.wait(900); })
+                .then(function () { return me.wait(420); })
+                .catch(function () {})
                 .then(function () {
-                    const on = me.alive();
                     me.end();
-                    if (!on) return;
+                    if (!voidActive || VoidScene.stage() !== "corridor") return;
+                    /* no warning: her last word is hardly out, and the slab
+                       drops a hand's width under him. He looks down, and it goes */
                     proSub("");
-                    if (GA) { GA.creak(); GA.heart(104); }
+                    if (GA) { GA.crack(1.5); GA.creak(); GA.heart(124); }
                     shake(false);
                     VoidScene.cue("crack");
-                    VoidScene.shot("floor", 0.55);
-                    setTimeout(function () { if (voidActive) VoidScene.cue("fall"); }, 950);
+                    VoidScene.shot("floor", 0.34);
+                    setTimeout(function () { if (voidActive) VoidScene.cue("fall"); }, 560);
                 });
         }
         function onPrologue(name, d) {
@@ -2733,9 +2734,11 @@
             }
             /* a name coming apart while he looks at it; the doorway behind it follows */
             if (name === "name") {
-                if (GA) { GA.crackle(); setTimeout(function () { if (voidActive) GA.warmth(d.n - 1); }, 520); }
+                if (GA) { GA.crackle(0.2); setTimeout(function () { if (voidActive) GA.warmth(d.n - 1); }, 260); }
                 return;
             }
+            /* he has not got any further for a while: the way, once more */
+            if (name === "lost") { if (!scene) proHint(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"), 5000); return; }
             /* past a door that used to open: after the second one he asks */
             if (name === "door") {
                 if (GA) GA.heart(66 + d.n * 5);
@@ -2751,20 +2754,33 @@
             if (name === "fall") {
                 proGen++; endScene(); proSub("");
                 VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { corridor: true });     // for the journal
-                if (GA) { GA.fall(); GA.heart(150); }
-                /* the last thing he hears of that corridor: quiet, at his ear */
-                const last = tx("pro.m4");
-                VoiceQueue.playStep({ id: "pro.m4", subtitle: last, speaker: "alice", opts: { reverb: 0.35, gain: 0.95 },
-                                      onStart: function () { proSub(last, "alice", 2600); } });
+                shake(true);
+                if (GA) { GA.fall(); GA.gasp(); GA.windStart(0.7); GA.heart(0); }
                 return;
             }
             if (name === "black") {
-                if (GA) GA.cut(true);
+                /* the ground: one blow, and nothing. No fade on either side */
+                if (GA) { GA.windStop(0.02); GA.cut(true); GA.impact(); }
+                shake(true);
                 if (elVoidLids) { elVoidLids.classList.add("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
+                /* then, in the dark, she is close by; he opens his eyes when
+                   she has finished */
+                const gen = proGen, last = tx("pro.m4");
+                setTimeout(function () {
+                    if (gen !== proGen || !voidActive) return;
+                    VoiceQueue.playStep({
+                        id: "pro.m4", subtitle: last, speaker: "alice", opts: { reverb: 0.12 },
+                        onStart: function () { if (gen === proGen && voidActive) proSub(last, "alice"); }
+                    }).then(function () {
+                        if (gen !== proGen || !voidActive) return;
+                        proSub("");
+                        VoidScene.cue("wake");
+                    });
+                }, 950);
                 return;
             }
             if (name === "wake-start") {
-                if (GA) { GA.restore(0.3); GA.muffle(18000, 0); GA.tinnitus(0); GA.heart(74); }
+                if (GA) { GA.restore(0.3); GA.muffle(18000, 0); GA.heart(74); }
                 roomSoundOn();
                 if (elVoidCanvas) elVoidCanvas.style.filter = "blur(9px)";
                 if (hasScript()) wakeCutscene();

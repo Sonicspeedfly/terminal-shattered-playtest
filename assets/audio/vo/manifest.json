@@ -3280,15 +3280,6 @@
    "fx": "bus",
    "duration": 4
   },
-  "ru:alice:pro.m4:537ed1d5": {
-   "file": "voice/ru/pro.m4.mp3",
-   "text": "[low, tense voice] Держи́сь… Очни́сь.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.41
-  },
   "ru:neikon:sec.notch:08f9b0fd": {
    "file": "voice/ru/sec.notch.mp3",
    "text": "[quiet, tired voice] Четы́ре засе́чки… Кто́-то оста́вил себе́ число́.",
@@ -3323,32 +3314,41 @@
    "lufs": -16,
    "duration": 4.26
   },
-  "en:alice:pro.m4:56c256da": {
-   "file": "voice/en/pro.m4.mp3",
-   "text": "[low, tense voice] Hold on… Wake up.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.28
-  },
-  "tj:alice:pro.m4:5648a8e3": {
-   "file": "voice/tj/pro.m4.mp3",
-   "text": "[low, tense voice] Тоб овар… Ба ҳуш ой.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.61
-  },
-  "tj_col:alice:pro.m4:c386ebb4": {
+  "tj_col:alice:pro.m4:d2e53b05": {
    "file": "voice/tj_col/pro.m4.mp3",
-   "text": "[low, tense voice] Тоб биёр… Бедор шав.",
+   "text": "[quiet, tired voice] Эй… Боз ҷои дигар хобат бурдааст. Чашмата кушо.",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 2.59
+   "duration": 4.89
+  },
+  "ru:alice:pro.m4:5950c699": {
+   "file": "voice/ru/pro.m4.mp3",
+   "text": "[quiet, tired voice] Эй… Ты опя́ть усну́л не там. Открыва́й глаза́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 4.23
+  },
+  "en:alice:pro.m4:787aeed9": {
+   "file": "voice/en/pro.m4.mp3",
+   "text": "[quiet, tired voice] Hey… You fell asleep in the wrong place again. Open your eyes.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 5.07
+  },
+  "tj:alice:pro.m4:817447ac": {
+   "file": "voice/tj/pro.m4.mp3",
+   "text": "[quiet, tired voice] Эй… Боз дар ҷои дигар хобат бурдааст. Чашматро кушо.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 4.91
   }
  }
 }
