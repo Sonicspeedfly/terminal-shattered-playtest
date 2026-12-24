@@ -4,7 +4,7 @@
    taken from the Russian entry. */
     const VO_INTL = {
 en: {
-"cor.stand": "…The walls are still standing. So I can stand too.",
+"cor.stand": "…My legs are like cotton wool. All right, I have to get up.",
 "cor.floor": "Slowly. This is the second floor, everything here runs on emergency power… Walk towards my voice.",
 "pro.m4": "Hey… You fell asleep in the wrong place again. Open your eyes.",
 "sec.notch": "Four notches… Someone left himself a number.",
@@ -76,7 +76,7 @@ en: {
 "meta.hard_complete": "Every surviving sector has been read to the last byte… Not one blank spot in the buffer. Thank you for looking into every dark corner, Player. See you next time — beyond this bay. I hope we manage to get to the very heart of it… and lose nothing on the way."
 },
 tj: {
-"cor.stand": "…Деворҳо истодаанд. Пас, ман ҳам мехезам.",
+"cor.stand": "…Пойҳоям суст шудаанд. Хайр, бояд хезам.",
 "cor.floor": "Оҳиста. Ин ошёнаи дуюм аст, ин ҷо ҳама чиз бо барқи садамавӣ… Ба сӯи овози ман биё.",
 "pro.m4": "Эй… Боз дар ҷои дигар хобат бурдааст. Чашматро кушо.",
 "sec.notch": "Чор хат… Касе барои худ рақам гузоштааст.",

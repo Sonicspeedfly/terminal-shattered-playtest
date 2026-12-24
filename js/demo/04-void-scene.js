@@ -2299,7 +2299,8 @@
 
                A delta produced while the player did not own the camera is not
                a delta he gets to spend later. */
-            const lookX = input.look[0], lookY = input.look[1];
+            const most = LOOK_TURN * Math.max(dt, 0.016);
+            const lookX = Math.max(-most, Math.min(most, input.look[0])), lookY = Math.max(-most, Math.min(most, input.look[1]));
             input.look[0] = input.look[1] = 0;
             cam.bobPitch = 0;                 // only the walk below sets it
 
@@ -3228,67 +3229,68 @@
            clampPitch are the only two limits: none sideways, 1.35 rad
            (77°) up and down.
 
-           What the browser sends under Pointer Lock is not always the hand.
-             • The first move after a lock is the jump from where the cursor
-               was to the locked origin: it is not looked at.
-             • Chrome on Windows holds the cursor by putting it back in the
-               middle of the window each time it nears an edge, and the trip
-               leaks out as moves of its own, a third of the window or more,
-               sideways or straight up, one or several in a row. The busier
-               the machine, the more of them.
-           The filter before this one judged a jump by how late the event
-           was, so that a slow frame could carry a long sweep. The corridor
-           runs at full speed and it held there; in the hall, on the same
-           machine, frames take three or four times longer, the bar went up
-           with them, and a jump went through whole: up to 89° an event,
-           nose to the floor or a full turn. Now time is not asked at all.
-           A jump may only carry on what the hand was already doing on that
-           axis, and no event, whatever it says, is worth more than
-           LOOK_STEP pixels. */
+           The browser hands the page one mouse event per frame, with
+           everything the hand did since the last one added up. In the hall a
+           frame can take 50–100 ms, so one event is 100–300 pixels of honest
+           hand — and Chrome's own jump, when it puts the hidden cursor back
+           in the middle of the window, is 300–700 and comes in the same sum.
+           Two filters failed on that sum. One let the jump through: a spin.
+           The next cut every event to 45 px: any movement, slow or fast,
+           then turned the head at one and the same speed, like a motor.
+
+           So the sum is not used. getCoalescedEvents() gives the moves it was
+           made of, as the system reported them, a few milliseconds and a few
+           pixels each. There a jump stands alone among moves twenty times
+           smaller and is thrown away whole, and the hand is counted in full
+           at any frame rate. */
         const PITCH_LIM = 1.35;         // radians
-        const LOOK_GAIN = 0.0026;       // radians per pixel of mouse travel
+        const LOOK_GAIN = 0.0020;       // radians per pixel of mouse travel
         const LOOK_SETTLE = 60;         // ms after the head is given back
-        const LOOK_STEP = 45;           // px: the most one event can count for, on each axis
-        /* the browser's own jump is never under a third of the window's side */
-        function lookJump() { return Math.max(120, 0.25 * Math.min(window.innerWidth, window.innerHeight)); }
+        const LOOK_STEP = 45;           // px: the most one system move can count for, on each axis
+        const LOOK_JUMP = 120;          // px: no hand does this in one system move; the browser's jump is never less
+        const LOOK_TURN = 14;           // rad/s: the fastest the head can go, whatever came in
+        const RAW_MOVES = typeof PointerEvent !== "undefined" && !!PointerEvent.prototype.getCoalescedEvents;
+        const MOVE_EVENT = RAW_MOVES ? "pointermove" : "mousemove";
         function wrapYaw(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
         function clampPitch(p) { return Math.max(-PITCH_LIM, Math.min(PITCH_LIM, p)); }
         let lookFrom = 0;                        // performance.now() from which moves count
         let skipMove = false;                    // the next move is the lock's own
-        let velX = 0, velY = 0, lastMoveAt = 0;  // what the hand did last, already clamped
+        let lastMoveAt = 0;                      // only for browsers without the separate moves
         let dragging = false, lastX = 0, lastY = 0;
 
         function onMouseMove(e) {
-            let dx, dy;
-            if (locked) { dx = e.movementX || 0; dy = e.movementY || 0; }
-            else {
+            if (e.pointerType && e.pointerType !== "mouse") return;      // fingers have their own pad
+            if (!locked) {
                 /* no lock (refused, or a browser without it): the button held
                    is a drag. Anchored to the last event actually seen */
                 if (dragging && e.buttons === 0) dragging = false;       // the mouseup we never saw
                 if (!dragging) return;
-                dx = e.clientX - lastX; dy = e.clientY - lastY;
+                const dx = e.clientX - lastX, dy = e.clientY - lastY;
                 lastX = e.clientX; lastY = e.clientY;
+                if (running && !paused && performance.now() >= lookFrom) turnHead(dx, dy);
+                return;
             }
-            if (!running || paused || !dx && !dy) return;
-            if (skipMove) { skipMove = false; return; }
+            if (!running || paused) return;
+            let list = RAW_MOVES ? e.getCoalescedEvents() : [];
+            /* none given, or given without their movement: the sum is all there is */
+            const whole = !list.some(function (m) { return m.movementX || m.movementY; });
+            if (whole) list = [e];
             const now = performance.now();
-            if (now < lookFrom) return;
-            if (now - lastMoveAt > 150) velX = velY = 0;                 // the hand had stopped
-            lastMoveAt = now;
-            if (Math.hypot(dx, dy) > lookJump()) { dx = carryOn(dx, velX); dy = carryOn(dy, velY); }
-            velX = Math.max(-LOOK_STEP, Math.min(LOOK_STEP, dx));
-            velY = Math.max(-LOOK_STEP, Math.min(LOOK_STEP, dy));
-            input.look[0] += velX * LOOK_GAIN;
-            input.look[1] += velY * LOOK_GAIN;
+            for (let i = 0; i < list.length; i++) {
+                const dx = list[i].movementX || 0, dy = list[i].movementY || 0;
+                if (!dx && !dy) continue;
+                if (skipMove) { skipMove = false; continue; }
+                if (now < lookFrom) continue;
+                /* an old browser with nothing but the sum: allow for the frame it took */
+                const n = whole ? Math.max(1, Math.min(4, (now - lastMoveAt) / 16)) : 1;
+                lastMoveAt = now;
+                if (Math.hypot(dx, dy) > LOOK_JUMP * n) continue;
+                turnHead(Math.max(-LOOK_STEP * n, Math.min(LOOK_STEP * n, dx)), Math.max(-LOOK_STEP * n, Math.min(LOOK_STEP * n, dy)));
+            }
         }
-        /* one axis of a jump: against a moving hand it is nothing, otherwise a
-           little more than the last move. A real flick on a slow frame gets up
-           to full speed in three events; the browser's trip there and back
-           comes out as a couple of degrees */
-        function carryOn(d, was) {
-            if (d * was < 0 && Math.abs(was) > 10) return 0;
-            const most = 10 + 1.5 * (d * was > 0 ? Math.abs(was) : 0);
-            return Math.max(-most, Math.min(most, d));
+        function turnHead(dx, dy) {
+            input.look[0] += dx * LOOK_GAIN;
+            input.look[1] += dy * LOOK_GAIN;
         }
 
         /* ---------- one place that gives the camera back ----------------
@@ -3304,7 +3306,6 @@
             input.look[0] = input.look[1] = 0;
             dragging = false;
             lastX = lastY = 0;
-            velX = velY = 0;
             lookFrom = performance.now() + LOOK_SETTLE;
             cam.pitch = clampPitch(cam.pitch);
         }
@@ -3682,7 +3683,7 @@
             window.addEventListener("keydown", onKeyDown);
             window.addEventListener("keyup", onKeyUp);
             window.addEventListener("blur", onBlur);
-            document.addEventListener("mousemove", onMouseMove);
+            document.addEventListener(MOVE_EVENT, onMouseMove);
             document.addEventListener("pointerlockchange", onLockChange);
             /* A refused lock (Chrome's ~1.25s Escape cooldown) fires this and
                nothing else — without it `locked` and `dragging` disagree. */
@@ -3706,7 +3707,7 @@
             window.removeEventListener("keyup", onKeyUp);
             window.removeEventListener("blur", onBlur);
             clearTimeout(grabTimer);
-            document.removeEventListener("mousemove", onMouseMove);
+            document.removeEventListener(MOVE_EVENT, onMouseMove);
             document.removeEventListener("pointerlockchange", onLockChange);
             document.removeEventListener("pointerlockerror", onLockChange);
             if (canvas) {

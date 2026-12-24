@@ -3026,14 +3026,6 @@ window.VO_MANIFEST = {
    "fx": "bus",
    "duration": 12.36
   },
-  "ru:neikon:cor.stand:aea29be7": {
-   "file": "voice/ru/cor.stand.mp3",
-   "text": "[quiet, tired voice] …Сте́ны стоя́т. Зна́чит, и я вста́ну.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 3.69
-  },
   "ru:alice:cor.floor:b023e0af": {
    "file": "voice/ru/cor.floor.mp3",
    "text": "[quiet, tired voice] Ме́дленно. Э́то второ́й эта́ж, тут всё на авари́йном… Иди́ на мой го́лос.",
@@ -3229,6 +3221,14 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "fx": "bus",
    "duration": 6.59
+  },
+  "ru:neikon:cor.stand:7b444537": {
+   "file": "voice/ru/cor.stand.mp3",
+   "text": "[quiet, tired voice] …Но́ги как ва́тные. Ла́дно, на́до встава́ть.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4.18
   }
  }
 };
