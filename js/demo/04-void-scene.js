@@ -1132,9 +1132,8 @@
            floor to go back to.
 
            He comes to sitting against the wall (PRO_WAKE), stands up, and
-           the walk is his: W / ↑ / the stick, forty metres of it. Three
-           memories hit on the way (PRO_MEM); the third takes the walls of
-           a section with it. Between them pass three closed bedrooms
+           the walk is his: W / ↑ / the stick, forty metres of it, and quiet:
+           a voice far ahead, his steps, and three closed bedrooms on the way
            (PRO_DOORS): a leaf set into the wall in its frame, an enamel
            plate screwed to the leaf at eye level. The name on a plate can
            be read for half a second after he looks at it — then it comes
@@ -1142,7 +1141,8 @@
            stands open and warm for a moment.
 
            The last door is his own; the plate on it is burnt out: no name,
-           in any language, ever. The camera turns to it by itself (proShot)
+           in any language, ever. There he comes to a stop on his own legs and
+           his eyes go to the plate (proShot turns the head, never the body)
            while the two of them talk — the demo drives that through
            opts.onPrologue — and on proCue("fall") the whole corridor goes.
            The camera drops for a second, then the room with the terminal:
@@ -1154,15 +1154,12 @@
            ============================================================ */
         const PRO_SEC = 4.0;                 // a section is 4 m long
         const PRO_W = 2.6, PRO_H = 3.0;      // inside width and height
-        const PRO_MEM = [6, 15, 25];         // metres walked → memory n
-        const PRO_MEM_WAIT = 4;              // …it lets a line finish for this much further
         const PRO_AHEAD = 11.5;              // compile this far ahead…
         const PRO_BEHIND = 4.5;              // …break this far behind
         const PRO_COMPILE = 1.4;             // seconds from wire to walls
         const PRO_TURN = 1.0;                // s with his back to the way on before W means back
         const PRO_LOST = 14;                 // s without getting any further: the hint comes back
         const PRO_LAST = 11;                 // past his own door the corridor is never finished
-        const PRO_TORN = 7;                  // the section the third memory takes the walls off
         /* section, wall (-1 left, 1 right), leaf colour, what is by it */
         const PRO_DOORS = [
             { key: "jack",  sec: 3, side: -1, c: [0.200, 0.100, 0.082], by: "boots" },
@@ -1172,7 +1169,7 @@
         ];
         PRO_DOORS.forEach(function (d) { d.z = -PRO_SEC * d.sec; });
         const PRO_OWN = PRO_DOORS[3];
-        const PRO_STOP = PRO_OWN.z + 0.75;   // here the walk stops being his
+        const PRO_STOP = PRO_OWN.z + 1.15;   // from here his legs slow down by themselves; he stands half a metre on
         const PRO_LAMPS = [-1, 1, 3, 5, 8, 10];   // sections with a ceiling lamp; the fourth is failing
         /* a door: the opening in the wall, how deep the leaf sits, its plate */
         const DOOR_GAP = 1.12, DOOR_H = 2.14, DOOR_IN = 0.09;
@@ -1223,8 +1220,8 @@
 
         const pro = {
             active: false, t: 0, walked: 0, phase: 0, stepN: 0, side: 1,
-            roll: 0, dip: 0, lookPitch: 0, flash: 0, warm: 0, mem: 0, fallT: -1, blackT: -1, fade: 0,
-            moveK: 0, pace: 1, paceT: 1, wakeT: 0, up: false, talk: false,
+            roll: 0, dip: 0, lookPitch: 0, warm: 0, fallT: -1, blackT: -1, fade: 0,
+            moveK: 0, pace: 1, paceT: 1, wakeT: 0, up: false,
             secs: {}, shards: [], brokeTo: -99, seen: [], names: [], hinted: false, sway: 0,
             warmN: -1, warmT: 0, hold: null
         };
@@ -1465,12 +1462,12 @@
 
         function proStart() {
             pro.active = true; pro.t = 0; pro.walked = 0; pro.phase = 0; pro.stepN = 0; pro.side = 1;
-            pro.roll = 0; pro.dip = 0; pro.lookPitch = -0.02; pro.flash = 0; pro.warm = 0; pro.mem = 0;
-            pro.moveK = 0; pro.pace = 1; pro.paceT = 1; pro.wakeT = 0; pro.up = false; pro.talk = false;
+            pro.roll = 0; pro.dip = 0; pro.lookPitch = -0.02; pro.warm = 0;
+            pro.moveK = 0; pro.pace = 1; pro.paceT = 1; pro.wakeT = 0; pro.up = false;
             pro.fallT = -1; pro.blackT = -1; pro.fade = 0; pro.secs = {}; pro.shards = []; pro.brokeTo = -99;
             pro.seen = []; pro.names = PRO_DOORS.map(function () { return { look: 0, k: 0, tick: -1, lit: false }; });
             pro.hinted = false; pro.sway = 0; pro.bobY = 0; pro.warmN = -1; pro.warmT = 0; pro.hold = null; pro.vy = 0;
-            pro.sinkT = -1; pro.wakeOk = false; pro.fallFrom = null; pro.shake = 0; pro.turned = false; pro.backT = 0; pro.lostAt = 0; pro.lostT = 0;
+            pro.sinkT = -1; pro.sinkRoll = 0; pro.wakeOk = false; pro.fallFrom = null; pro.shake = 0; pro.turned = false; pro.backT = 0; pro.lostAt = 0; pro.lostT = 0;
             pro.x = 0; pro.swayX = 0; pro.dx = 0; pro.dz = -1;
             /* what is already there when he opens his eyes: two behind, four ahead */
             for (let i = -2; i <= 3; i++) proSection(i, -9, true);
@@ -1483,7 +1480,7 @@
         function skipIntro() {
             if (!pro.active && !wk.active && !director) return;
             pro.active = false; wk.active = false; director = null;
-            pro.fade = 0; pro.flash = 0; pro.shards = []; pro.secs = {}; pro.hold = null;
+            pro.fade = 0; pro.shards = []; pro.secs = {}; pro.hold = null;
             wakeSkip();
             resetInput();
             grab();
@@ -1500,23 +1497,48 @@
             cam.roll = 0.24 * (1 - up) + wob * 0.11;
         }
 
-        /* the shots at his own door: the demo asks for one with each line */
-        const PRO_SHOTS = {
-            door:   { eye: [-0.96, PRO_EYE, PRO_OWN.z + 0.10], at: [1.38, 1.34, PRO_OWN.z] },
-            plate:  { eye: [ 0.20, 1.58,    PRO_OWN.z + 0.04], at: [1.38, PLATE_Y, PRO_OWN.z] },
-            handle: { eye: [-0.20, 1.52,    PRO_OWN.z - 0.08], at: [1.38, 1.02, PRO_OWN.z - 0.36] },
-            floor:  { eye: [-0.55, 1.56,    PRO_OWN.z + 0.10], at: [0.35, 0.00, PRO_OWN.z + 0.55] }
+        /* what his eyes rest on at his own door. The body stays where his legs
+           left it: the first version carried him from place to place for each
+           line, sideways, through the mesh of the unfinished section */
+        const PRO_GAZE = {
+            plate: function () { return [1.38, PLATE_Y, PRO_OWN.z]; },
+            floor: function () { return [cam.x + 0.42, 0, cam.z - 0.45]; }
         };
         function proShot(name, dur) {
-            const s = PRO_SHOTS[name];
-            if (!s || !pro.active || pro.fallT >= 0) return;
-            const a = beatLookAngles(s.eye, s.at);
+            if (!PRO_GAZE[name] || !pro.active || pro.fallT >= 0) return;
             const h = pro.hold || (pro.hold = { t: 0 });
-            h.from = { x: cam.x, y: cam.y, z: cam.z, yaw: Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)), pitch: cam.pitch };
-            h.to = { x: s.eye[0], y: s.eye[1], z: s.eye[2], yaw: a.yaw, pitch: a.pitch };
+            h.at = PRO_GAZE[name]();
+            h.yaw = wrapYaw(cam.yaw); h.pitch = cam.pitch;
             h.k = 0; h.dur = Math.max(0.01, dur || 1.6);
             h.ox = h.oy = 0; h.quiet = 0; h.own = name !== "floor";
-            resetInput();
+        }
+        /* the head at the door: to the plate and there, but still his. A
+           glance to either side, and back when the hand rests */
+        function stepGaze(dt, lookX, lookY) {
+            const h = pro.hold, t = pro.t;
+            h.t += dt; h.k = Math.min(1, h.k + dt / h.dur);
+            const e = h.k * h.k * (3 - 2 * h.k), a = beatLookAngles([cam.x, cam.y, cam.z], h.at);
+            if (h.own) {
+                h.ox = Math.max(-0.60, Math.min(0.60, h.ox - lookX));
+                h.oy = Math.max(-0.40, Math.min(0.40, h.oy - lookY));
+                h.quiet = lookX || lookY ? 0 : h.quiet + dt;
+                if (h.quiet > 0.8) { h.ox = damp(h.ox, 0, 1.6, dt); h.oy = damp(h.oy, 0, 1.6, dt); }
+            }
+            pro.shake = Math.max(0, (pro.shake || 0) - dt * 0.8);
+            const q = pro.shake * 0.014;
+            cam.x += Math.sin(t * 47) * q; cam.y += Math.sin(t * 61 + 1) * q;
+            cam.yaw = h.yaw + (beatNearYaw(h.yaw, a.yaw) - h.yaw) * e + Math.sin(t * 0.53) * 0.006 * e + h.ox;
+            pro.lookPitch = clampPitch(h.pitch + (a.pitch - h.pitch) * e + h.oy);
+            cam.pitch = clampPitch(pro.lookPitch + Math.sin(t * BREATH_W + 0.9) * 0.006);
+            /* the slab has let go at one edge: a step down, a list to the side */
+            if (pro.sinkT >= 0) {
+                pro.sinkT += dt;
+                const d = Math.min(1, pro.sinkT / 0.11), after = Math.max(0, pro.sinkT - 0.11);
+                cam.y -= 0.13 * d * d + 0.035 * after + 0.03 * Math.sin(after * 26) * Math.exp(-after * 7);
+                cam.roll = pro.sinkRoll = (pro.sinkRoll || 0) + (0.085 * d - (pro.sinkRoll || 0)) * Math.min(1, dt * 16);
+            }
+            /* nobody said it in time: the floor does not wait for ever */
+            if (h.t > 45) proCue("fall");
         }
         /* "crack": the slab under him lets go at one edge; "fall": it is gone;
            "wake": what is said over the black has been said */
@@ -1580,7 +1602,7 @@
                     cam.yaw = a.yaw + 0.34 * away;
                     cam.roll = a.roll + 0.42 * Math.sin(Math.min(1, T / 0.9) * Math.PI) - 0.16 * over;
                 } else if (pro.blackT < 0) {
-                    pro.blackT = 0; pro.fade = 1; pro.flash = 0;
+                    pro.blackT = 0; pro.fade = 1;
                     proEmit("black");
                 }
                 stepShards(dt);
@@ -1605,47 +1627,12 @@
                 return;
             }
 
-            /* --- his own door: the camera is the scene's until the end --- */
-            if (pro.hold) {
-                const h = pro.hold;
-                h.t += dt; h.k = Math.min(1, h.k + dt / h.dur);
-                const e = h.k * h.k * (3 - 2 * h.k), a = h.from, b = h.to;
-                const breath = Math.sin(t * BREATH_W);
-                pro.shake = Math.max(0, (pro.shake || 0) - dt * 0.8);
-                const q = pro.shake * 0.014;
-                cam.x = a.x + (b.x - a.x) * e + Math.sin(t * 47) * q;
-                cam.y = a.y + (b.y - a.y) * e + breath * 0.006 + Math.sin(t * 61 + 1) * q;
-                cam.z = a.z + (b.z - a.z) * e + Math.sin(t * 0.8) * 0.006;
-                cam.yaw = a.yaw + (beatNearYaw(a.yaw, b.yaw) - a.yaw) * e + Math.sin(t * 0.53) * 0.006;
-                cam.pitch = a.pitch + (b.pitch - a.pitch) * e + breath * 0.005;
-                cam.roll = damp(cam.roll, Math.sin(t * 0.61) * 0.008, 3, dt);
-                /* the shot leads, the head is still his: a glance to either
-                   side, and back to the shot when the hand rests */
-                if (h.own) {
-                    h.ox = Math.max(-0.60, Math.min(0.60, h.ox - lookX));
-                    h.oy = Math.max(-0.40, Math.min(0.40, h.oy - lookY));
-                    h.quiet = lookX || lookY ? 0 : h.quiet + dt;
-                    if (h.quiet > 0.8) { h.ox = damp(h.ox, 0, 1.6, dt); h.oy = damp(h.oy, 0, 1.6, dt); }
-                    cam.yaw += h.ox; cam.pitch = clampPitch(cam.pitch + h.oy);
-                }
-                /* the slab has let go at one edge: a step down, a list to the side */
-                if (pro.sinkT >= 0) {
-                    pro.sinkT += dt;
-                    const d = Math.min(1, pro.sinkT / 0.11), after = Math.max(0, pro.sinkT - 0.11);
-                    cam.y -= 0.13 * d * d + 0.035 * after + 0.03 * Math.sin(after * 26) * Math.exp(-after * 7);
-                    cam.roll += (0.085 * d - cam.roll) * Math.min(1, dt * 16);
-                }
-                pro.roll = cam.roll;
-                pro.warm = Math.max(0, pro.warm - dt * 2);
-                /* nobody said it in time: the floor does not wait for ever */
-                if (h.t > 45) proCue("fall");
-                stepShards(dt);
-                return;
+            /* --- look: his own, all the way round, as in the room. At his own
+               door the eyes have somewhere to be (stepGaze, below) --- */
+            if (!pro.hold) {
+                cam.yaw = wrapYaw(cam.yaw - lookX);
+                pro.lookPitch = clampPitch(pro.lookPitch - lookY);
             }
-
-            /* --- look: his own, all the way round, as in the room --- */
-            cam.yaw = wrapYaw(cam.yaw - lookX);
-            pro.lookPitch = clampPitch(pro.lookPitch - lookY);
 
             /* --- walk: the way he is facing, as in the room ---
                Speed and the whole body run off one smooth cycle (pro.phase,
@@ -1658,6 +1645,9 @@
             if (kk.KeyS || kk.ArrowDown) f -= 1;
             if (kk.KeyD || kk.ArrowRight) sd += 1;
             if (kk.KeyA || kk.ArrowLeft) sd -= 1;
+            /* at his own door the legs stop, as if he had let go of the key:
+               the same half a second, the last step finished */
+            if (pro.hold) f = sd = 0;
             const push = Math.min(1, Math.hypot(f, sd));
             const moving = push > 0.05;
             /* Forward is along the corridor, not where he happens to look: he
@@ -1683,7 +1673,7 @@
             const gait = pro.moveK * pro.pace;
             /* no nearer to the end for a while: say the way again */
             pro.lostT += dt;
-            if (pro.lostT > PRO_LOST) { pro.lostT = 0; proEmit("lost"); }
+            if (pro.lostT > PRO_LOST && !pro.hold) { pro.lostT = 0; proEmit("lost"); }
             if (gait > 0.01) {
                 const before = Math.floor(pro.phase);
                 pro.phase += dt * (PRO_SPEED / PRO_STRIDE) * gait * 0.86;
@@ -1719,6 +1709,7 @@
             cam.pitch = pro.lookPitch - 0.012 * pro.moveK + Math.sin(t * BREATH_W + 0.9) * 0.010 * weak
                         + Math.sin(2 * Math.PI * pro.phase) * 0.007 * pro.moveK;
             cam.roll = pro.dazeRoll;
+            if (pro.hold) stepGaze(dt, lookX, lookY);
 
             /* --- the corridor writes itself ahead and falls apart behind --- */
             const here = Math.round(-cam.z / PRO_SEC);
@@ -1736,16 +1727,6 @@
                 }
             });
 
-            /* --- memories: each waits a few steps for the line before it --- */
-            if (pro.mem < PRO_MEM.length && pro.walked >= PRO_MEM[pro.mem] + (pro.talk ? PRO_MEM_WAIT : 0)) {
-                const n = pro.mem++;
-                pro.flash = 1;
-                proEmit("memory", { n: n + 1, pose: { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw } });
-                /* the third: the walls of the section ahead give way while he watches */
-                if (n === 2) proBreak(proSection(PRO_TORN, t, false), true);
-            }
-            pro.flash = Math.max(0, pro.flash - dt * 4.2);
-
             /* --- the rooms he passes --- */
             PRO_DOORS.forEach(function (d, n) {
                 if (d === PRO_OWN || pro.seen[n] || cam.z > d.z + 0.4) return;
@@ -1760,9 +1741,9 @@
             }
 
             /* --- the end of the corridor --- */
-            if (cam.z <= PRO_STOP) {
+            if (cam.z <= PRO_STOP && !pro.hold) {
                 pro.warm = 0; pro.warmN = -1;
-                proShot("door", 2.6);
+                proShot("plate", 2.0);
                 proEmit("own-door");
             }
             stepShards(dt);
@@ -1818,7 +1799,7 @@
            EYE_H, roll 0, yaw and pitch untouched. */
         function wakeStart() {
             wk.active = true; wk.t = 0; wk.beats = {};
-            pro.fade = 0; pro.flash = 0; pro.shards = []; pro.secs = {};
+            pro.fade = 0; pro.shards = []; pro.secs = {};
             cam.x = WK_POS[0]; cam.z = WK_POS[1]; cam.y = 0.22;
             cam.yaw = 0.15; cam.pitch = 1.42; cam.roll = 0.10;
             proEmit("wake-start");
@@ -1830,10 +1811,18 @@
             const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
             return k * k * k * (k * (k * 6 - 15) + 10);        // smootherstep: no kink at either end
         }
-        /* the final yaw and pitch: the face of the CRT on the desk */
+        /* the last pose: on his feet, the head level, the hall ahead and the
+           lit monitor a little to the right («Справа в темноте…»). Whoever gets him up (stepWake, wakeSkip, the demo's own shot) ends
+           on it, and the player's yaw and pitch start from it. */
         function wakeFace() {
             const dx = (TERMINAL[0] + 0.12) - WK_POS[0], dz = (TERMINAL[2] + 0.3) - WK_POS[1];
-            return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(1.16 - EYE_H, Math.hypot(dx, dz)) };
+            return { x: WK_POS[0], y: EYE_H, z: WK_POS[1], yaw: Math.atan2(-dx, -dz) + 0.28, pitch: 0 };
+        }
+        function takeWakeFace() {
+            const f = wakeFace();
+            wk.active = false;
+            cam.x = f.x; cam.y = f.y; cam.z = f.z; cam.yaw = f.yaw; cam.pitch = f.pitch;
+            cam.roll = 0; cam.bob = 0;
         }
         function stepWake(dt) {
             wk.t += dt;
@@ -1864,19 +1853,14 @@
             wakeBeat("rise", 4.9); wakeBeat("look", 7.6); wakeBeat("line", 9.2);
             if (opts.onWakeSeq) { try { opts.onWakeSeq(t); } catch (e) {} }
             if (t >= WK_END) {
-                wk.active = false;
-                const f = wakeFace();
-                cam.x = WK_POS[0]; cam.z = WK_POS[1]; cam.y = EYE_H; cam.roll = 0;
-                cam.yaw = f.yaw; cam.pitch = f.pitch; cam.bob = 0;
+                takeWakeFace();
                 resetInput();
                 proEmit("ready");
             }
         }
         /* ?skipPrologue=1: straight to where the wake-up would have left him */
         function wakeSkip() {
-            const f = wakeFace();
-            cam.x = WK_POS[0]; cam.z = WK_POS[1]; cam.y = EYE_H; cam.roll = 0;
-            cam.yaw = f.yaw; cam.pitch = f.pitch; cam.bob = 0;
+            takeWakeFace();
             wake = 1;
         }
 
@@ -2033,13 +2017,6 @@
             });
             gl.uniform1f(U.uCompile, 1);
 
-            /* a figure at the end of the corridor, only while a memory flashes */
-            const fz = cam.z - 9.5;
-            if (pro.flash > 0.05 && pro.fallT < 0) {
-                drawSolid(mMul(mTranslate(0, 0.88, fz), mScale(0.46, 1.76, 0.22)), 1, [0, 0, 0], bufCube, 36);
-                drawSolid(mMul(mTranslate(0, 1.86, fz), mScale(0.26, 0.28, 0.24)), 1, [0, 0, 0], bufCube, 36);
-            }
-
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.depthMask(false);
@@ -2059,7 +2036,6 @@
             list.forEach(function (s) {
                 if (s.state === "wire") glow(view, proj, [0, PRO_H / 2, s.zc], [3.2, 3.2], [0.25, 1.0, 0.8], 0.16 * (1 - written(s)));
             });
-            if (pro.flash > 0.05 && pro.fallT < 0) glow(view, proj, [0, 1.2, fz - 0.6], [4.5, 5.5], [0.85, 1.0, 1.0], pro.flash * 1.3);
             /* a red pilot over every door, a picture lamp over every plate */
             PRO_DOORS.forEach(function (d, n) {
                 const s = pro.secs[d.sec];
@@ -2151,7 +2127,7 @@
             render((tNow - t0) / 1000);
             return { stage: pro.active ? "corridor" : (wk.active ? "wake" : "free"), walked: pro.walked,
                      up: pro.up, atDoor: !!pro.hold, doors: pro.seen.filter(Boolean).length, shards: pro.shards.length, wakeT: wk.t,
-                     mem: pro.mem, names: pro.names.map(function (n) { return +n.k.toFixed(2); }), lit: pro.names.map(function (n) { return n.lit; }), fallT: pro.fallT, wire: Object.keys(pro.secs).filter(function (k) { return pro.secs[k].state === "wire"; }).length };
+                     names: pro.names.map(function (n) { return +n.k.toFixed(2); }), lit: pro.names.map(function (n) { return n.lit; }), fallT: pro.fallT, wire: Object.keys(pro.secs).filter(function (k) { return pro.secs[k].state === "wire"; }).length };
         }
 
         function ctxAttribs() {
@@ -3119,15 +3095,13 @@
             gl.uniform1f(progPost.u.uWake, wake);
             gl.uniform1f(progPost.u.uScan, opts.scan != null ? opts.scan : 1);
             gl.uniform1f(progPost.u.uVig, opts.vignette != null ? opts.vignette : 1);
-            /* the prologue's own: a memory's flash and the white of the
-               fall, the colour split on the peak of a stagger, the dark
-               pulsing in at the edges with each step */
-            const pf = pro.active ? (pro.fallT >= 0 ? pro.flash : pro.flash * 0.55) : 0;
-            gl.uniform1f(progPost.u.uFlash, Math.max(flash, pf));
+            /* the prologue's own: the colour split while his eyes come back,
+               the dark at the edges */
+            gl.uniform1f(progPost.u.uFlash, flash);
             gl.uniform1f(progPost.u.uFade, Math.max(cut.fade, pro.fade, bridge.fade));
             gl.uniform1f(progPost.u.uWarm, pro.active ? pro.warm : 0);
             if (progPost.u.uAberr) gl.uniform1f(progPost.u.uAberr,
-                pro.active ? Math.min(1, pro.warm * 0.22 + pro.flash + 0.8 * Math.max(0, 1 - pro.wakeT / PRO_WAKE)) : (wk.active ? Math.max(0, 1 - wk.t / 4) * 0.6 : 0));
+                pro.active ? Math.min(1, pro.warm * 0.22 + 0.8 * Math.max(0, 1 - pro.wakeT / PRO_WAKE)) : (wk.active ? Math.max(0, 1 - wk.t / 4) * 0.6 : 0));
             if (progPost.u.uVigX) gl.uniform1f(progPost.u.uVigX,
                 pro.active ? 0.34 * (1 - 0.7 * pro.warm) + 0.45 * Math.max(0, 1 - pro.wakeT / PRO_WAKE) : 0);
             bindGeom(progPost, bufQuadXY);
@@ -3246,69 +3220,76 @@
         function onKeyUp(e) { input.keys[e.code] = false; }
         /* Alt-Tab with W held: the keyup goes to another window, and he used
            to walk on by himself until the key was pressed again. */
-        function onBlur() { input.keys = Object.create(null); dragging = false; pendX = pendY = 0; }
+        function onBlur() { input.keys = Object.create(null); dragging = false; }
 
         /* ---------- the mouse, as his head -------------------------------
-           wrapYaw / clampPitch are the only two limits in the room: none
-           sideways, 80° up and down.
+           ONE listener from the corridor to the shutter: who gets the head
+           is decided in step(), never by swapping handlers. wrapYaw and
+           clampPitch are the only two limits: none sideways, 1.35 rad
+           (77°) up and down.
 
            What the browser sends under Pointer Lock is not always the hand.
-             • On the edge of a lock comes the jump between the cursor's real
-               position and the locked origin: everything in the first
-               LOOK_SETTLE ms is thrown away.
+             • The first move after a lock is the jump from where the cursor
+               was to the locked origin: it is not looked at.
              • Chrome on Windows holds the cursor by putting it back in the
-               middle of the window each time it nears an edge — in the thick
-               of a long sweep, that is — and the trip back leaks out as moves
-               of its own: a third of the window or more against the hand,
-               often with its twin the other way right after. The filter
-               before this one only looked for a jump out of a quiet hand and
-               let the twin through: 125° in one frame, and he was facing back
-               down the corridor. Now a move no hand could have made (far over
-               the last one, or a hard reversal at full speed) waits for the
-               next event. The hand goes on the same way: both are spent. It
-               comes straight back, or an ordinary move follows: it was not
-               the hand, and it is forgotten. */
-        const PITCH_LIM = 80 * Math.PI / 180;
+               middle of the window each time it nears an edge, and the trip
+               leaks out as moves of its own, a third of the window or more,
+               sideways or straight up, one or several in a row. The busier
+               the machine, the more of them.
+           The filter before this one judged a jump by how late the event
+           was, so that a slow frame could carry a long sweep. The corridor
+           runs at full speed and it held there; in the hall, on the same
+           machine, frames take three or four times longer, the bar went up
+           with them, and a jump went through whole: up to 89° an event,
+           nose to the floor or a full turn. Now time is not asked at all.
+           A jump may only carry on what the hand was already doing on that
+           axis, and no event, whatever it says, is worth more than
+           LOOK_STEP pixels. */
+        const PITCH_LIM = 1.35;         // radians
         const LOOK_GAIN = 0.0026;       // radians per pixel of mouse travel
-        const LOOK_SETTLE = 60;         // ms after a lock
-        const LOOK_MAX = 600;           // px: no event turns him further than this
+        const LOOK_SETTLE = 60;         // ms after the head is given back
+        const LOOK_STEP = 45;           // px: the most one event can count for, on each axis
         /* the browser's own jump is never under a third of the window's side */
         function lookJump() { return Math.max(120, 0.25 * Math.min(window.innerWidth, window.innerHeight)); }
         function wrapYaw(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
         function clampPitch(p) { return Math.max(-PITCH_LIM, Math.min(PITCH_LIM, p)); }
         let lookFrom = 0;                        // performance.now() from which moves count
-        let velX = 0, velY = 0, lastMoveAt = 0, pendX = 0, pendY = 0;
+        let skipMove = false;                    // the next move is the lock's own
+        let velX = 0, velY = 0, lastMoveAt = 0;  // what the hand did last, already clamped
+        let dragging = false, lastX = 0, lastY = 0;
 
         function onMouseMove(e) {
-            if (!running || !locked || paused) return;
+            let dx, dy;
+            if (locked) { dx = e.movementX || 0; dy = e.movementY || 0; }
+            else {
+                /* no lock (refused, or a browser without it): the button held
+                   is a drag. Anchored to the last event actually seen */
+                if (dragging && e.buttons === 0) dragging = false;       // the mouseup we never saw
+                if (!dragging) return;
+                dx = e.clientX - lastX; dy = e.clientY - lastY;
+                lastX = e.clientX; lastY = e.clientY;
+            }
+            if (!running || paused || !dx && !dy) return;
+            if (skipMove) { skipMove = false; return; }
             const now = performance.now();
             if (now < lookFrom) return;
-            const mx = e.movementX || 0, my = e.movementY || 0;
-            if (!mx && !my) return;
-            const mag = Math.hypot(mx, my), gap = now - lastMoveAt;
+            if (now - lastMoveAt > 150) velX = velY = 0;                 // the hand had stopped
             lastMoveAt = now;
-            if (gap > 90) velX = velY = 0;                       // the hand had stopped
-            if (pendX || pendY) {
-                const px = pendX, py = pendY, pm = Math.hypot(px, py), dot = mx * px + my * py;
-                pendX = pendY = 0;
-                if (dot > 0 && mag > 0.35 * pm) { turn(px, py); turn(mx, my); return; }
-                if (dot < 0 && mag > 0.5 * pm) return;           // there and back
-            }
-            if (mag > lookJump()) {
-                const was = Math.hypot(velX, velY), against = mx * velX + my * velY < 0;
-                /* a frame that took three frames' time carries three frames of travel */
-                const late = Math.max(1, Math.min(4, gap / 17));
-                if (against ? mag > 0.8 * was : mag > 3 * was * late + 40) { pendX = mx; pendY = my; return; }
-            }
-            turn(mx, my);
+            if (Math.hypot(dx, dy) > lookJump()) { dx = carryOn(dx, velX); dy = carryOn(dy, velY); }
+            velX = Math.max(-LOOK_STEP, Math.min(LOOK_STEP, dx));
+            velY = Math.max(-LOOK_STEP, Math.min(LOOK_STEP, dy));
+            input.look[0] += velX * LOOK_GAIN;
+            input.look[1] += velY * LOOK_GAIN;
         }
-        function turn(mx, my) {
-            const k = Math.min(1, LOOK_MAX / Math.max(1, Math.hypot(mx, my)));
-            velX = mx; velY = my;
-            input.look[0] += mx * k * LOOK_GAIN;
-            input.look[1] += my * k * LOOK_GAIN;
+        /* one axis of a jump: against a moving hand it is nothing, otherwise a
+           little more than the last move. A real flick on a slow frame gets up
+           to full speed in three events; the browser's trip there and back
+           comes out as a couple of degrees */
+        function carryOn(d, was) {
+            if (d * was < 0 && Math.abs(was) > 10) return 0;
+            const most = 10 + 1.5 * (d * was > 0 ? Math.abs(was) : 0);
+            return Math.max(-most, Math.min(most, d));
         }
-        let dragging = false, lastX = 0, lastY = 0;
 
         /* ---------- one place that gives the camera back ----------------
            Everything that takes the camera away from the player or hands it
@@ -3323,7 +3304,7 @@
             input.look[0] = input.look[1] = 0;
             dragging = false;
             lastX = lastY = 0;
-            velX = velY = 0; pendX = pendY = 0;
+            velX = velY = 0;
             lookFrom = performance.now() + LOOK_SETTLE;
             cam.pitch = clampPitch(cam.pitch);
         }
@@ -3349,7 +3330,7 @@
            The browser may say no: Chrome refuses for a second and a quarter
            after the player's own Escape, and wants a click or a key first.
            So it is asked again a few times; if it still refuses, the demo
-           puts up «клик — осматриваться мышью» (opts.onLock). */
+           puts one faint line at the bottom edge (opts.onLock). */
         let grabTimer = 0, grabTries = 0;
         function touchOnly() {
             try { return window.matchMedia("(hover: none) and (pointer: coarse)").matches; } catch (e) { return false; }
@@ -3378,17 +3359,6 @@
             /* until (or unless) the lock comes, the button held is a drag */
             dragging = true; lastX = e.clientX; lastY = e.clientY;
         }
-        function onMove(e) {
-            /* Anchored to the last event we actually saw, so a lock that
-               swallowed a run of moves cannot leave a screen-wide stale delta
-               waiting for the frame the lock drops. */
-            if (locked) { lastX = e.clientX; lastY = e.clientY; return; }
-            if (!running || !dragging) return;
-            if (e.buttons === 0) { dragging = false; return; }  // the mouseup we never saw
-            input.look[0] += (e.clientX - lastX) * 0.004;
-            input.look[1] += (e.clientY - lastY) * 0.004;
-            lastX = e.clientX; lastY = e.clientY;
-        }
         function onUp() { dragging = false; }
         /* the scene giving the mouse back by itself (sitting down, a cutscene,
            the menu); any other loss of the lock is the player's Escape */
@@ -3408,7 +3378,7 @@
                buffered in input.look; gaining it makes the next event a
                teleport and leaves lastX/lastY pointing at wherever the cursor
                happened to be before. */
-            if (locked !== was) resetLook();
+            if (locked !== was) { resetLook(); skipMove = locked; }
             const byHim = was && !locked && !ownDrop;
             if (!locked) ownDrop = false;
             if (opts.onLock) opts.onLock(locked, byHim);
@@ -3675,7 +3645,7 @@
             cam.x = 0; cam.z = 0; cam.y = EYE_H;
             cam.yaw = 0; cam.pitch = 0; cam.roll = 0; cam.bob = 0; cam.bobPitch = 0;
             gait.phase = 0; gait.k = 0; gait.rate = 1; gait.vx = gait.vz = gait.y = gait.breath = 0;
-            pro.active = false; pro.fade = 0; pro.flash = 0; pro.shards = []; pro.secs = {};
+            pro.active = false; pro.fade = 0; pro.shards = []; pro.secs = {};
             wk.active = false;
             /* the bridge's black fade and fall outlived the run: the next one drew black */
             bridge.active = false; bridge.fade = 0; bridge.shut = 0; bridge.fallT = -1;
@@ -3718,7 +3688,6 @@
                nothing else — without it `locked` and `dragging` disagree. */
             document.addEventListener("pointerlockerror", onLockChange);
             canvas.addEventListener("mousedown", onDown);
-            window.addEventListener("mousemove", onMove);
             window.addEventListener("mouseup", onUp);
             cbLost = function (e) { e.preventDefault(); stop(); };
             canvas.addEventListener("webglcontextlost", cbLost);
@@ -3744,7 +3713,6 @@
                 canvas.removeEventListener("mousedown", onDown);
                 if (cbLost) canvas.removeEventListener("webglcontextlost", cbLost);
             }
-            window.removeEventListener("mousemove", onMove);
             window.removeEventListener("mouseup", onUp);
             try { if (locked && document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
             locked = false;
@@ -3848,7 +3816,7 @@
             playCutscene: playCutscene,
             playBridge: playBridge,
             endCue: endCue,
-            direct: direct, release: release, aim: aim,
+            direct: direct, release: release, aim: aim, wakeFace: wakeFace,
             onBridge: function () { return bridge.active; },
             lampFail: lampFail,
             /* the room reacting on camera (see BEAT-CORE) */
@@ -3865,7 +3833,7 @@
             qaAdvance: qaAdvance, qaState: function () { return { fallT: pro.fallT, blackT: pro.blackT, names: pro.names }; }, pause: pause,
             shot: proShot, cue: proCue, focus: focus, endShot: endShot, setPower: setPower,
             /* the demo slows his walk while a memory is being said (1 = normal) */
-            setTalk: function (on) { pro.talk = !!on; }, skipIntro: skipIntro,
+            skipIntro: skipIntro,
             setPace: function (k) { pro.paceT = Math.max(0.2, Math.min(1, +k || 1)); },
             reach: REACH
         };

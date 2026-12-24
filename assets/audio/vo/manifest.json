@@ -646,32 +646,6 @@
    "fx": "bus",
    "duration": 8.99
   },
-  "ru:alice:pro.m1:a5029727": {
-   "file": "voice/ru/pro.m1.mp3",
-   "text": "[softly, warm, distant] Смотри́… код пра́вда живо́й. Ко́нтур отклика́ется на твои́ ру́ки…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.49
-  },
-  "ru:neikon:pro.m2:c527a43d": {
-   "file": "voice/ru/pro.m2.mp3",
-   "text": "[breathless, strained] Ещё шаг… То́лько не закрыва́ть глаза́. Удержа́ть ши́ну до резе́рвного сбро́са…",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 5.8
-  },
-  "ru:alice:pro.m3:a6c1a7d9": {
-   "file": "voice/ru/pro.m3.mp3",
-   "text": "[panicked, breathless] Отходи́ от шлю́за! Перекры́тия под на́ми сы́плются — я не удержу́ се́ктор одна́!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.18
-  },
   "ru:neikon:wake.01_floor:b596b11b": {
    "file": "voice/ru/wake.01_floor.mp3",
    "text": "[groggy exhale, quiet pain] …Кхх… Заты́лок бу́дто свинцо́м зали́ли… Бето́н ледяно́й. Где э́то я?.. В голове́ вы́жжено добела́ — ни и́мени, ни еди́ной заце́пки.",
@@ -1240,32 +1214,6 @@
    "lufs": -16,
    "fx": "bus",
    "duration": 7.97
-  },
-  "en:alice:pro.m1:699d515e": {
-   "file": "voice/en/pro.m1.mp3",
-   "text": "[softly, warm, distant] Look… the code really is alive. The circuit answers to your hands…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.75
-  },
-  "en:neikon:pro.m2:49b1d420": {
-   "file": "voice/en/pro.m2.mp3",
-   "text": "[breathless, strained] One more step… Just don't close your eyes. Hold the bus until the backup reset…",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.36
-  },
-  "en:alice:pro.m3:b2b0a831": {
-   "file": "voice/en/pro.m3.mp3",
-   "text": "[panicked, breathless] Get away from the airlock! The floors under us are crumbling — I can't hold the sector alone!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.33
   },
   "en:neikon:wake.01_floor:0940d04b": {
    "file": "voice/en/wake.01_floor.mp3",
@@ -1878,32 +1826,6 @@
    "lufs": -16,
    "fx": "bus",
    "duration": 5.44
-  },
-  "tj:alice:pro.m1:ac964c12": {
-   "file": "voice/tj/pro.m1.mp3",
-   "text": "[softly, warm, distant] Бин… код дар ҳақиқат зинда аст. Контур ба дастҳои ту ҷавоб медиҳад…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 6.19
-  },
-  "tj:neikon:pro.m2:2a9daea5": {
-   "file": "voice/tj/pro.m2.mp3",
-   "text": "[breathless, strained] Боз як қадам… Танҳо чашмонро набандам. Шинаро то бозсозии эҳтиётӣ нигоҳ дорам…",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.72
-  },
-  "tj:alice:pro.m3:f0cd503e": {
-   "file": "voice/tj/pro.m3.mp3",
-   "text": "[panicked, breathless] Аз шлюз дур шав! Фаршҳои зери мо фурӯ мерезанд — ман секторро танҳо нигоҳ дошта наметавонам!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 6.46
   },
   "tj:neikon:wake.01_floor:3e5a218d": {
    "file": "voice/tj/wake.01_floor.mp3",
@@ -2525,32 +2447,6 @@
    "fx": "bus",
    "duration": 4.86
   },
-  "tj_col:alice:pro.m1:412b20f1": {
-   "file": "voice/tj_col/pro.m1.mp3",
-   "text": "[softly, warm, distant] Бин… код ростӣ зинда будаст. Контур ба дастои ту ҷавоб медиҳад…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.65
-  },
-  "tj_col:neikon:pro.m2:7f8c49e6": {
-   "file": "voice/tj_col/pro.m2.mp3",
-   "text": "[breathless, strained] Боз як қадам… Фақат чашмоямро напӯшам. Шинаро то бозсозии эҳтиётӣ дошта истам…",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.38
-  },
-  "tj_col:alice:pro.m3:b812d76b": {
-   "file": "voice/tj_col/pro.m3.mp3",
-   "text": "[panicked, breathless] Аз шлюз дур шав! Фарши таги моён рехта истодааст — ман секторро танҳо дошта наметонам!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.98
-  },
   "tj_col:neikon:wake.01_floor:54f41460": {
    "file": "voice/tj_col/wake.01_floor.mp3",
    "text": "[groggy exhale, quiet pain] …Кҳҳ… Пушти сарам мисли ки сурб рехта бошанд… Бетон ях барин. Ман дар куҷоям?.. Калаам тамом сӯхтагӣ — на ном, на ягон чиз.",
@@ -3112,14 +3008,6 @@
    "lufs": -16,
    "duration": 4.13
   },
-  "ru:neikon:cor.where:524ad6c3": {
-   "file": "voice/ru/cor.where.mp3",
-   "text": "[quiet, tired voice] И где же я спал?",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 1.88
-  },
   "ru:neikon:read.plate.gauge1.a:30eae6e5": {
    "file": "voice/ru/read.plate.gauge1.a.mp3",
    "text": "[reading flatly] Давле́ние в отсе́ке: два и шесть деся́тых ба́ра.",
@@ -3178,24 +3066,6 @@
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 2.25
-  },
-  "ru:alice:cor.yours:0a9e983a": {
-   "file": "voice/ru/cor.yours.mp3",
-   "text": "[quiet, tired voice] Твоя́ дверь. На́до же, дошёл… Ра́ньше почти́ не доходи́л.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.36
-  },
-  "ru:alice:cor.desk:32b02fb3": {
-   "file": "voice/ru/cor.desk.mp3",
-   "text": "[quiet, tired voice] Внизу́, за термина́лом. Лицо́м в схе́мы… Я гаси́ла тебе́ монито́р.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.78
   },
   "ru:neikon:read.plate.gauge1.b:a1b050e0": {
    "file": "voice/ru/read.plate.gauge1.b.mp3",
@@ -3349,6 +3219,15 @@
    "lufs": -16,
    "fx": "bus",
    "duration": 4.91
+  },
+  "ru:alice:cor.yours:308068e3": {
+   "file": "voice/ru/cor.yours.mp3",
+   "text": "[quiet, tired voice] Твоя́ дверь. Стра́нно ви́деть тебя́ здесь… ра́ньше ты до неё почти́ никогда́ не доходи́л.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 6.59
   }
  }
 }

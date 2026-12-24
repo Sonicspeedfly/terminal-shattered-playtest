@@ -6,9 +6,6 @@
 en: {
 "cor.stand": "…The walls are still standing. So I can stand too.",
 "cor.floor": "Slowly. This is the second floor, everything here runs on emergency power… Walk towards my voice.",
-"pro.m1": "Look… the code really is alive. The circuit answers to your hands…",
-"pro.m2": "One more step… Just don't close your eyes. Hold the bus until the backup reset…",
-"pro.m3": "Get away from the airlock! The floors under us are crumbling — I can't hold the sector alone!",
 "pro.m4": "Hey… You fell asleep in the wrong place again. Open your eyes.",
 "sec.notch": "Four notches… Someone left himself a number.",
 "sec.open": "Don't open it… It is older than my name.",
@@ -17,9 +14,7 @@ en: {
 "cor.anyone": "Behind these doors… is anyone there?",
 "cor.locked": "Locked from the inside. I keep calling them through every sensor… Nothing.",
 "cor.burnt": "The name on this one is burnt off…",
-"cor.yours": "This door is yours. Look at that, you made it… You hardly ever used to.",
-"cor.where": "So where did I sleep?",
-"cor.desk": "Downstairs, at the terminal. Face down in your schematics… I used to turn the monitor off for you.",
+"cor.yours": "This door is yours. Strange to see you here… you almost never used to make it this far.",
 "read.plate.gauge1.a": "Compartment pressure: two point six bar.",
 "read.plate.gauge1.b": "Right… Got it. That's what is inside now. The script needs the limit — that one is on the valve plate.",
 "read.plate.gauge2.a": "Cut-off limit: three point seven bar. Pressure below the limit — lock open.",
@@ -83,9 +78,6 @@ en: {
 tj: {
 "cor.stand": "…Деворҳо истодаанд. Пас, ман ҳам мехезам.",
 "cor.floor": "Оҳиста. Ин ошёнаи дуюм аст, ин ҷо ҳама чиз бо барқи садамавӣ… Ба сӯи овози ман биё.",
-"pro.m1": "Бин… код дар ҳақиқат зинда аст. Контур ба дастҳои ту ҷавоб медиҳад…",
-"pro.m2": "Боз як қадам… Танҳо чашмонро набандам. Шинаро то бозсозии эҳтиётӣ нигоҳ дорам…",
-"pro.m3": "Аз шлюз дур шав! Фаршҳои зери мо фурӯ мерезанд — ман секторро танҳо нигоҳ дошта наметавонам!",
 "pro.m4": "Эй… Боз дар ҷои дигар хобат бурдааст. Чашматро кушо.",
 "sec.notch": "Чор хат… Касе барои худ рақам гузоштааст.",
 "sec.open": "Накушо… Ин аз номи ман кӯҳнатар аст.",
@@ -94,9 +86,7 @@ tj: {
 "cor.anyone": "Паси ин дарҳо… касе ҳаст?",
 "cor.locked": "Аз дарун баста. Ман онҳоро бо ҳамаи датчикҳо ҷеғ мезанам… Хомӯшӣ.",
 "cor.burnt": "Ин ҷо ном сӯхтааст…",
-"cor.yours": "Ин дари туст. Ана, расидӣ… Пештар қариб ки намерасидӣ.",
-"cor.where": "Пас ман дар куҷо мехобидам?",
-"cor.desk": "Поён, паси терминал. Рӯ ба нақшаҳо… Ман мониторатро хомӯш мекардам.",
+"cor.yours": "Ин дари туст. Туро ин ҷо дидан аҷиб аст… пештар ту қариб ҳеҷ гоҳ то он намерасидӣ.",
 "read.plate.gauge1.a": "Фишор дар қисм: ду аз даҳ шаш бар.",
 "read.plate.gauge1.b": "Аҳа… Фаҳмидам. Ин фишори ҳозираи дарун. Ба скрипт бошад ҳад лозим — он дар лавҳаи клапан аст.",
 "read.plate.gauge2.a": "Ҳадди қатъ: се аз даҳ ҳафт бар. Фишор аз ҳад паст — қулф кушода.",
@@ -160,10 +150,8 @@ tj: {
     };
     /* spoken Tajik: the literary lines, with these said the everyday way */
     VO_INTL.tj_col = Object.assign({}, VO_INTL.tj, {
-"pro.m1": "Бин… код ростӣ зинда будаст. Контур ба дастои ту ҷавоб медиҳад…",
-"pro.m2": "Боз як қадам… Фақат чашмоямро напӯшам. Шинаро то бозсозии эҳтиётӣ дошта истам…",
-"pro.m3": "Аз шлюз дур шав! Фарши таги моён рехта истодааст — ман секторро танҳо дошта наметонам!",
 "pro.m4": "Эй… Боз ҷои дигар хобат бурдааст. Чашмата кушо.",
+"cor.yours": "Ин дари туй. Туро ин ҷо дидан аҷиб… пештар ту қариб ҳеҷ вақт то вай намерасидӣ.",
 "sec.notch": "Чорта хат… Касе барои худаш рақам мондагӣ.",
 "sec.open": "Накушо… Ин аз номи ман кӯҳнатарай.",
 "sec.done": "Чароғ… Ёдам ҳаст, ки кӣ монда буд.",

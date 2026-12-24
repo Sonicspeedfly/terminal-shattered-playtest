@@ -1659,7 +1659,7 @@
         }
 
         /* ============================================================
-           THE JOURNAL
+           THE NOTES
            ------------------------------------------------------------
            What he has found out, in his own plain words (05d-journal.js):
            not the station's logs. Written by itself after everything the
@@ -1724,20 +1724,25 @@
             return el;
         }
         function goalText() {
-            const key = "demo.goal." + VoidOS.questId(), text = tx(key);
+            const id = VoidOS.questId();
+            /* until he has sat down he knows only what he can see from the floor:
+               a lit screen. What is on the disk he learns at the desk */
+            const key = "demo.goal." + (id === "wake" && !state.osBooted ? "start" : id), text = tx(key);
             return text && text !== key ? text : VoidOS.questObjective();
         }
         function renderJournal() {
             const w = VoidOS.world;
             elJrBody.innerHTML = "";
-            elJrBody.appendChild(jrEl("p", "jr-lead", tx("demo.journal.lead")));
+            elJrBody.appendChild(jrEl("p", "jr-lead", tx(state.osBooted ? "demo.journal.lead" : "demo.journal.lead0")));
             const goal = jrEl("section", "jr-goal");
             goal.appendChild(jrEl("h3", "", tx("demo.journal.goal")));
             goal.appendChild(jrEl("p", "", goalText()));
             elJrBody.appendChild(goal);
             Journal.list(w, tx).forEach(function (block) {
                 const sec = jrEl("section", "jr-sec jr-" + block.sec);
-                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + block.sec)));
+                /* her name is not his to write down before she has said it */
+                const named = w.aliceState === "alive" || state.aliceWindowSeen;
+                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + (block.sec === "alice" && !named ? "voice" : block.sec))));
                 const ul = jrEl("ul");
                 block.items.forEach(function (it) {
                     const li = jrEl("li", it.fresh ? "fresh" : "");
@@ -2256,8 +2261,11 @@
                 onPose:     function (p) { if (typeof GameAudio !== "undefined") GameAudio.setListener(p); }
             });
             if (!started) { gotoStage("osboot"); return; }
-            /* «Продолжить» and the sandbox start on his feet: the click that began it also takes the mouse */
-            if (intro === "skip" && VoidScene.grab) VoidScene.grab();
+            /* The click that began the run (a difficulty card, «Начать»,
+               «Продолжить») takes the mouse too. Asked for later, when he is on
+               his feet, the browser wants another click, and a line across the
+               middle of the corridor had to say so. */
+            if (VoidScene.grab) VoidScene.grab();
 
             if (state.resumed) {
                 /* picked up from the save: the room is as he left it, and he knows it */
@@ -2278,7 +2286,7 @@
                    driven by onPrologue("rising") until he is on his feet */
                 if (elVoidLids) { elVoidLids.classList.add("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
                 if (elVoidCanvas) elVoidCanvas.style.filter = "blur(10px)";
-                risen = {}; corChain = Promise.resolve(); corLeft = 0;
+                risen = {}; corChain = Promise.resolve();
                 if (typeof GameAudio !== "undefined") { GameAudio.startCorridor(); GameAudio.heart(58); }
             }
             logEvent("sys", tx("demo.void.log_wake"));
@@ -2421,7 +2429,7 @@
                 me.skipped = true;
                 VoiceQueue.skipStep();
                 proSub("");
-                VoidScene.direct({ y: 1.62, pitch: -0.1 }, 0);
+                VoidScene.direct(VoidScene.wakeFace(), 0);
                 done();
             };
             document.addEventListener("keydown", onKey, true);
@@ -2436,7 +2444,7 @@
             const up = function () {
                 if (over || !alive() || me.up) return;
                 me.up = true;
-                VoidScene.direct({ y: 1.62, pitch: -0.1 }, WAKE_RISE);
+                VoidScene.direct(VoidScene.wakeFace(), WAKE_RISE);
                 riseTimer = setTimeout(done, WAKE_RISE * 1000 + 150);
             };
             /* he gets up when the line is heard — or without it, if it is late */
@@ -2523,9 +2531,11 @@
             elVoidSub.textContent = text || "";
             elVoidSub.classList.remove("plate", "pro-alice", "pro-neikon", "pro-whisper", "torn", "own");
             if (who) elVoidSub.classList.add("pro-" + who);
-            const names = { ru: ["ЭЛИС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ"], en: ["ALICE", "OPERATOR", "WHISPER ON THE BUS"],
-                            tj: ["ЭЛИС", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА"] };
-            const label = (names[curLoc()] || names.tj)[["alice", "neikon", "whisper"].indexOf(who)];
+            /* on the second floor he does not know her name yet: she is a voice */
+            const names = { ru: ["ЭЛИС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ", "ГОЛОС В КОНТУРЕ"], en: ["ALICE", "OPERATOR", "WHISPER ON THE BUS", "VOICE ON THE CIRCUIT"],
+                            tj: ["ЭЛИС", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА", "ОВОЗ ДАР КОНТУР"] };
+            const n = who === "alice" && !state.roomReached ? 3 : ["alice", "neikon", "whisper"].indexOf(who);
+            const label = (names[curLoc()] || names.tj)[n];
             elVoidSub.setAttribute("data-label", label || "");
             elVoidSub.classList.toggle("on", !!text);
             if (ms) proSubTimer = setTimeout(function () { elVoidSub.classList.remove("on"); }, ms);
@@ -2544,20 +2554,17 @@
         }
 
         /* ---- the second floor ------------------------------------------- */
-        const COR_LINES = ["cor.stand", "cor.floor", "pro.m1", "pro.m2", "pro.m3", "pro.m4", "cor.anyone", "cor.locked", "cor.burnt", "cor.yours", "cor.where", "cor.desk"];
-        let risen = {}, corChain = Promise.resolve(), corLeft = 0;
+        const COR_LINES = ["cor.stand", "cor.floor", "cor.anyone", "cor.locked", "cor.burnt", "cor.yours", "pro.m4"];
+        let risen = {}, corChain = Promise.resolve();
         /* Said while he walks: one after another, and he slows down to listen.
-           The scene is told while anything is left to say (setTalk): the next
-           memory waits a few steps for the line before it. */
-        function corSay(id, who, pace, opts) {
+           Hers come from far ahead (farVoice). */
+        function corSay(id, who, pace) {
             const gen = proGen;
-            corLeft++;
-            VoidScene.setTalk(true);
             corChain = corChain.then(function () {
                 if (gen !== proGen || !voidActive) return null;
                 const text = tx(id);
                 return VoiceQueue.playStep({
-                    id: id, subtitle: text, speaker: who, opts: opts,
+                    id: id, subtitle: text, speaker: who, opts: who === "alice" ? farVoice(9) : undefined,
                     onStart: function () {
                         if (gen !== proGen || !voidActive) return;
                         proSub(text, who);
@@ -2569,22 +2576,16 @@
                    the way on is open: his door waits for this chain */
                 if (gen !== proGen) return;
                 if (voidActive) { proSub(""); VoidScene.setPace(1); }
-                corLeft = Math.max(0, corLeft - 1);
-                if (!corLeft) VoidScene.setTalk(false);
             });
         }
-        /* where a memory is heard from: the first comes over the radio, ahead
-           and to the left; the second is his own, close; the third is behind
-           his shoulder and through a wall — it is a memory of a raised voice,
-           not a raised voice */
-        function proMemoryVoice(n, pose) {
-            const sy = Math.sin(pose.yaw), cy = Math.cos(pose.yaw);
-            const at = function (right, up, fwd) {        // a point relative to the head
-                return [pose.x + cy * right - sy * fwd, pose.y + up, pose.z - sy * right - cy * fwd];
-            };
-            if (n === 1) return { pos: at(-1.3, 0.1, 2.6), reverb: 0.55, radio: true };
-            if (n === 2) return { reverb: 0.25, gain: 0.9 };
-            return { pos: at(0.9, 0.15, -1.6), reverb: 0.6, radio: true, gain: 0.72 };
+        /* She is not in the corridor with him: she calls from the hall at the
+           far end of it. The place is ahead of him along the corridor whichever
+           way he is looking, so when he turns to a door she is at his ear, and
+           the take loses its lows and its top on the way and comes back off
+           the walls (22-game-audio.js, opts.far). */
+        function farVoice(metres) {
+            const p = VoidScene.pose();
+            return { far: 1, pos: [0, 1.5, p.z - metres], reverb: 0.42 };
         }
 
         /* ---- skipping: the way in, and one line of it --------------------
@@ -2600,7 +2601,7 @@
         function skipIntro() {
             if (!introOn()) return;
             proGen++;
-            corLeft = 0; corChain = Promise.resolve();
+            corChain = Promise.resolve();
             endScene();
             const wasCut = cut;
             cut = null;
@@ -2681,21 +2682,16 @@
             once("foot", 3.6, function () { if (GA) GA.step(-1, 0.7); });
             once("foot2", 4.5, function () { if (GA) GA.step(1, 0.55); });
         }
-        /* His own door. The camera is the scene's: the plate, the whole door,
-           the handle nobody has worn down. Then the floor. */
+        /* His own door. He has stopped by himself and is looking at the plate:
+           a line of his, a line of hers, and the floor. */
         function ownDoorScene() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             const me = openScene();
-            const shot = function (name, dur) { return function () { VoidScene.shot(name, dur); }; };
             me.wait(1500)
-                .then(function () { return me.line("cor.burnt", "neikon", shot("plate", 2.0)); })
-                .then(function () { return me.wait(450); })
-                .then(function () { return me.line("cor.yours", "alice", shot("door", 2.8)); })
-                .then(function () { return me.wait(350); })
-                .then(function () { return me.line("cor.where", "neikon", shot("handle", 1.7)); })
+                .then(function () { return me.line("cor.burnt", "neikon"); })
                 .then(function () { return me.wait(550); })
-                .then(function () { return me.line("cor.desk", "alice", shot("plate", 4.5)); })
-                .then(function () { return me.wait(420); })
+                .then(function () { return me.line("cor.yours", "alice", null, farVoice(6)); })
+                .then(function () { return me.wait(650); })
                 .catch(function () {})
                 .then(function () {
                     me.end();
@@ -2726,12 +2722,6 @@
             if (name === "step") { if (GA) GA.step(d.side, (0.55 + 0.45 * (d.weight || 1)) * (GA.ducked ? 0.45 : 1)); return; }
             if (name === "compile") { if (GA && proRation("compile", 1200)) GA.compile(); return; }
             if (name === "shatter") { if (GA && d.near && proRation("shatter", 800)) GA.shatter((d.walls ? 0.7 : 0.8) * (GA.ducked ? 0.5 : 1)); return; }
-            /* a memory hits, and its line follows as soon as the one before is out */
-            if (name === "memory") {
-                if (GA) { GA.memoryFlash(); GA.heart(62 + d.n * 9); }
-                corSay("pro.m" + d.n, d.n === 2 ? "neikon" : "alice", d.n === 3 ? 0.55 : 0.45, proMemoryVoice(d.n, d.pose));
-                return;
-            }
             /* a name coming apart while he looks at it; the doorway behind it follows */
             if (name === "name") {
                 if (GA) { GA.crackle(0.2); setTimeout(function () { if (voidActive) GA.warmth(d.n - 1); }, 260); }
@@ -3133,7 +3123,7 @@
             if (on) lookHint(false);
         }
         /* The browser may refuse the mouse (its own Escape, no click yet).
-           Then the way to get it back is on screen, in words. */
+           Then a small faint line at the very bottom says how to get it back. */
         let looseAt = 0;
         function lookHint(on) {
             if (!elRoot) return;

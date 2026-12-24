@@ -1,5 +1,5 @@
 /* ============================================================
-   TERMINAL: SHATTERED — the investigation journal
+   TERMINAL: SHATTERED — his notes («ПАМЯТЬ // ЗАМЕТКИ», key J)
    ------------------------------------------------------------
    /var/log is the station talking to itself. This is the player's side:
    what he has found so far, in plain words, sorted by what it is about.
@@ -11,7 +11,7 @@
      world.journalRead  how many of them he has already seen (the [+1])
 
    Texts are demo.jr.<id> in js/core/10d-ui-strings.js. The window, the
-   key J and the badge are wired in 06-demo.js (THE JOURNAL).
+   key J and the badge are wired in 06-demo.js (THE NOTES).
 
    Classic script, one shared global scope — see docs/ARCHITECTURE.md.
    ============================================================ */

@@ -6269,19 +6269,17 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     /* ============================================================
        ON FOOT: what the hands can do right now
        ============================================================ */
+    /* the browser has not given the mouse yet: one faint line on the bottom
+       edge, under everything, never across the picture */
     .demo-game .dg-look-hint {
-        position: absolute; left: 50%; top: 50%; z-index: 24;
-        transform: translate(-50%, 34px);
-        padding: 9px 16px;
-        font: 600 14px/1.3 var(--mono, monospace);
-        letter-spacing: 0.04em;
-        color: var(--bone, #e6f0f2);
-        background: rgba(4, 8, 10, 0.78);
-        border: 1px solid rgba(91, 231, 255, 0.45);
-        opacity: 0; transition: opacity 0.25s;
+        position: absolute; left: 50%; bottom: 10px; z-index: 24;
+        transform: translateX(-50%);
+        font: 12px/1.3 "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap;
+        color: rgba(230, 240, 242, 0.75); text-shadow: 0 0 6px #000;
+        opacity: 0; transition: opacity 0.6s;
         pointer-events: none;
     }
-    .demo-game[data-stage="void"]:not(.paused):not(.in-cutscene) .dg-look-hint.on { opacity: 1; }
+    .demo-game[data-stage="void"]:not(.paused):not(.in-cutscene) .dg-look-hint.on { opacity: 0.6; }
     .demo-game :is(.dg-intro-skip, .dg-voice-stop) {
         position: absolute; right: 18px; z-index: 40;
         display: flex; align-items: center; gap: 10px;
@@ -6316,79 +6314,85 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     .demo-game.paused :is(.dg-intro-skip, .dg-voice-stop) { visibility: hidden; }
 
 /* ############################################################
-   #   THE JOURNAL (05d-journal.js, 06-demo.js)               #
-   #   A squared notebook over whatever he was looking at:    #
-   #   paper and a book face, so it is never taken for one    #
-   #   of the station's logs. The hidden file's first memory  #
-   #   is shown on the same page.                             #
+   #   THE NOTES (05d-journal.js, 06-demo.js)                 #
+   #   A narrow dark panel of the same glass as the terminal, #
+   #   at the side the button is on: the room stays in view   #
+   #   behind it. The hidden file's first memory is shown in  #
+   #   the same panel.                                        #
    ############################################################ */
     .demo-game .dg-journal {
         position: absolute; inset: 0; z-index: 180;
-        display: flex; align-items: center; justify-content: center;
-        padding: 20px;
-        background: rgba(2, 5, 7, 0.66);
+        display: flex; align-items: flex-start; justify-content: flex-start;
+        padding: 18px;
+        background: linear-gradient(90deg, rgba(2, 5, 7, 0.55), rgba(2, 5, 7, 0) 70%);
+        font-family: "Courier New", monospace;
     }
+    .demo-game.at-desk .dg-journal { justify-content: flex-end; padding-top: 52px; background: linear-gradient(270deg, rgba(2, 5, 7, 0.55), rgba(2, 5, 7, 0) 70%); }
     .demo-game .dg-journal[hidden] { display: none; }
     .demo-game .jr-card {
-        --paper: #e8e4d6; --ink: #22262c; --line: rgba(70, 110, 140, 0.16); --red: #a8372c;
         position: relative;
         display: grid; grid-template-rows: auto minmax(0, 1fr);
-        width: min(940px, 100%); max-height: 100%;
-        color: var(--ink);
-        background: linear-gradient(var(--line) 1px, transparent 1px) 0 -1px / 100% 24px,
-                    linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / 24px 100%, var(--paper);
-        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
+        width: min(560px, 100%); max-height: 100%;
+        color: rgba(230, 240, 242, 0.9);
+        background: rgba(7, 11, 14, 0.94);              /* #070B0E */
+        border: 1px solid rgba(91, 231, 255, 0.5);
+        box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6), inset 0 0 60px rgba(91, 231, 255, 0.05);
+        animation: jrIn 0.2s ease-out;
     }
-    .demo-game .jr-card::before { content: ""; position: absolute; left: 47px; top: 0; bottom: 0; width: 1px; background: rgba(168, 55, 44, 0.45); }
-    .demo-game .jr-head { display: flex; align-items: center; gap: 16px; padding: 20px 24px 10px 72px; }
-    .demo-game .jr-head h2 { flex: 1; margin: 0; font: 700 26px/1.2 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--ink); text-shadow: none; }
+    @keyframes jrIn { from { opacity: 0; transform: translateX(var(--from, -26px)); } }
+    .demo-game.at-desk .jr-card { --from: 26px; }
+    /* the tube's lines, over the text and under the hand */
+    .demo-game .jr-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px); }
+    .demo-game .jr-head { display: flex; align-items: center; gap: 14px; padding: 12px 14px 11px 20px; border-bottom: 1px solid rgba(91, 231, 255, 0.24); }
+    .demo-game .jr-head h2 { flex: 1; margin: 0; font: 700 17px/1.25 "Courier New", monospace; letter-spacing: 0.08em; text-transform: none; color: var(--cyan, #5be7ff); text-shadow: 0 0 12px rgba(91, 231, 255, 0.35); }
     .demo-game .jr-x {
-        padding: 9px 12px; font: 600 15px/1.2 Georgia, "Times New Roman", serif;
-        color: var(--ink); background: transparent; border: 1px solid rgba(34, 38, 44, 0.5); cursor: pointer;
+        padding: 7px 10px; font: 600 13px/1.2 "Courier New", monospace;
+        color: rgba(230, 240, 242, 0.85); background: transparent; border: 1px solid rgba(91, 231, 255, 0.34); cursor: pointer;
     }
-    .demo-game .jr-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--paper); outline: none; }
-    .demo-game :is(.jr-x, .dg-void-journal, .os-journal, .dg-jr-toast) kbd { display: inline-block; padding: 2px 6px; font: 700 12px/1.2 "Courier New", monospace; color: inherit; background: none; border: 1px solid currentColor; box-shadow: none; }
-    .demo-game .jr-body { overflow: auto; padding: 4px 28px 28px 72px; font: 17px/1.5 Georgia, "Times New Roman", serif; outline: none; scrollbar-color: rgba(34, 38, 44, 0.5) transparent; }
-    .demo-game .jr-lead { margin: 0 0 16px; font-size: 15px; color: rgba(34, 38, 44, 0.75); }
-    .demo-game .jr-body h3 { margin: 0 0 8px; font: 700 18px/1.3 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--red); text-shadow: none; }
-    .demo-game .jr-goal { margin: 0 0 22px; padding: 12px 16px 13px; background: rgba(255, 252, 240, 0.85); border: 1px solid rgba(34, 38, 44, 0.35); }
-    .demo-game .jr-goal h3 { color: var(--ink); margin-bottom: 4px; }
-    .demo-game .jr-goal p { margin: 0; font-size: 18px; }
-    .demo-game .jr-sec { margin: 0 0 20px; }
+    .demo-game .jr-x:is(:hover, :focus-visible) { color: #04070a; background: var(--cyan, #5be7ff); outline: none; }
+    /* the key, written the way the terminal writes a button: [J] */
+    .demo-game :is(.jr-x, .dg-void-journal, .os-journal, .dg-jr-toast) kbd { display: inline; padding: 0; font: inherit; color: var(--cyan, #5be7ff); background: none; border: 0; box-shadow: none; }
+    .demo-game :is(.jr-x, .dg-void-journal, .os-journal, .dg-jr-toast) kbd::before { content: "["; }
+    .demo-game :is(.jr-x, .dg-void-journal, .os-journal, .dg-jr-toast) kbd::after { content: "]"; }
+    .demo-game .jr-x:is(:hover, :focus-visible) kbd { color: inherit; }
+    .demo-game .jr-body { overflow: auto; padding: 14px 20px 18px; font: 15px/1.55 "Courier New", monospace; outline: none; scrollbar-width: thin; scrollbar-color: rgba(91, 231, 255, 0.4) transparent; }
+    .demo-game .jr-lead { margin: 0 0 14px; font-size: 13px; color: rgba(230, 240, 242, 0.62); }
+    .demo-game .jr-body h3 { margin: 0 0 8px; font: 700 13px/1.3 "Courier New", monospace; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(91, 231, 255, 0.85); text-shadow: none; }
+    .demo-game .jr-goal { margin: 0 0 20px; padding: 10px 14px 12px; background: rgba(255, 196, 107, 0.07); border: 1px solid rgba(255, 196, 107, 0.42); }
+    .demo-game .jr-goal h3 { margin-bottom: 5px; color: var(--amber, #ffc46b); }
+    .demo-game .jr-goal p { margin: 0; font-size: 16px; line-height: 1.5; color: #ffe7c2; }
+    .demo-game .jr-sec { margin: 0 0 18px; }
+    .demo-game .jr-sec:last-child { margin-bottom: 0; }
     .demo-game .jr-sec ul { margin: 0; padding: 0; list-style: none; }
-    .demo-game .jr-sec li { position: relative; margin: 0 0 11px; padding-left: 18px; max-width: 74ch; }
-    .demo-game .jr-sec li::before { content: ""; position: absolute; left: 1px; top: 0.66em; width: 8px; height: 1px; background: currentColor; }
-    .demo-game .jr-sec li i { margin-right: 8px; padding: 1px 7px 2px; font: 700 12px/1.3 "Courier New", monospace; color: var(--paper); background: var(--red); }
-    .demo-game .jr-more { display: block; margin-top: 7px; padding: 6px 11px; font: 600 15px/1.2 Georgia, "Times New Roman", serif; color: var(--ink); background: transparent; border: 1px solid rgba(34, 38, 44, 0.5); cursor: pointer; }
-    .demo-game .jr-more:is(:hover, :focus-visible) { background: var(--ink); color: var(--paper); outline: none; }
-    .demo-game .dg-journal.lore .jr-card { width: min(680px, 100%); }
-    .demo-game .jr-lore { margin: 0 0 14px; font-size: 19px; line-height: 1.55; }
+    .demo-game .jr-sec li { position: relative; margin: 0 0 10px; padding-left: 18px; }
+    .demo-game .jr-sec li::before { content: ">"; position: absolute; left: 0; top: 0; color: rgba(91, 231, 255, 0.6); }
+    .demo-game .jr-sec li i { margin-right: 8px; padding: 0 6px 1px; font: 700 12px/1.3 "Courier New", monospace; color: #04070a; background: var(--amber, #ffc46b); }
+    .demo-game .jr-more { display: block; margin-top: 7px; padding: 6px 11px; font: 600 14px/1.2 "Courier New", monospace; color: var(--amber, #ffc46b); background: transparent; border: 1px solid rgba(255, 196, 107, 0.5); cursor: pointer; }
+    .demo-game .jr-more:is(:hover, :focus-visible) { color: #04070a; background: var(--amber, #ffc46b); outline: none; }
+    .demo-game .jr-lore { margin: 0 0 14px; font-size: 17px; line-height: 1.6; }
     /* the way in: the room's corner, the shell's top panel */
     .demo-game .jr-new { padding: 2px 6px; font: 700 13px/1.1 "Courier New", monospace; color: #04070a; background: var(--amber, #ffc46b); }
     .demo-game .jr-new[hidden] { display: none; }
     .demo-game .dg-void-journal {
         position: absolute; left: 18px; top: 18px; z-index: 41;
-        display: none; align-items: center; gap: 9px; padding: 8px 11px;
-        font: 600 13px/1.2 "Courier New", monospace; letter-spacing: 0.03em;
-        color: var(--bone, #e6f0f2); background: rgba(4, 8, 10, 0.62); border: 1px solid rgba(230, 240, 242, 0.28); cursor: pointer;
+        display: none; align-items: center; gap: 8px; padding: 7px 10px;
+        font: 600 13px/1.2 "Courier New", monospace; letter-spacing: 0.05em;
+        color: var(--bone, #e6f0f2); background: rgba(7, 11, 14, 0.72); border: 1px solid rgba(91, 231, 255, 0.3); cursor: pointer;
     }
     .demo-game[data-stage="void"]:not(.in-ending) .dg-void-objective.on ~ .dg-void-journal { display: flex; }
     .demo-game .dg-void-journal:is(:hover, :focus-visible) { border-color: var(--cyan, #5be7ff); outline: none; }
-    .demo-game.in-cutscene .dg-void-journal { visibility: hidden; }
+    .demo-game:is(.in-cutscene, .journal-on) .dg-void-journal { visibility: hidden; }
     .demo-game.touch :is(.dg-void-journal, .jr-x) kbd { display: none; }
-    .demo-game.touch .dg-void-journal { top: calc(14px + var(--safe-t, 0px)); left: calc(14px + var(--safe-l, 0px)); min-height: 42px; }
+    .demo-game.touch .dg-void-journal { z-index: 43; top: calc(14px + var(--safe-t, 0px)); left: calc(14px + var(--safe-l, 0px)); min-height: 42px; }
     .demo-game .dg-desk .os-journal {
-        display: inline-flex; align-items: center; gap: 8px; padding: 4px 9px;
-        font: 700 13px/1.2 "Courier New", monospace; color: #04070a; background: #e8e4d6; border: 0; cursor: pointer; white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 7px; padding: 3px 9px;
+        font: 700 13px/1.2 "Courier New", monospace; letter-spacing: 0.05em; color: var(--bone, #e6f0f2);
+        background: rgba(7, 11, 14, 0.6); border: 1px solid rgba(91, 231, 255, 0.4); cursor: pointer; white-space: nowrap;
     }
-    .demo-game .dg-desk .os-journal:is(:hover, :focus-visible) { background: #fff; outline: none; }
-    .demo-game .dg-desk .os-journal .jr-new { background: #a8372c; color: #fff; }
+    .demo-game .dg-desk .os-journal:is(:hover, :focus-visible) { border-color: var(--cyan, #5be7ff); color: #fff; outline: none; }
     .demo-game .dg-desk .os-journal.ping { animation: jrPing 0.5s 3; }
-    @keyframes jrPing { 50% { background: #ffc46b; box-shadow: 0 0 0 4px rgba(255, 196, 107, 0.35); } }
-    @media (prefers-reduced-motion: reduce) { .demo-game .dg-desk .os-journal.ping { animation: none; } }
-    .demo-game .dg-desk .os-journal .short { display: none; }
-    .ui-mid .demo-game .dg-desk .os-journal .long { display: none; }
-    .ui-mid .demo-game .dg-desk .os-journal .short { display: inline; }
+    @keyframes jrPing { 50% { border-color: #ffc46b; box-shadow: 0 0 0 4px rgba(255, 196, 107, 0.35); } }
+    @media (prefers-reduced-motion: reduce) { .demo-game .dg-desk .os-journal.ping, .demo-game .jr-card { animation: none; } }
     .ui-mid .demo-game .dg-desk :is(.os-panel-mid, #dgDeskVolumeChip) { display: none; }
     /* his retelling of a file, on request */
     .demo-game .say-btn { justify-self: start; padding: 6px 11px; font: 700 13px/1.2 "Courier New", monospace; color: var(--amber); background: transparent; border: 1px solid rgba(255, 196, 107, 0.5); cursor: pointer; white-space: nowrap; }
@@ -6400,20 +6404,19 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     .demo-game .dg-jr-toast {
         position: absolute; left: 50%; top: 58px; z-index: 170;
         transform: translate(-50%, -8px);
-        display: flex; align-items: center; gap: 10px; padding: 10px 15px;
-        font: 600 16px/1.3 Georgia, "Times New Roman", serif; color: #22262c; background: #e8e4d6;
+        display: flex; align-items: center; gap: 9px; padding: 8px 13px;
+        font: 600 14px/1.3 "Courier New", monospace; letter-spacing: 0.03em; color: var(--bone, #e6f0f2);
+        background: rgba(7, 11, 14, 0.86); border: 1px solid rgba(91, 231, 255, 0.4);
         opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
     }
     .demo-game .dg-jr-toast.on { opacity: 1; transform: translate(-50%, 0); }
-    .demo-game .dg-jr-toast b { color: #a8372c; font: 700 16px/1 "Courier New", monospace; }
+    .demo-game .dg-jr-toast b { color: var(--amber, #ffc46b); font: 700 14px/1 "Courier New", monospace; }
     .demo-game.touch .dg-jr-toast kbd { display: none; }
     .demo-game:is(.paused, .in-cutscene, .in-ending, .room-beat) .dg-jr-toast { opacity: 0; }
     @media (max-width: 700px) {
-        .demo-game .dg-journal { padding: 8px; }
-        .demo-game .jr-card::before { left: 13px; }
-        .demo-game .jr-head { padding: 14px 14px 8px 26px; }
-        .demo-game .jr-head h2 { font-size: 21px; }
-        .demo-game .jr-body { padding: 4px 16px 20px 26px; }
+        .demo-game .dg-journal, .demo-game.at-desk .dg-journal { padding: 8px; }
+        .demo-game .jr-head { padding: 10px 10px 9px 14px; }
+        .demo-game .jr-body { padding: 12px 14px 16px; }
     }
 
     /* the hidden file's lock, in the Notepad window */

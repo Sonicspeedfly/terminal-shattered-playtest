@@ -628,6 +628,7 @@
            nothing in the game calls this directly except through it.
 
            opts: pos [x,y,z] (world, HRTF) · reverb 0..1 · radio (memory band)
+                 · far 0..1 (down a long corridor: soft band, two echoes)
                  · double (a second, slightly late and detuned copy at the
                  other ear) · gain · lead (seconds of silence at the head of
                  the file, from the manifest — the element path cannot look).
@@ -716,7 +717,7 @@
             preEls.delete(url);
             try { if (!el) el = new window.Audio(url); } catch (e) { h.settle(false); return h; }
             const vol = (typeof voiceVolume01 === "function") ? voiceVolume01() : 1;
-            const level = Math.max(0, Math.min(1, vol * (opts.gain || 1)));
+            const level = Math.max(0, Math.min(1, vol * (opts.gain || 1) * (opts.far ? 0.72 : 1)));     // no filters here: only further off
             el.volume = level;
             el.preload = "auto";
             const stub = { stop: function () { h.stop(0); } };
@@ -780,6 +781,25 @@
                     tail = bp;
                 }
                 let sink = out;
+                /* From the far end of a corridor: the air takes the top off
+                   and the walls the bottom, and the last syllables come back
+                   twice, duller each time. The words stay clear: the echo is
+                   well under the voice. */
+                if (opts.far) {
+                    const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+                    hp.type = "highpass"; hp.frequency.value = 240; hp.Q.value = 0.5;
+                    lp.type = "lowpass"; lp.frequency.value = 2500; lp.Q.value = 0.4;
+                    head.gain.value = lvl * 1.5;                    // what the filters and the distance take
+                    tail.connect(hp).connect(lp);
+                    tail = lp;
+                    const wait = ctx.createDelay(1), dull = ctx.createBiquadFilter(), back = ctx.createGain(), echo = ctx.createGain();
+                    wait.delayTime.value = 0.21;
+                    dull.type = "lowpass"; dull.frequency.value = 1400; dull.Q.value = 0.3;
+                    back.gain.value = 0.34;
+                    echo.gain.value = 0.22 * opts.far;
+                    tail.connect(wait).connect(dull).connect(echo).connect(out);
+                    dull.connect(back).connect(wait);
+                }
                 if (opts.pos) {
                     const p = ctx.createPanner();
                     p.panningModel = "HRTF"; p.distanceModel = "inverse";
@@ -815,7 +835,8 @@
                 h.ended.then(function () {
                     srcs.forEach(function (s) { voices.delete(s); });
                     duck(false);
-                    setTimeout(function () { try { out.disconnect(); } catch (e) {} }, 400);
+                    /* a line that ended by itself rings out; one that was stopped is already silent */
+                    setTimeout(function () { try { out.disconnect(); } catch (e) {} }, opts.far ? 2600 : 400);
                 });
                 h.stopper = function (ms) {
                     if (!h.live) return;
