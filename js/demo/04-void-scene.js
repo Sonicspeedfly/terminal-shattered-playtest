@@ -19,24 +19,26 @@
          wait   the visuals already hold the OLD state (the world changed
                 under them at solve time); the camera is the player's
          out    BEAT_T.out s — the demo fades the desk/CRT away
-         turn   BEAT_T.turn s — ease-out yaw/pitch to the fixture
+         turn   beatTurnFor(angle) s — ease-in-out yaw/pitch to the fixture
          act    BEAT_ACT[kind] s — the thing itself
          hold   BEAT_T.hold s — a look at the result
-         back   BEAT_T.back s — ease-in-out back to the chair (or where
+         back   the same, a little quicker — back to the chair (or where
                 he stood), the desk fades in, control returns
 
-       Pure functions only between the BEGIN/END marks:
-       _dev_archive/verify_gates_and_audio.js evaluates this block in
-       Node and checks the tween. */
-    const BEAT_T = { out: 0.22, turn: 0.4, hold: 0.55, back: 0.38 };
-    const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, anchors: 3.3, alert: 1.6, override: 2.6, door: 1.3, shadow: 3.6 };
+       Pure functions only between the BEGIN/END marks. */
+    const BEAT_T = { out: 0.22, hold: 0.55 };
+    const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, anchors: 4.6, alert: 1.6, override: 2.6, door: 1.3, shadow: 3.6 };
+    /* the anchors: the head goes 1 → 2 → 3, and each ring lights once he is looking at it */
+    const BEAT_SEG = 1.5, BEAT_PAN = 0.75, BEAT_RING = [0.25, 2.1, 3.6];
+    /* How long a turn of the head takes: a glance or half the way round. It
+       used to be 0.4 s for any of them, 44 degrees in one frame. */
+    function beatTurnFor(angle) { return 0.55 + 0.65 * Math.min(1, Math.abs(angle) / Math.PI); }
     /* the ballast catching and losing it: 0 → 1.9 → 0.15 → 2.3 → 0.1 → 1.4 → SNAP 0 */
     const BEAT_FAIL_KEYS = [[0, 0], [0.16, 1.9], [0.34, 0.15], [0.58, 2.3], [0.80, 0.1], [1.05, 1.4], [1.4, 0]];
     /* a starter that hums, flickers twice and locks into steady light */
     const BEAT_LAMP_KEYS = [[0, 0], [0.18, 0.95], [0.34, 0.05], [0.56, 1.05], [0.70, 0.08], [0.92, 0.85], [1.6, 0.85]];
     const BEAT_RAMP = 0.045;            // s a keyframe takes to reach its value (then it holds)
 
-    function beatEaseOut(u) { u = Math.max(0, Math.min(1, u)); return 1 - (1 - u) * (1 - u) * (1 - u); }
     function beatEaseInOut(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
     /* a keyframe track: each value is reached in BEAT_RAMP s, then held;
        the last key is a snap */
@@ -54,10 +56,11 @@
         }
         return keys[keys.length - 1][1];
     }
-    /* which phase a beat is in, s after it was let go */
-    function beatPhaseAt(kind, t) {
+    /* which phase a beat is in, s after it was let go; turn, back: how long
+       the head takes to get there and home again */
+    function beatPhaseAt(kind, t, turn, back) {
         const act = BEAT_ACT[kind] || 1.5;
-        const marks = [["out", BEAT_T.out], ["turn", BEAT_T.turn], ["act", act], ["hold", BEAT_T.hold], ["back", BEAT_T.back]];
+        const marks = [["out", BEAT_T.out], ["turn", turn], ["act", act], ["hold", BEAT_T.hold], ["back", back]];
         let s = 0;
         for (let i = 0; i < marks.length; i++) {
             if (t < s + marks[i][1]) return { phase: marks[i][0], u: (t - s) / marks[i][1], since: t - s };
@@ -65,7 +68,6 @@
         }
         return { phase: "done", u: 1, since: t - s };
     }
-    function beatTotal(kind) { return BEAT_T.out + BEAT_T.turn + (BEAT_ACT[kind] || 1.5) + BEAT_T.hold + BEAT_T.back; }
     /* yaw/pitch that look from eye e at point p (forward = (−sin yaw, −cos yaw)) */
     function beatLookAngles(e, p) {
         const dx = p[0] - e[0], dy = p[1] - e[1], dz = p[2] - e[2];
@@ -78,7 +80,7 @@
        (the camera is not the beat's). */
     function beatCamera(home, look, ph, endLook) {
         if (ph.phase === "turn") {
-            const k = beatEaseOut(ph.u);
+            const k = beatEaseInOut(ph.u);
             const y = beatNearYaw(home.yaw, look.yaw);
             return { yaw: home.yaw + (y - home.yaw) * k, pitch: home.pitch + (look.pitch - home.pitch) * k };
         }
@@ -787,7 +789,7 @@
         let fbo = null, fboTex = null, fboDepth = null, fboW = 0, fboH = 0;
         let cbLost = null, cbRestore = null;
 
-        const cam = { x: 0, y: EYE_H, z: 0, yaw: 0, pitch: 0, roll: 0, bob: 0, bobPitch: 0 };
+        const cam = { x: 0, y: EYE_H, z: 0, yaw: 0, pitch: 0, roll: 0, bob: 0, bobPitch: 0, fov: 1.15 };
         /* the dazed walk: velocity with inertia, a barely-there slow drift,
            slow breathing. No bounce, no sway, no roll. */
         const BOB_AMP = 0.012, BREATH_W = 2 * Math.PI * 0.28;
@@ -844,6 +846,7 @@
             if (Math.abs(warmK - to) < 0.004 && vo.warm == null) warmK = to;
             const h = vo.h != null ? vo.h : wstate.room.h;
             hNow = Math.abs(h - hNow) < 0.01 ? h : damp(hNow, h, 1.5, dt);
+            stepKnock(dt);
         }
         let seated = 0, seatTarget = 0, standPose = null;
         /* svc start on a lamp whose power is cut: the bulb catches for
@@ -1226,10 +1229,12 @@
             warmN: -1, warmT: 0, hold: null
         };
         /* the wake sequence on the floor of the room */
-        const WK_END = 11.0;
+        const WK_UP = 12.2;                  // on his feet
+        const WK_END = 15.6;                 // …and has looked round, when nobody directs him
+        const WK_LOST = 60;                  // held, and never directed: he is let go all the same
         const DUTY_LAMP = 0.32;              // the overhead lamp on duty, as a light (uI2 while pylon 2 is off)
         const WK_POS = [0.6, -4.2];          // a few steps from the desk
-        const wk = { active: false, t: 0, beats: {} };
+        const wk = { active: false, t: 0, beats: {}, held: false };
 
         function proEmit(name, data) { if (opts.onPrologue) { try { opts.onPrologue(name, data || {}); } catch (e) {} } }
         function prand(i, k) { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -1619,8 +1624,9 @@
                 proWakePose(pro.wakeT);
                 proEmit("rising", { t: pro.wakeT });
                 if (pro.wakeT >= PRO_WAKE) {
-                    pro.up = true; pro.lookPitch = cam.pitch;
-                    resetLook();                  // a key he is already holding counts
+                    pro.up = true;
+                    handBack();                   // a key he is already holding counts
+                    pro.lookPitch = cam.pitch;
                     proEmit("up");
                     grab();
                 }
@@ -1790,15 +1796,19 @@
         }
 
         /* ---- waking up on the floor --------------------------------------
-           Four phases, each a smoothstep between poses, so nothing snaps:
-             0.0–2.4  on his back, eyes on the ceiling, chest rising
-             2.4–4.8  onto the right elbow, eyes come down, up to sitting
-             4.8–7.6  a nod of effort and up to full height, swaying
-             7.6–11   left to the dark of the room, right to the desk
-           Ends exactly on a pose the walk controller can take over: eye at
-           EYE_H, roll 0, yaw and pitch untouched. */
+           The body, each phase a smootherstep between poses, so nothing snaps:
+              0.0–3.0   on his back, eyes on the ceiling, chest rising
+              3.0–6.2   onto the right elbow, up to sitting
+              4.6–8.6   sitting, the head hanging: his hands, the concrete
+              8.0–12.2  up to full height, swaying, the head coming up last
+           He gets up facing left, away from the desk, so the monitor is not
+           in the picture yet. What he looks at after that belongs to his
+           lines: held (wakeHold), he stands there until the demo directs him
+           (wakeCutscene, 06-demo.js). With nobody to direct him he looks
+           round by himself: left to the dark of the room, right to the desk.
+           Either way he ends on wakeFace(). */
         function wakeStart() {
-            wk.active = true; wk.t = 0; wk.beats = {};
+            wk.active = true; wk.t = 0; wk.beats = {}; wk.held = false;
             pro.fade = 0; pro.shards = []; pro.secs = {};
             cam.x = WK_POS[0]; cam.z = WK_POS[1]; cam.y = 0.22;
             cam.yaw = 0.15; cam.pitch = 1.42; cam.roll = 0.10;
@@ -1812,105 +1822,184 @@
             return k * k * k * (k * (k * 6 - 15) + 10);        // smootherstep: no kink at either end
         }
         /* the last pose: on his feet, the head level, the hall ahead and the
-           lit monitor a little to the right («Справа в темноте…»). Whoever gets him up (stepWake, wakeSkip, the demo's own shot) ends
-           on it, and the player's yaw and pitch start from it. */
+           lit monitor a little to the right. Whoever gets him up (stepWake,
+           wakeSkip, the demo's own shot) ends on it, and handBack() starts
+           the player's yaw and pitch from it. */
         function wakeFace() {
             const dx = (TERMINAL[0] + 0.12) - WK_POS[0], dz = (TERMINAL[2] + 0.3) - WK_POS[1];
             return { x: WK_POS[0], y: EYE_H, z: WK_POS[1], yaw: Math.atan2(-dx, -dz) + 0.28, pitch: 0 };
-        }
-        function takeWakeFace() {
-            const f = wakeFace();
-            wk.active = false;
-            cam.x = f.x; cam.y = f.y; cam.z = f.z; cam.yaw = f.yaw; cam.pitch = f.pitch;
-            cam.roll = 0; cam.bob = 0;
         }
         function stepWake(dt) {
             wk.t += dt;
             const t = wk.t, face = wakeFace();
             const breath = Math.sin(t * 2.0);
             let x = WK_POS[0], y, yaw, pitch, roll;
-            /* phase 1 → 2 → 3, as continuous curves over the whole span */
-            const k2 = sm(2.4, 4.8, t), k3 = sm(4.8, 7.6, t);
+            const k2 = sm(3.0, 6.2, t), k3 = sm(8.0, WK_UP, t);
+            const bow = sm(4.6, 6.8, t) * (1 - sm(8.6, WK_UP, t));
             y = 0.22 + (0.72 - 0.22) * k2 + (EYE_H - 0.72) * k3;
-            pitch = 1.42 + (0.08 - 1.42) * k2 + (-0.18 - 0.08) * k3;
+            pitch = 1.42 + (0.06 - 1.42) * k2 + (-0.05 - 0.06) * k3 - 0.52 * bow;
             roll = 0.10 + (-0.24 - 0.10) * k2;
-            /* the ortho-static sway as he comes up: a dying wave back to level */
+            /* the sway as he comes up: a dying wave back to level */
             roll = roll * (1 - k3) + Math.sin(k3 * Math.PI * 3) * 0.05 * (1 - k3);
             x += 0.16 * k2 * (1 - k3);
-            yaw = 0.15 + 0.20 * k2;
+            yaw = 0.15 + 0.55 * k2 + 0.08 * k3;
             /* chest rising while he lies there, fading as he gets up */
             y += breath * 0.012 * (1 - k3);
-            pitch += breath * 0.012 * (1 - k2);
-            /* phase 4: left to the dark of the room, then right to the desk */
-            const k4a = sm(7.6, 9.0, t), k4b = sm(9.0, 10.6, t);
-            yaw = yaw + (0.62 - yaw) * k4a;
-            yaw = yaw + (face.yaw - yaw) * k4b;
-            pitch = pitch + (-0.02 - pitch) * k4a;
-            pitch = pitch + (face.pitch - pitch) * k4b;
+            pitch += breath * (0.012 - 0.007 * k2);
+            if (!wk.held) {
+                const k4a = sm(WK_UP, WK_UP + 1.4, t), k4b = sm(WK_UP + 1.4, WK_UP + 3.0, t);
+                yaw = yaw + (0.44 - yaw) * k4a;
+                yaw = yaw + (face.yaw - yaw) * k4b;
+                pitch = pitch + (face.pitch - pitch) * k4b;
+            }
             cam.x = x; cam.z = WK_POS[1]; cam.y = y; cam.yaw = yaw; cam.pitch = pitch; cam.roll = roll;
             wake = 0.6 + 0.4 * Math.min(1, t / 5);   // the eyes adjust; the lids do the rest
-            wakeBeat("gasp", 2.4); wakeBeat("elbow", 2.6); wakeBeat("palm", 3.3);
-            wakeBeat("rise", 4.9); wakeBeat("look", 7.6); wakeBeat("line", 9.2);
+            wakeBeat("gasp", 2.4); wakeBeat("elbow", 3.2); wakeBeat("palm", 4.3);
+            wakeBeat("rise", 8.1); wakeBeat("look", WK_UP); if (!wk.held) wakeBeat("line", WK_UP + 1.6);
             if (opts.onWakeSeq) { try { opts.onWakeSeq(t); } catch (e) {} }
-            if (t >= WK_END) {
-                takeWakeFace();
+            if (t >= (wk.held ? WK_LOST : WK_END)) {
+                handBack(face);
                 resetInput();
                 proEmit("ready");
             }
         }
+        /* somebody will say where he looks once he is up */
+        function wakeHold() { wk.held = true; }
         /* ?skipPrologue=1: straight to where the wake-up would have left him */
         function wakeSkip() {
-            takeWakeFace();
-            wake = 1;
+            handBack(wakeFace());
         }
 
+        /* ---- the shot: who has the camera, and the way back ----------------
+           One state at a time (mode()):
+             FREE_ROAM        the head and the feet are the player's
+             CUTSCENE_LOCKED  a scene has the camera; the mouse is not even
+                              listened to (onMouseMove, addLook), so there is
+                              nothing left over to spend when it ends
+             UI_MODAL         the pause menu, the desk
+           The view matrix is yaw, then pitch, then roll (mView, 'YXZ'), all in
+           radians, so the player's angles are the camera's own numbers. */
+        const LENS = 1.15;                       // the vertical field of view, radians
         let director = null;
-        /* move the camera to `to` (any of x y z yaw pitch) over `dur` seconds */
+        function easeInOut(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+        /* move the camera to `to` (any of x y z yaw pitch; fov: a narrower
+           lens, for something across the hall) over `dur` seconds */
         function direct(to, dur) {
-            const from = { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch };
-            director = { from: from, to: Object.assign({}, from, to), t: 0, dur: dur || 0 };
+            const from = { x: cam.x, y: cam.y, z: cam.z, yaw: wrapYaw(cam.yaw), pitch: cam.pitch, roll: cam.roll, fov: cam.fov };
+            director = { from: from, to: Object.assign({}, from, { roll: 0, fov: LENS }, to), t: 0, dur: dur || 0 };
         }
-        /* give him his feet back, standing, looking where the shot ended */
-        function release() {
-            if (!director) return;
-            const b = director.to;
-            director = null;
+        function stepDirector(dt, t) {
             wk.active = false;
-            cam.x = b.x; cam.z = b.z; cam.y = EYE_H; cam.yaw = wrapYaw(b.yaw); cam.pitch = clampPitch(b.pitch); cam.roll = 0; cam.bob = 0;
+            director.t += dt;
+            const u = director.dur > 0 ? Math.min(1, director.t / director.dur) : 1;
+            const e = easeInOut(u), a = director.from, b = director.to;
+            /* the head turns, then the eyes narrow on the thing; the other way round going back */
+            const f = b.fov < a.fov ? easeInOut(Math.max(0, (u - 0.45) / 0.55)) : e;
+            cam.x = a.x + (b.x - a.x) * e; cam.y = a.y + (b.y - a.y) * e; cam.z = a.z + (b.z - a.z) * e;
+            cam.yaw = wrapYaw(a.yaw + wrapYaw(b.yaw - a.yaw) * e);
+            cam.pitch = a.pitch + (b.pitch - a.pitch) * e;
+            cam.roll = a.roll + (b.roll - a.roll) * e;
+            cam.fov = a.fov + (b.fov - a.fov) * f;
+            /* he breathes while he looks: a held shot is not a photograph */
+            const live = e * Math.min(1, cam.fov / LENS);
+            cam.y += Math.sin(t * 1.7) * 0.005 * live;
+            cam.pitch += Math.sin(t * 1.7 + 0.9) * 0.0045 * live;
+            cam.yaw = wrapYaw(cam.yaw + Math.sin(t * 0.61) * 0.006 * live);
+            wake = 1;
+        }
+        /* true once the camera has got where it was sent */
+        function settled() { return !!director && director.t > 0 && director.t >= director.dur; }
+        /* THE way back to the player: every shot, the wake-up and the corridor
+           end here, in one frame, before any input counts. The body stands,
+           the roll and the lens are gone, yaw and pitch are the ones the
+           camera is looking along, and the first move of the mouse, which may
+           be the browser's own jump, is thrown away (resetLook). */
+        function handBack(p) {
+            director = null; wk.active = false;
+            if (p) { cam.x = p.x; cam.z = p.z; cam.yaw = p.yaw; cam.pitch = p.pitch; }
+            cam.y = EYE_H; cam.roll = 0; cam.bob = 0; cam.bobPitch = 0; cam.fov = LENS;
+            cam.yaw = wrapYaw(cam.yaw); cam.pitch = clampPitch(cam.pitch);
             gait.vx = gait.vz = 0;
             wake = 1;
             resetLook();
+        }
+        /* the shot is over: from where the camera is, or — cut short — from
+           where it was going */
+        function release() {
+            if (!director) return;
+            handBack(settled() ? null : director.to);
             grab();
         }
-        /* Reading something in the room: the camera steps up to it and stays
-           there until release(). The two instruments are read square on, from
-           a metre and a bit; a pylon or the door, from where he stands. */
-        function focus(id, dur) {
+        /* The things on the walls that are read one after the other: which
+           first? The one he has walked up to; from anywhere else, the one he
+           is looking at more nearly. No left, no right. */
+        function gazeOrder(ids) {
+            const rank = ids.map(function (id) {
+                const t = TARGETS.filter(function (q) { return q.id === id; })[0];
+                const dx = t.pos[0] - cam.x, dz = t.pos[2] - cam.z;
+                return { id: id, near: Math.hypot(dx, dz) <= t.reach ? 0 : 1, off: Math.abs(wrapYaw(Math.atan2(-dx, -dz) - cam.yaw)) };
+            });
+            rank.sort(function (a, b) { return a.near - b.near || a.off - b.off; });
+            return rank.map(function (r) { return r.id; });
+        }
+        /* Reading something in the room: the camera goes to it and stays there
+           until release(). The two instruments are read square on, from a
+           metre and a bit; with `stay`, from where he stands, across the hall:
+           he turns his head and narrows his eyes. A pylon or the door is
+           read from where he stands. Without `dur` a turn takes as long as it
+           is wide: 0.65 s for a glance, 1.6 for half a circle. Returns the
+           seconds it will take. */
+        function focus(id, dur, stay) {
             const g = id === "gauge1" ? GAUGE1 : (id === "gauge2" ? GAUGE2 : null);
-            let eye = [cam.x, EYE_H, cam.z], at;
+            let eye = [cam.x, EYE_H, cam.z], at, fov = LENS;
             if (g) {
                 const side = id === "gauge1" ? -1 : 1;
-                eye = [g[0] - side * 0.80, EYE_H - 0.02, g[2]];
+                if (!stay) eye = [g[0] - side * 0.80, EYE_H, g[2]];
                 at = [g[0] + side * 0.30, id === "gauge1" ? 1.10 : 1.16, g[2]];   // low, so the plate clears the caption
+                if (stay) {
+                    const far = Math.hypot(at[0] - eye[0], at[2] - eye[2]);
+                    fov = Math.min(LENS, 2 * Math.atan(0.95 / far));              // the instrument as big as from a metre and a half
+                    if (id === "gauge2") at[1] = 1.34;                          // its plate hangs higher
+                }
             } else if (id === "fusebox") {
-                eye = [FUSEBOX[0], EYE_H - 0.02, 1.05];
+                eye = [FUSEBOX[0], EYE_H, 1.05];
                 at = [FUSEBOX[0], 1.20, 2.25];
             } else if (id === "door") at = [DOOR[0], 1.6, DOOR[2]];
             else {
                 const p = { pylon1: PYLON1, pylon2: PYLON2, pylon3: PYLON3 }[id];
-                if (!p) return false;
+                if (!p) return 0;
                 at = [p[0], 1.45, p[2]];
             }
             const a = beatLookAngles(eye, at);
-            cam.yaw = wrapYaw(cam.yaw);
-            direct({ x: eye[0], y: eye[1], z: eye[2], yaw: a.yaw, pitch: a.pitch }, dur || 0.75);
-            return true;
+            const sec = dur || 0.65 + 0.95 * Math.abs(wrapYaw(a.yaw - cam.yaw)) / Math.PI;
+            direct({ x: eye[0], y: eye[1], z: eye[2], yaw: a.yaw, pitch: a.pitch, fov: fov }, sec);
+            return sec;
         }
-        /* the yaw and pitch that face "door" or "crt" from where he stands */
+        /* the yaw and pitch that face "door", "crt" or "barrier" (the left end
+           of the partition: the desk stays out of the picture) from where he
+           stands */
         function aim(what) {
-            const p = what === "crt" ? [TERMINAL[0] + 0.12, 1.16, TERMINAL[2] + 0.3] : [DOOR[0], 1.6, DOOR[2]];
+            const p = what === "crt" ? [TERMINAL[0] + 0.12, 1.16, TERMINAL[2] + 0.3]
+                    : (what === "barrier" ? [-wstate.room.w * 0.36, 1.35, BARRIER_Z()] : [DOOR[0], 1.6, DOOR[2]]);
             const dx = p[0] - cam.x, dz = p[2] - cam.z;
-            return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(p[1] - EYE_H, Math.hypot(dx, dz)) };
+            return { x: cam.x, y: EYE_H, z: cam.z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(p[1] - EYE_H, Math.hypot(dx, dz)) };
+        }
+        function BARRIER_Z() { return -wstate.room.d + 2.4 + 5.2; }
+        /* The airlock behind the partition hits its stop: a flash over the top
+           of the panels, and an arc that goes on spitting there for as long
+           as `stay` says. It takes the light slot of a pylon that is still
+           dark; once the pylon burns, there is no need of it. */
+        let knockT = -1, arcTo = 0, arcK = 0;
+        function knock(stay) { knockT = 0; arcTo = stay ? 1 : 0; }
+        function knockEnd() { arcTo = 0; }
+        function stepKnock(dt) {
+            if (knockT >= 0 && (knockT += dt) > 3) knockT = -1;
+            arcK = damp(arcK, arcTo, arcTo ? 6 : 1.6, dt);
+        }
+        function knockLight(t) {
+            const k = knockT, hit = k < 0 ? 0 : Math.exp(-k * 3.0) * (k < 0.09 || (k > 0.15 && k < 0.24) || k > 0.31 ? 1 : 0.2);
+            const spit = 0.42 + 0.10 * Math.sin(t * 31) * Math.sin(t * 7.3) - (Math.sin(t * 5.1) * Math.sin(t * 12.7) > 0.62 ? 0.24 : 0);
+            return Math.max(hit, arcK * spit);
         }
 
         /* draw the corridor instead of the room */
@@ -2266,8 +2355,14 @@
             raf = requestAnimationFrame(frame);
             if (!t0) t0 = now;
             /* never negative: qaAdvance() may have run the clock ahead */
-            const dt = Math.max(0, Math.min(0.05, (now - tNow) / 1000 || 0.016));
-            govern((now - tNow) / 1000);
+            const gone = (now - tNow) / 1000;
+            const dt = Math.max(0, Math.min(0.05, gone || 0.016));
+            /* A step in the room is held to 0.05 s so that nobody walks through
+               a wall on a slow frame. A shot is a pose at a moment, with nothing
+               to walk through: it keeps to real time, as the voice over it does.
+               At 5 frames a second the rise used to take 45 s instead of 12. */
+            const shot = Math.max(dt, Math.min(0.25, gone || 0));
+            govern(gone);
             const before = tNow;
             tNow = now;
             const t = (now - t0) / 1000;
@@ -2276,13 +2371,13 @@
             if (paused) { t0 += now - before; input.look[0] = input.look[1] = 0; render((now - t0) / 1000); return; }
             /* qaAdvance() froze the clock: keep drawing, stop simulating */
             if (qaHold) { render((tNow - t0) / 1000); return; }
-            step(dt, t);
+            step(dt, t, shot);
             /* the ears follow the eyes (GameAudio's listener) */
             if (opts.onPose) { try { opts.onPose(cam); } catch (e) {} }
             render(t);
         }
 
-        function step(dt, t) {
+        function step(dt, t, shot) {
             stepRoom(dt);
 
             /* Drain the look delta EVERY frame, before anyone decides
@@ -2315,22 +2410,14 @@
             }
             /* a cutscene directed from outside: no walking, no looking */
             if (director) {
-                wk.active = false;
-                director.t += dt;
-                const u = director.dur > 0 ? Math.min(1, director.t / director.dur) : 1;
-                const e = u * u * (3 - 2 * u), a = director.from, b = director.to;
-                cam.x = a.x + (b.x - a.x) * e; cam.y = a.y + (b.y - a.y) * e; cam.z = a.z + (b.z - a.z) * e;
-                cam.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * e;
-                cam.pitch = a.pitch + (b.pitch - a.pitch) * e;
-                cam.roll = 0;
-                wake = 1;
+                stepDirector(shot || dt, t);
                 /* the shot spends no look, and it does not let go of the keys
                    for him either: W held through a plate still walks after it */
                 if (opts.onWake) opts.onWake(t, wake);
                 return;
             }
             if (wk.active) {
-                stepWake(dt);
+                stepWake(shot || dt);
                 if (opts.onWake) opts.onWake(t, wake);
                 return;
             }
@@ -2407,7 +2494,7 @@
 
             /* a room reaction beat: while it is turned to the fixture it
                owns the camera outright (sitting or standing) */
-            if (stepBeat(dt)) {
+            if (stepBeat(shot || dt)) {
                 if (flash > 0) flash = Math.max(0, flash - dt * 1.6);
                 return;
             }
@@ -2568,7 +2655,7 @@
         function render(t) {
             resize();
             const w = canvas.width, h = canvas.height;
-            const proj = mPerspective(1.15, w / h, 0.05, 90);
+            const proj = mPerspective(cam.fov, w / h, 0.05, 90);
             const view = mView([cam.x, cam.y, cam.z], cam.yaw, cam.pitch + cam.bobPitch, cam.roll);
             const gAmt = opts.glitch != null ? opts.glitch : 0.6;
 
@@ -2608,7 +2695,9 @@
             };
             gl.uniform1f(progScene.u.uI0, (wstate.lamps.lamp0 ? 1 : 0) * flick(0));
             const lv1 = lampLevel("lamp1", t), lv2 = lampLevel("lamp2", t);
-            gl.uniform1f(progScene.u.uI1, lv1 * flick(1));
+            const kn = lv1 < 0.01 ? knockLight(t) : 0;
+            if (kn > 0.01) gl.uniform3f(progScene.u.uL1, -3.4, 2.5, BARRIER_Z() + 1.5);
+            gl.uniform1f(progScene.u.uI1, kn > 0.01 ? 2.6 * kn : lv1 * flick(1));
             gl.uniform1f(progScene.u.uI2, (vo.lamp2 != null || wstate.lamps.lamp2 || lampFailT.lamp2 > 0 ? lv2 : DUTY_LAMP) * flick(2));
             /* bad-compare anomaly: the floor stops agreeing with itself */
             gl.uniform1f(progScene.u.uDrift, gl_.drift ? 1 : 0);
@@ -2987,6 +3076,11 @@
             if (lv2 > 0.05 && (vo.lamp2 != null || wstate.lamps.lamp2)) {
                 glow(view, proj, [PYLON2[0], 2.66, PYLON2[2]], [3.0, 3.0], [0.45, 0.9, 1.0], 0.55 * Math.min(2.2, lv2 / 0.85));
             }
+            /* the arc behind the partition: its glare over the top edge */
+            if (kn > 0.01) {
+                glow(view, proj, [-3.4, 2.32, BARRIER_Z() - 0.35], [0.9, 0.30], [0.62, 0.92, 1.0], 0.95 * kn);
+                glow(view, proj, [-3.4, 2.30, BARRIER_Z() - 0.35], [4.2, 1.5], [0.35, 0.75, 1.0], 0.42 * kn);
+            }
             /* the anchor rings: a band of light round each pylon's waist */
             [PYLON1, PYLON2, PYLON3].forEach(function (p, i) {
                 const lv = ringLevel(i);
@@ -3267,10 +3361,10 @@
                 if (!dragging) return;
                 const dx = e.clientX - lastX, dy = e.clientY - lastY;
                 lastX = e.clientX; lastY = e.clientY;
-                if (running && !paused && performance.now() >= lookFrom) turnHead(dx, dy);
+                if (owns() && performance.now() >= lookFrom) turnHead(dx, dy);
                 return;
             }
-            if (!running || paused) return;
+            if (!owns()) return;                                         // a scene has the head: the hand is not heard
             let list = RAW_MOVES ? e.getCoalescedEvents() : [];
             /* none given, or given without their movement: the sum is all there is */
             const whole = !list.some(function (m) { return m.movementX || m.movementY; });
@@ -3307,6 +3401,7 @@
             dragging = false;
             lastX = lastY = 0;
             lookFrom = performance.now() + LOOK_SETTLE;
+            skipMove = true;
             cam.pitch = clampPitch(cam.pitch);
         }
         function resetInput() {
@@ -3318,9 +3413,14 @@
         /* Who may turn the head right now: nobody while a menu, a shot, the
            chair or the ending has the camera. */
         function owns() {
-            if (!running || paused || director || wk.active || cut.active || arrived || seatTarget > 0) return false;
-            if (pro.active) return pro.up && !pro.hold && pro.fallT < 0;
+            if (!running || paused || director || wk.active || cut.active || arrived || seated > 0 || seatTarget > 0) return false;
+            if (rbeat.active && rbeat.home) return false;                // the room is showing him something
+            if (pro.active) return pro.up && pro.fallT < 0 && (!pro.hold || !!pro.hold.own);      // at his own door the head still gives a little
             return !(bridge.active && bridge.hold);
+        }
+        function mode() {
+            if (!running || paused || arrived || seated > 0 || seatTarget > 0) return "UI_MODAL";
+            return owns() && !(pro.active && pro.hold) ? "FREE_ROAM" : "CUTSCENE_LOCKED";
         }
         /* ---------- taking the mouse -------------------------------------
            Standing up, «Продолжить» in the pause menu, the end of a shot and
@@ -3379,7 +3479,7 @@
                buffered in input.look; gaining it makes the next event a
                teleport and leaves lastX/lastY pointing at wherever the cursor
                happened to be before. */
-            if (locked !== was) { resetLook(); skipMove = locked; }
+            if (locked !== was) resetLook();
             const byHim = was && !locked && !ownDrop;
             if (!locked) ownDrop = false;
             if (opts.onLock) opts.onLock(locked, byHim);
@@ -3498,9 +3598,9 @@
                 vo.holdBarrier = before;
                 vo.strobe = act ? 1 : (ph.phase === "hold" ? Math.max(0, 1 - ph.u * 2) : 0);
             } else if (k === "anchors") {
-                vo.pulse = act ? (ta % 1.1) / 1.1 : null;
+                vo.pulse = act ? (ta % BEAT_SEG) / BEAT_SEG : null;
                 if (before) vo.rings = [0, 0, 0];
-                else if (act) vo.rings = [0, 1, 2].map(function (i) { return Math.max(0, Math.min(1, (ta - (0.25 + i * 1.1)) / 0.45)); });
+                else if (act) vo.rings = [0, 1, 2].map(function (i) { return Math.max(0, Math.min(1, (ta - BEAT_RING[i]) / 0.45)); });
                 else vo.rings = null;
             } else if (k === "override") {
                 if (before) { vo.door = 0; vo.bolts = 0; vo.doorMode = 1; }
@@ -3527,10 +3627,10 @@
         function beatLook(spec, ph, eye) {
             if (spec.kind === "anchors" && ph.phase === "act") {
                 const ps = ["pylon1", "pylon2", "pylon3"].map(function (id) { return beatLookAngles(eye, beatTarget({ target: id })); });
-                const seg = Math.min(2, Math.floor(ph.since / 1.1));
-                const into = ph.since - seg * 1.1;
-                if (seg === 0 || into > 0.4) return ps[seg];
-                const a = ps[seg - 1], b = ps[seg], k = beatEaseInOut(into / 0.4);
+                const seg = Math.min(2, Math.floor(ph.since / BEAT_SEG));
+                const into = ph.since - seg * BEAT_SEG;
+                if (seg === 0 || into > BEAT_PAN) return ps[seg];
+                const a = ps[seg - 1], b = ps[seg], k = beatEaseInOut(into / BEAT_PAN);
                 const by = beatNearYaw(a.yaw, b.yaw);
                 return { yaw: a.yaw + (by - a.yaw) * k, pitch: a.pitch + (b.pitch - a.pitch) * k };
             }
@@ -3555,7 +3655,9 @@
                 return false;
             }
             rbeat.t += dt;
-            let ph = beatPhaseAt(spec.kind, rbeat.t);
+            const phase = function () { return beatPhaseAt(spec.kind, rbeat.t, rbeat.turn, rbeat.back); };
+            const away = function (a, b) { return Math.max(Math.abs(wrapYaw(a.yaw - b.yaw)), Math.abs(a.pitch - b.pitch)); };
+            let ph = phase();
             /* the airlock: no way back to the chair, he stays looking at it */
             if (spec.stay && (ph.phase === "back" || ph.phase === "done")) {
                 if (seated > 0 && standPose) { standPose.yaw = cam.yaw; standPose.pitch = cam.pitch; }
@@ -3574,8 +3676,12 @@
             if (!rbeat.home && ph.phase !== "out") {
                 rbeat.home = seated > 0 ? { yaw: 0, pitch: -0.22 }
                                        : { yaw: Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)), pitch: cam.pitch };
+                const eye0 = [cam.x, cam.y, cam.z];
+                rbeat.turn = beatTurnFor(away(beatLook(spec, { phase: "turn" }, eye0), rbeat.home));
+                rbeat.back = 0.85 * beatTurnFor(away(beatLook(spec, { phase: "hold" }, eye0), rbeat.home));
+                ph = phase();
             }
-            if (ph.phase === "back" && !rbeat.endLook) rbeat.endLook = { yaw: cam.yaw, pitch: cam.pitch };
+            if (ph.phase === "back" && !rbeat.endLook) rbeat.endLook = beatLook(spec, { phase: "hold" }, [cam.x, cam.y, cam.z]);
             if (ph.phase !== rbeat.lastPhase) {
                 rbeat.lastPhase = ph.phase;
                 beatEmit(ph.phase, { kind: spec.kind, target: spec.target });
@@ -3587,7 +3693,7 @@
                     if (i > 0 && ph.since >= kf[0] && !rbeat.fired["k" + i]) { rbeat.fired["k" + i] = 1; beatEmit("key", { i: i, v: kf[1], last: i === keys.length - 1 }); }
                 });
                 if (spec.kind === "anchors") [0, 1, 2].forEach(function (i) {
-                    if (ph.since >= 0.25 + i * 1.1 && !rbeat.fired["r" + i]) { rbeat.fired["r" + i] = 1; beatEmit("ring", { i: i }); }
+                    if (ph.since >= BEAT_RING[i] && !rbeat.fired["r" + i]) { rbeat.fired["r" + i] = 1; beatEmit("ring", { i: i }); }
                 });
                 if (spec.kind === "override" && ph.since >= 0.8 && !rbeat.fired.slide) { rbeat.fired.slide = 1; beatEmit("slide", {}); }
                 if (spec.kind === "door" && ph.since >= 0.7 && !rbeat.fired.halt) { rbeat.fired.halt = 1; beatEmit("halt", {}); }
@@ -3596,6 +3702,7 @@
             if (ph.phase === "done") {
                 voClear();
                 rbeat.active = false;
+                resetLook();                     // the head is his again (handBack): what the hand did meanwhile is not
                 const done = spec.onDone;
                 beatEmit("done", { kind: spec.kind });
                 if (done) { try { done(); } catch (e) {} }
@@ -3620,6 +3727,7 @@
             voClear();
             rbeat.active = true; rbeat.go = !spec.wait; rbeat.t = 0; rbeat.waitT = 0;
             rbeat.spec = spec; rbeat.home = null; rbeat.endLook = null; rbeat.lastPhase = ""; rbeat.fired = {};
+            rbeat.turn = rbeat.back = beatTurnFor(1);
             beatVisuals(spec, { phase: "wait", u: 0, since: 0 });
         }
         /* spec: { kind: fail|lamp|fog|interlock|anchors|override|door,
@@ -3644,10 +3752,10 @@
             opts = options || {};
             if (!gl) { if (!init(cv)) return false; }
             cam.x = 0; cam.z = 0; cam.y = EYE_H;
-            cam.yaw = 0; cam.pitch = 0; cam.roll = 0; cam.bob = 0; cam.bobPitch = 0;
+            cam.yaw = 0; cam.pitch = 0; cam.roll = 0; cam.bob = 0; cam.bobPitch = 0; cam.fov = LENS;
             gait.phase = 0; gait.k = 0; gait.rate = 1; gait.vx = gait.vz = gait.y = gait.breath = 0;
             pro.active = false; pro.fade = 0; pro.shards = []; pro.secs = {};
-            wk.active = false;
+            wk.active = false; knockT = -1; arcTo = arcK = 0;
             /* the bridge's black fade and fall outlived the run: the next one drew black */
             bridge.active = false; bridge.fade = 0; bridge.shut = 0; bridge.fallT = -1;
             bridge.hold = null; bridge.wire = false; bridge.onDone = null; bridge.onBeat = null;
@@ -3735,7 +3843,7 @@
            quiet at the desk only because CSS hides it, which is a stylesheet
            holding up a game invariant. */
         function addLook(dx, dy) {
-            if (!running || cut.active || arrived || seated > 0 || seatTarget > 0) return;
+            if (!owns()) return;
             input.look[0] += dx; input.look[1] += dy;
         }
 
@@ -3817,7 +3925,8 @@
             playCutscene: playCutscene,
             playBridge: playBridge,
             endCue: endCue,
-            direct: direct, release: release, aim: aim, wakeFace: wakeFace,
+            direct: direct, release: release, settled: settled, mode: mode, aim: aim, gazeOrder: gazeOrder,
+            wakeFace: wakeFace, wakeHold: wakeHold, wakeT: function () { return wk.t; }, WAKE_UP: WK_UP, knock: knock, knockEnd: knockEnd,
             onBridge: function () { return bridge.active; },
             lampFail: lampFail,
             /* the room reacting on camera (see BEAT-CORE) */

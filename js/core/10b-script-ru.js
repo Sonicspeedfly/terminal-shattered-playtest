@@ -48,13 +48,13 @@
  },
  "wake.02_look_room": {
   "who": "op",
-  "sub": "Там во мраке что-то бьётся в металлических судорогах… Похоже на заклинивший шлюз. Гул такой, что зубы сводит.",
-  "tts": "[quiet, tense] Там во мра́ке что́-то бьётся в металли́ческих су́дорогах… Похо́же на закли́нивший шлюз. Гул тако́й, что зу́бы сво́дит."
+  "sub": "Там перегородка… Опущена до самого пола. И за ней что-то колотится, железом о железо.",
+  "tts": "[quiet, tired voice] Там перегоро́дка… Опу́щена до са́мого по́ла. И за ней что́-то коло́тится, желе́зом о желе́зо."
  },
  "wake.03_look_crt": {
   "who": "op",
-  "sub": "Стоп… Справа в темноте тлеет зелёный кинескоп. Дроссель гудит — значит, питание на столе ещё держится. Надо подойти.",
-  "tts": "[quiet realization] Стоп… Спра́ва в темноте́ тле́ет зелёный кинеско́п. Дро́ссель гуди́т — зна́чит, пита́ние на столе́ ещё де́ржится. На́до подойти́."
+  "sub": "Стоп… Справа монитор светится. И гудит. Значит, питание на столе есть. Надо подойти.",
+  "tts": "[quiet, tired voice] Стоп… Спра́ва монито́р све́тится. И гуди́т. Зна́чит, пита́ние на столе́ есть. На́до подойти́."
  },
  "wake.04_idle": {
   "who": "op",
@@ -382,7 +382,7 @@
         "log.anchor": ["read.log.anchor.0", "read.log.anchor.1"], "log.alice": ["read.log.alice.0", "read.log.alice.1"],
         "plate.pylon1": ["read.plate.pylon1.0"], "plate.pylon2": ["read.plate.pylon2.0"],
         "plate.pylon3": ["read.plate.pylon3.0"],
-        /* only the inscription: what he makes of it (….b) is a second take, after a pause (06-demo.js readPlate) */
+        /* only the inscription: what he makes of it (….b) is a second take, after a pause (06-demo.js readThing, readPair) */
         "plate.gauge1": ["read.plate.gauge1.a"],
         "plate.gauge2": ["read.plate.gauge2.a"], "world.gaugeDark": ["read.world.gaugeDark.0"],
         "world.doorLook": ["read.world.doorLook.0"]

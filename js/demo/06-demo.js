@@ -1673,7 +1673,7 @@
         const elJrTitle = document.getElementById("dgJrTitle");
         function canJournal() {
             return !!elJournal && !pauseOn && !journalOn && !!state.roomReached && !state.ended && !state.endingPlayed
-                && !state.credits && !cut && !scene && !(state.beats > 0) && /^(void|desk)$/.test(state.stage);
+                && !state.credits && !CutsceneDirector.on() && !(state.beats > 0) && /^(void|desk)$/.test(state.stage);
         }
         /* whatever has come true since: into the journal, onto the badge */
         function journalSync() {
@@ -1694,7 +1694,7 @@
             if (!el || !toastWait.length) return;
             clearTimeout(toastTimer);
             /* not over a reading, a beat or the pause: a moment later */
-            if (scene || cut || pauseOn || state.beats > 0) { toastTimer = setTimeout(journalToast, 900); return; }
+            if (CutsceneDirector.on() || pauseOn || state.beats > 0) { toastTimer = setTimeout(journalToast, 900); return; }
             if (state.endingPlayed || state.ended || !/^(void|desk)$/.test(state.stage)) { toastWait = []; return; }
             const n = toastWait.length;
             toastWait = [];
@@ -1899,7 +1899,7 @@
             if (!elRoot) return;
             saveNow();
             closePause();
-            endScene();
+            CutsceneDirector.stop();
             elRoot.classList.remove(
                 "open", "shake", "shake-hard", "speaking",
                 "fearpulse", "fearbreach", "bad-ending", "fear-100", "in-cutscene", "in-ending"
@@ -2090,9 +2090,8 @@
                 });
             });
             state.drafts   = {};
-            state.wakeShown = false;
-            cut = null;
-            endScene();
+            state.wakeShown = state.woke = false;
+            CutsceneDirector.stop();
             recordShow(null); lockHud(null); proHint("");
             if (elRoot) { elRoot.classList.remove("in-cutscene", "coolant", "has-read-sub"); readSub(""); }
             state.fails    = {};
@@ -2327,6 +2326,7 @@
             };
             VoiceQueue.say({
                 tag: /^whisper\./.test(id) ? "whisper" : "",
+                gapAfter: /^whisper\./.test(id) ? VoiceQueue.GAP.glitch : 0,
                 text: neikonSpoken(text), who: who, fallback: "neural",
                 priority: how.priority || "story_critical",
                 onStart: show, onDrop: show, onEnd: function () { strip(); if (how.onEnd) how.onEnd(); }
@@ -2338,121 +2338,174 @@
             /* his voice names the numbers: not before he has read them */
             if (n > 0 && clueOf(task).ok) sayScript("hint.stage" + n, { priority: "inspection" });
         }
-        /* ---- a scene: the camera is not his, the lines follow each other ----
-           openScene() hides the HUD and takes the Space bar (skip). The steps
-           are promises: line() is over when its sound is — or, with no sound,
-           when there was time to read it — and wait() is a beat of silence.
-           Skipped or left, everything still to come resolves at once. */
-        let scene = null;
-        function openScene(keys) {
-            endScene();
-            const me = scene = { skipped: false, wake: null };
-            const onKey = function (e) {
-                if (pauseOn || e.repeat || (keys || ["Space"]).indexOf(e.code) < 0) return;
-                e.preventDefault(); e.stopPropagation();
-                me.skipped = true;
-                VoiceQueue.skipStep();
-                if (me.wake) me.wake();
-            };
-            document.addEventListener("keydown", onKey, true);
-            elRoot.classList.add("in-cutscene");
-            me.alive = function () { return scene === me && voidActive; };
-            me.end = function () {
-                document.removeEventListener("keydown", onKey, true);
-                if (scene === me) { scene = null; elRoot.classList.remove("in-cutscene"); }
-                if (me.wake) me.wake();
-                const bye = me.onEnd;
-                me.onEnd = null;
-                if (bye) bye();
-            };
-            me.wait = function (ms) {
-                return new Promise(function (go) {
-                    if (me.skipped || !me.alive()) { go(); return; }
-                    const id = setTimeout(done, ms);
-                    function done() { clearTimeout(id); me.wake = null; go(); }
-                    me.wake = done;
-                });
-            };
-            /* show(played) puts the line on screen; the default is his or her subtitle */
-            me.line = function (id, who, show, opts) {
-                if (me.skipped || !me.alive()) return Promise.resolve();
-                const text = tx(id);
-                return VoiceQueue.playStep({
-                    id: id, subtitle: text, speaker: who, opts: opts,
-                    onStart: function (played) {
-                        if (me.skipped || !me.alive()) return;
-                        proSub(text, who);
-                        if (show) show(played, text);
-                    }
-                });
-            };
-            return me;
-        }
-        function endScene() { if (scene) scene.end(); }
+        /* ---- the cutscene director ----------------------------------------
+           The one owner of "the camera is not his right now". Every scene goes
+           through open(): the wake-up, his own door, reading a thing, the two
+           instruments. One at a time; opening one ends the other.
 
-        /* ---- waking, as a locked shot --------------------------------------
-           The camera is the scene's only while he gets up off the floor
-           (WAKE_RISE). Then his head and his feet are his, in the middle of
-           the first line: the other two looks used to be locked shots as well,
-           half a minute in which the mouse did nothing. Now he says them
-           when he looks there himself (watchWake). */
-        const WAKE_RISE = 6.6;
-        let cut = null;
-        function wakeCutscene() {
-            if (cut || !VoidScene.direct) return;
-            const me = cut = { skipped: false };
-            const alive = function () { return cut === me && voidActive; };
-            const lids = function (v) { if (elVoidLids) elVoidLids.style.setProperty("--lid", v); };
-            let over = false, riseTimer = 0;
-            const done = function () {
-                if (over) return;
-                over = true;
-                clearTimeout(riseTimer);
-                document.removeEventListener("keydown", onKey, true);
-                elRoot.classList.remove("in-cutscene");
-                if (cut !== me) return;
-                cut = null;
-                if (!voidActive) return;
-                VoidScene.release();
-                lids("1");
-                if (elVoidCanvas) elVoidCanvas.style.filter = "";
-                if (typeof GameAudio !== "undefined") {
-                    GameAudio.settleRoom();
-                    GameAudio.muffle(18000, 0.5);
+             mode()   FREE_ROAM | CUTSCENE_LOCKED | UI_MODAL
+             open()   hides the HUD, takes the Space bar (skip) and gives the
+                      scene, whose steps are promises:
+                        line()   over when its sound is, or with no sound when
+                                 there was time to read it. The breath before
+                                 the next one is the queue's (VOICE_GAP)
+                        look()   turn the camera, over when it has got there
+                        wait()   a beat of silence
+                        until()  something in the room has happened
+                      Skipped or left, everything still to come resolves at once.
+             end      by itself, skipped, or stopped from outside; onEnd(how)
+                      runs once: "done" | "skip" | "left". Except when it is
+                      left (another scene or the stage's end takes over), the
+                      camera goes back through VoidScene.release(): standing,
+                      no roll, his yaw and pitch where the camera looks, the
+                      first jump of the mouse thrown away.
+
+           While a scene has the camera the mouse is not listened to at all
+           (VoidScene.owns). */
+        const CutsceneDirector = (function () {
+            let scene = null;
+            function open(o) {
+                o = o || {};
+                stop();
+                VoiceQueue.action();                       // a hint does not talk into a scene; none starts while it is on
+                const me = scene = { skipped: false, wake: null, onEnd: o.onEnd || null };
+                const onKey = function (e) {
+                    if (pauseOn || e.repeat || (o.keys || ["Space"]).indexOf(e.code) < 0) return;
+                    e.preventDefault(); e.stopPropagation();
+                    me.skipped = true;
+                    VoiceQueue.skipStep();
+                    if (me.wake) me.wake();
+                };
+                document.addEventListener("keydown", onKey, true);
+                elRoot.classList.add("in-cutscene");
+                me.alive = function () { return scene === me && voidActive; };
+                me.end = function (how) {
+                    if (me.over) return;
+                    me.over = true;
+                    document.removeEventListener("keydown", onKey, true);
+                    if (scene === me) { scene = null; elRoot.classList.remove("in-cutscene"); }
+                    if (me.wake) me.wake();
+                    if (how !== "left" && voidActive) {
+                        if (o.pose) VoidScene.direct(o.pose(), 0);      // it ends there whether he saw it all or not
+                        VoidScene.release();
+                    }
+                    if (me.onEnd) me.onEnd(how || (me.skipped ? "skip" : "done"));
+                };
+                me.wait = function (ms) {
+                    return new Promise(function (go) {
+                        if (me.skipped || !me.alive()) { go(); return; }
+                        const id = setTimeout(done, ms);
+                        function done() { clearTimeout(id); me.wake = null; go(); }
+                        me.wake = done;
+                    });
+                };
+                /* `most`: a stalled tab must not hold him here for ever */
+                me.until = function (ready, most) {
+                    const last = GameClock.now() + (most || 8000);
+                    const next = function () {
+                        if (me.skipped || !me.alive() || ready() || GameClock.now() > last) return null;
+                        return me.wait(40).then(next);
+                    };
+                    return Promise.resolve().then(next);
+                };
+                /* `to`: a pose (VoidScene.aim, wakeFace) or a thing of the room by
+                   its id, whose place the scene knows (VoidScene.focus) */
+                me.look = function (to, sec, stay) {
+                    if (me.skipped || !me.alive()) return Promise.resolve();
+                    if (typeof to === "string") sec = VoidScene.focus(to, sec, stay);
+                    else VoidScene.direct(to, sec);
+                    return me.until(VoidScene.settled, sec * 3000 + 1500);
+                };
+                /* show(played) puts the line on screen; the default is his or her subtitle */
+                me.line = function (id, who, show, opts, gapAfter) {
+                    if (me.skipped || !me.alive()) return Promise.resolve();
+                    const text = tx(id);
+                    return VoiceQueue.playStep({
+                        id: id, subtitle: text, speaker: who, opts: opts, gapAfter: gapAfter,
+                        onStart: function (played) {
+                            if (me.skipped || !me.alive()) return;
+                            proSub(text, who);
+                            if (show) show(played, text);
+                        }
+                    });
+                };
+                return me;
+            }
+            function stop() { if (scene) scene.end("left"); }
+            return {
+                open: open, stop: stop,
+                on: function () { return !!scene; },
+                mode: function () {
+                    if (pauseOn || journalOn || !voidActive || state.stage !== "void") return "UI_MODAL";
+                    return scene ? "CUTSCENE_LOCKED" : VoidScene.mode();
                 }
-                state.wakeShown = false;
-                roomTimeline(-1);
             };
-            const onKey = function (e) {
-                if (e.code !== "Space" || pauseOn) return;
-                e.preventDefault(); e.stopPropagation();
-                me.skipped = true;
-                VoiceQueue.skipStep();
-                proSub("");
-                VoidScene.direct(VoidScene.wakeFace(), 0);
-                done();
+        })();
+
+        /* ---- waking, in three beats ----------------------------------------
+           1. The body. Lids, a ceiling out of focus, the elbow, the floor
+              under his hands, up on his feet: «Где это я?..» goes on over all
+              of it (stepWake, onWakeSeq).
+           2. The room. Something hits the partition from behind; it lights up
+              along the top, his head goes there, and he says what it is.
+           3. The way. The hum on his right: the picture comes sharp on the
+              monitor, he says it, the head comes level, and it is his.
+           The camera waits for the voice and the voice for the camera. Beats
+           2 and 3 were taken out in build 3 to give the mouse back sooner;
+           without them he got up already knowing where to go. */
+        function wakeCutscene() {
+            if (CutsceneDirector.on() || !VoidScene.direct) return;
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            let bangs = 0;
+            const bang = function () {
+                if (!me.alive() || me.skipped) return;
+                VoidScene.knock(true);
+                if (GA) GA.bang(bangs ? 0.6 : 1);
+                bangs++;
             };
-            document.addEventListener("keydown", onKey, true);
-            elRoot.classList.add("in-cutscene");
-            if (elVoidLids) elVoidLids.classList.remove("wake-seq");
-            VoidScene.direct({ y: 0.38, pitch: 0.55 }, 0);
-            lids("0");
-            [[250, "0.4"], [900, "0.05"], [1300, "0.7"], [1800, "1"]].forEach(function (s) {
-                setTimeout(function () { if (alive()) lids(s[1]); }, s[0]);
+            const focusPull = function (px, sec) {
+                if (!elVoidCanvas) return;
+                elVoidCanvas.style.transition = sec ? "filter " + sec + "s ease-out" : "";
+                elVoidCanvas.style.filter = px ? "blur(" + px + "px)" : "";
+            };
+            const me = CutsceneDirector.open({
+                pose: VoidScene.wakeFace,
+                onEnd: function (how) {
+                    VoidScene.knockEnd();
+                    focusPull(0, 0);
+                    if (elVoidLids) { elVoidLids.classList.remove("wake-seq"); elVoidLids.style.setProperty("--lid", "1"); }
+                    if (how === "left" || !voidActive) return;
+                    proSub("");
+                    if (GA) { GA.settleRoom(); GA.muffle(18000, 0.5); GA.heart(0); }
+                    state.wakeShown = true;
+                    roomTimeline(-1);
+                }
             });
-            const text = tx("wake.01_floor");
-            const up = function () {
-                if (over || !alive() || me.up) return;
-                me.up = true;
-                VoidScene.direct(VoidScene.wakeFace(), WAKE_RISE);
-                riseTimer = setTimeout(done, WAKE_RISE * 1000 + 150);
-            };
-            /* he gets up when the line is heard — or without it, if it is late */
-            setTimeout(up, 3500);
-            VoiceQueue.playStep({
-                id: "wake.01_floor", subtitle: text, speaker: "neikon",
-                onStart: function () { if (!alive() || me.skipped) return; proSub(text, "neikon"); up(); }
-            }).then(function () { if (elVoidSub && elVoidSub.textContent === text) proSub(""); if (!over && me.skipped) done(); });
+            VoidScene.wakeHold();
+            proHint("");
+            VoiceQueue.preload(["wake.01_floor", "wake.02_look_room", "wake.03_look_crt"]);
+            me.until(function () { return VoidScene.wakeT() > 2.9; }, 9000)
+                .then(function () { return me.line("wake.01_floor", "neikon", function () { state.woke = true; }); })
+                .then(function () { return me.until(function () { return VoidScene.wakeT() > VoidScene.WAKE_UP + 0.1; }, 20000); })
+                .then(function () { proSub(""); return me.wait(350); })
+                .then(function () { bang(); return me.wait(320); })
+                .then(function () {
+                    const there = me.look(VoidScene.aim("barrier"), 1.5);
+                    return me.wait(1150).then(function () { bang(); return there; });
+                })
+                .then(function () { return me.wait(250); })
+                .then(function () {
+                    const again = setTimeout(bang, 2100);
+                    return me.line("wake.02_look_room", "neikon").then(function () { clearTimeout(again); proSub(""); });
+                })
+                .then(function () { return me.wait(350); })
+                .then(function () { VoidScene.knockEnd(); focusPull(0.01, 1.7); return me.look(VoidScene.aim("crt"), 1.7); })
+                .then(function () { return me.wait(280); })
+                .then(function () { return me.line("wake.03_look_crt", "neikon"); })
+                .then(function () { proSub(""); return me.look(VoidScene.wakeFace(), 0.9); })
+                .then(function () { return me.wait(150); })
+                .catch(function () {})
+                .then(function () { me.end(); });
         }
         /* a plain subtitle at the bottom for what he says over a file or plate */
         function readSub(text) {
@@ -2474,7 +2527,7 @@
         setInterval(function () {
             if (!window.__demoActive || !elRoot || pauseOn) return;
             const now = Date.now();
-            if (voidActive && !scene && risen.up && VoidScene.stage && VoidScene.stage() === "corridor") {
+            if (voidActive && !CutsceneDirector.on() && risen.up && VoidScene.stage && VoidScene.stage() === "corridor") {
                 if (now > blinkAt) {
                     if (blinkAt) {
                         elRoot.classList.add("pro-blink");
@@ -2484,7 +2537,7 @@
                 }
             } else blinkAt = 0;
             const w = VoidOS.world;
-            const fog = !!(voidActive && state.stage === "void" && !cut && w && w.lamps && w.lamps.lamp1 &&
+            const fog = !!(voidActive && state.stage === "void" && !CutsceneDirector.on() && w && w.lamps && w.lamps.lamp1 &&
                            w.repaired && !w.repaired["room-fog"]);
             elRoot.classList.toggle("coolant", fog);
             if (!fog) coughAt = 0;
@@ -2505,11 +2558,19 @@
                 const yaw = Math.atan2(-(x - p.x), -(z - p.z));
                 return Math.abs(Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw))) < 0.42;
             };
-            const say = function (key) { said[key] = true; voidSay(key, 0, 6500); };
+            const say = function (key) {
+                said[key] = true;
+                if (key === "wake.02_look_room") {           // what he is about to speak of has to be there
+                    VoidScene.knock(true);
+                    if (typeof GameAudio !== "undefined") GameAudio.bang(0.8);
+                    voidLater(VoidScene.knockEnd, 7000);
+                }
+                voidSay(key, 0, 6500);
+            };
             const look = function () {
                 if (state.osBooted || arrivedHandled) return;
                 const age = Date.now() - began;
-                if (voidActive && state.stage === "void" && VoidScene.pose && !VoiceQueue.busy() && age > 1500) {
+                if (voidActive && state.stage === "void" && VoidScene.pose && !VoiceQueue.busy() && !CutsceneDirector.on() && age > 1500) {
                     const t = VoidScene.terminalPos();
                     if (!said["wake.02_look_room"] && facing(0, -VoidOS.world.room.d + 2.4)) say("wake.02_look_room");
                     else if (!said["wake.03_look_crt"] && (said["wake.02_look_room"] || age > 8000) && facing(t[0], t[2])) say("wake.03_look_crt");
@@ -2602,10 +2663,7 @@
             if (!introOn()) return;
             proGen++;
             corChain = Promise.resolve();
-            endScene();
-            const wasCut = cut;
-            cut = null;
-            if (wasCut) wasCut.skipped = true;
+            CutsceneDirector.stop();
             VoiceQueue.stop(120);
             VoiceQueue.skipStep();
             voidClearTimers();
@@ -2625,7 +2683,7 @@
                 if (elVoidLids) elVoidLids.style.setProperty("--lid", "1");
                 roomSoundOn();
                 if (GA) GA.settleRoom();
-                roomTimeline(1200);
+                roomTimeline(state.woke ? -1 : 1200);    // cut short in the middle of the rise: he has asked where he is already
             }, 260);
         }
         /* the line that is sounding stops now; whatever waits behind it goes on */
@@ -2686,10 +2744,9 @@
            a line of his, a line of hers, and the floor. */
         function ownDoorScene() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
-            const me = openScene();
+            const me = CutsceneDirector.open();
             me.wait(1500)
                 .then(function () { return me.line("cor.burnt", "neikon"); })
-                .then(function () { return me.wait(550); })
                 .then(function () { return me.line("cor.yours", "alice", null, farVoice(6)); })
                 .then(function () { return me.wait(650); })
                 .catch(function () {})
@@ -2728,7 +2785,7 @@
                 return;
             }
             /* he has not got any further for a while: the way, once more */
-            if (name === "lost") { if (!scene) proHint(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"), 5000); return; }
+            if (name === "lost") { if (!CutsceneDirector.on()) proHint(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"), 5000); return; }
             /* past a door that used to open: after the second one he asks */
             if (name === "door") {
                 if (GA) GA.heart(66 + d.n * 5);
@@ -2742,7 +2799,7 @@
                 return;
             }
             if (name === "fall") {
-                proGen++; endScene(); proSub("");
+                proGen++; CutsceneDirector.stop(); proSub("");
                 VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { corridor: true });     // for the journal
                 shake(true);
                 if (GA) { GA.fall(); GA.gasp(); GA.windStart(0.7); GA.heart(0); }
@@ -2789,9 +2846,11 @@
                 roomTimeline(-1);
             }
         }
-        /* the eyelids and the blur, on the wake sequence's own clock:
-           a heavy half-open on a swimming ceiling, shut again, then a gasp
-           and wide open, the blur draining away as he comes up */
+        /* the eyelids and the blur, on the wake sequence's own clock: a heavy
+           half-open on a swimming ceiling, shut again, a gasp and wide open.
+           The focus comes back by halves: the picture clears as he sits up,
+           swims again when he gets to his feet, and a last thread of it stays
+           until his eyes find the monitor (wakeCutscene). */
         function onWakeSeq(t) {
             let lid;
             if (t < 0.6) lid = 0;
@@ -2799,9 +2858,14 @@
             else if (t < 1.65) lid = 0.35 + Math.sin(t * 19) * 0.025;
             else if (t < 2.05) lid = 0.35 - 0.32 * ssm((t - 1.65) / 0.4);
             else if (t < 2.4) lid = 0.03;
-            else lid = 0.03 + 0.97 * ssm((t - 2.4) / 0.25);
+            else if (t < 6.3) lid = 0.03 + 0.97 * ssm((t - 2.4) / 0.25);
+            else if (t < 6.9) lid = 1 - 0.9 * Math.sin(Math.PI * (t - 6.3) / 0.6);       // one heavy blink, sitting
+            else lid = 1;
             if (elVoidLids) elVoidLids.style.setProperty("--lid", lid.toFixed(3));
-            const blur = t < 2.4 ? 9 : 9 * (1 - ssm((t - 2.4) / 3.1));
+            const up = VoidScene.WAKE_UP;
+            let blur = 9 - 6.5 * ssm((t - 2.4) / 4.2);
+            blur += 2.6 * ssm((t - 8.0) / 1.2);
+            blur -= 4.3 * ssm((t - 9.4) / (up - 9.4));
             if (elVoidCanvas) elVoidCanvas.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "";
         }
         function ssm(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -3012,7 +3076,7 @@
         }
         function hintSay() {
             if (!hintPending || !window.__demoActive) return;
-            if (VoiceQueue.busy()) { hintArm(3000); return; }
+            if (VoiceQueue.busy() || CutsceneDirector.on()) { hintArm(3000); return; }
             const s2 = hintPending;
             hintPending = "";
             neikonSay(s2);
@@ -3136,7 +3200,7 @@
         setInterval(function () {
             if (!window.__demoActive || !elRoot) return;
             /* a shot whose scene is gone gives the camera back, whatever ended it */
-            if (voidActive && !scene && !cut && !pauseOn && VoidScene.directed && VoidScene.directed()) VoidScene.release();
+            if (voidActive && !CutsceneDirector.on() && !pauseOn && VoidScene.directed && VoidScene.directed()) VoidScene.release();
             const loose = voidActive && state.stage === "void" && !pauseOn && !journalOn && !isTouchDevice()
                 && VoidScene.owns && VoidScene.owns() && !VoidScene.locked();
             if (!loose) { looseAt = 0; lookHint(false); return; }
@@ -3225,14 +3289,21 @@
                 playEnding();
                 return;
             }
-            if (scene) return;                       // already reading
+            if (CutsceneDirector.on()) return;       // already reading
+            /* the two instruments make one sentence: whichever he has not read
+               yet is read in the same go */
+            const ex = VoidOS.world.examined || {};
+            const both = hasScript() && PAIR.indexOf(id) >= 0 ? PAIR.filter(function (g) { return g === id || !ex[g]; }) : [];
             plateNow = !!hasScript();
             const res = VoidOS.examine(id);
+            const read = res && res.cls === "out" && both.length > 1
+                ? VoidScene.gazeOrder(both).map(function (g) { return { id: g, res: g === id ? res : VoidOS.examine(g) }; }) : null;
             plateNow = false;
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
             /* anything legible is read in two steps, with the camera on it;
                a dark plate or a fogged dial is one line and no camera */
+            if (read) { readPair(read); return; }
             if (hasScript() && res.cls !== "sys" && res.lines && res.lines.length > 1) { readThing(id, res); return; }
             if (res.lines && res.lines.length) {
                 showVoidText(res.lines);
@@ -3245,10 +3316,11 @@
         /* ---- things in the room: what is on them, then what he makes of it ---
            Phase A is the thing: the camera steps up to it and the words on it
            are put up as a quotation, «[НА ТАБЛИЧКЕ]: …», mono italic on a
-           plate; the two instruments he also reads out, flat. A silence of
-           0.8 s. Phase B is him: the head and the feet are the player's again,
-           and an ordinary line in the other type says what it means. Space or
-           [E] skips phase A. Walking off takes the card away, not his voice. */
+           plate; the two instruments he also reads out, flat (both in one go
+           the first time: readPair). A silence of 0.8 s. Phase B is him: the
+           head and the feet are the player's again, and an ordinary line in
+           the other type says what it means. Space or [E] skips phase A.
+           Walking off takes the card away, not his voice. */
         let plateNow = false;
         function recordShow(src, text, tag) {
             if (!elRoot) return;
@@ -3267,19 +3339,25 @@
             el.classList.remove("past");
             el.classList.add("on");
         }
-        /* whose words are on it, and which line of his answers it */
+        /* Each thing with everything that belongs to it: `a` its own words read
+           aloud, `b` what he answers when he reads it alone, `settle` ms for
+           the eyes before the words, `pause` ms after them. Its place in the
+           room is the scene's (VoidScene.focus, by the same id). */
         const THINGS = {
-            gauge1:  { a: "read.plate.gauge1.a", b: "read.plate.gauge1.b" },
-            gauge2:  { a: "read.plate.gauge2.a", b: "read.plate.gauge2.b" },
+            gauge1:  { a: "read.plate.gauge1.a", b: "read.plate.gauge1.b", settle: 250, pause: 780 },
+            gauge2:  { a: "read.plate.gauge2.a", b: "read.plate.gauge2.b", settle: 250, pause: 830 },
             pylon1:  { b: "read.plate.pylon1.0" },
             pylon2:  { b: "read.plate.pylon2.0" },
             pylon3:  { b: "read.plate.pylon3.0" },
             fusebox: { b: "sec.notch" },
             door:    { loop: "read.world.doorLook.0" }           // held, lock: thought, not said
         };
+        function plateWords(lines) {
+            return lines.slice(1).map(function (l) { return l.replace(/\s*[.…]?$/, ""); }).join(". ") + (/→$/.test(lines[lines.length - 1]) ? "" : ".");
+        }
         function readThing(id, res) {
             const lines = res.lines, t = THINGS[id] || {}, src = lines[0];
-            const words = lines.slice(1).map(function (l) { return l.replace(/\s*[.…]?$/, ""); }).join(". ") + (/→$/.test(lines[lines.length - 1]) ? "" : ".");
+            const words = plateWords(lines);
             const voiced = t.b || t[res.state] || "";
             const thought = tx(voiced || (res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
             playerActed();
@@ -3288,31 +3366,88 @@
             clearTimeout(voidTextTimer);
             thoughtOff();
             proSub("");
-            const me = openScene(["Space", "KeyE", "Enter"]);
-            me.onEnd = function () { recordShow(null); VoidScene.release(); };   // however it ends, he has his head back
-            VoidScene.focus(id, 0.75);
-            deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
-            deskPrint("ai", "// " + thought);
-            me.wait(650)
-                .then(function () {
-                    if (!me.alive() || me.skipped) return null;
-                    recordShow(src, words, t.a ? "" : "demo.record.obj");
-                    return t.a ? me.line(t.a, "neikon", function () { proSub(""); })
-                               : me.wait(Math.min(5200, 1500 + words.length * 38));
-                })
-                .then(function () { return me.wait(800); })
-                .then(function () {
-                    const on = me.alive();
-                    me.onEnd = null;
-                    me.end();
-                    if (!on) { recordShow(null); VoidScene.release(); return; }
-                    VoidScene.release();
-                    const el = elRoot.querySelector(".dg-record");
-                    if (el) el.classList.add("past");
+            const me = CutsceneDirector.open({
+                keys: ["Space", "KeyE", "Enter"],
+                onEnd: function (how) {
+                    if (how === "left") { recordShow(null); return; }
+                    if (how === "skip") recordShow(src, words, t.a ? "" : "demo.record.obj");      // perhaps before it was up
+                    elRoot.querySelector(".dg-record").classList.add("past");
                     ownThought(thought, voiced);
                     syncQuestGuide();
                     saveSoon();
-                });
+                }
+            });
+            deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
+            deskPrint("ai", "// " + thought);
+            me.look(id, 0.65)
+                .then(function () { return me.wait(t.settle || 250); })
+                .then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    if (t.a) return me.line(t.a, "neikon", function () { proSub(""); recordShow(src, words); }, null, VoiceQueue.GAP.reading);
+                    recordShow(src, words, "demo.record.obj");
+                    return me.wait(Math.min(5200, 1500 + words.length * 38));
+                })
+                .then(function () { return me.wait(t.pause || 800); })
+                .catch(function () {})
+                .then(function () { me.end(); });
+        }
+        /* ---- the two instruments, in one go ---------------------------------
+           The gauge says what is, the valve plate says what may be, and only
+           the two together say what to write. So both are read, starting with
+           the one he has come up to (VoidScene.gazeOrder; there is no first
+           and second in here): the eyes settle, the words on it to their
+           end, a moment; across the hall to the other; then what he makes
+           of both, and he has his head back. Space or [E] skips to that. */
+        const PAIR = ["gauge1", "gauge2"], PAIR_SAYS = "read.plate.gauge2.b";
+        function readPair(nodes) {
+            const thought = tx(PAIR_SAYS);
+            nodes.forEach(function (n) {
+                n.is = THINGS[n.id]; n.src = n.res.lines[0]; n.words = plateWords(n.res.lines);
+                deskPrint("out", ["", "// " + n.src].concat(n.res.lines.slice(1)));
+            });
+            deskPrint("ai", "// " + thought);
+            playerActed();
+            VoiceQueue.purge(["read", "react"], 150);
+            VoiceQueue.preload(nodes.map(function (n) { return n.is.a; }).concat(PAIR_SAYS));
+            clearTimeout(voidTextTimer);
+            thoughtOff();
+            proSub("");
+            const card = function () {
+                recordShow(nodes.map(function (n) { return n.src; }).join("  +  "), nodes.map(function (n) { return n.words; }).join(" "));
+                elRoot.querySelector(".dg-record").classList.add("past");
+            };
+            const me = CutsceneDirector.open({
+                keys: ["Space", "KeyE", "Enter"],
+                onEnd: function (how) {
+                    if (how === "skip" && !me.said) { card(); ownThought(thought, PAIR_SAYS); }
+                    else { recordShow(null); proSub(""); }
+                    if (how === "left") return;
+                    syncQuestGuide();
+                    saveSoon();
+                }
+            });
+            let steps = Promise.resolve();
+            nodes.forEach(function (n, i) {
+                steps = steps
+                    .then(function () { recordShow(null); return me.look(n.id, i ? 0 : 0.65, i > 0); })
+                    .then(function () { return me.wait(n.is.settle); })
+                    .then(function () {
+                        return me.line(n.is.a, "neikon", function () { proSub(""); recordShow(n.src, n.words); }, null, VoiceQueue.GAP.reading);
+                    })
+                    .then(function () { return me.wait(n.is.pause); });
+            });
+            steps.then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    card();
+                    return me.line(PAIR_SAYS, "neikon", function () {
+                        me.said = true;
+                        proSub("— " + thought, "neikon");
+                        elVoidSub.classList.add("own");
+                    });
+                })
+                .then(function () { return me.look({}, 0.4); })          // the eyes open again where he is looking
+                .catch(function () {})
+                .then(function () { me.end(); });
         }
         /* Phase B. The recording if there is one, and the words on screen until
            it ends or until there was time to read them. */
@@ -3389,7 +3524,7 @@
         function stopVoidStage() {
             voidActive = false;
             proGen++;
-            endScene();
+            CutsceneDirector.stop();
             voidClearTimers();
             voidBestDist = 999;
             try { VoidScene.stop(); } catch (e) {}
@@ -4904,7 +5039,7 @@
                 }
                 deskPrint("ai", tx("demo.desk.alice2"));
                 /* two story lines, one after the other in the queue */
-                speakAsAlice(tx("demo.desk.alice1"), { pitch: 1.0, rate: 0.92 });
+                speakAsAlice(tx("demo.desk.alice1"), { pitch: 1.0, rate: 0.92, gapAfter: VoiceQueue.GAP.glitch });
                 if (hasScript()) {
                     sayScript("demo.desk.nudge.done");
                 }
@@ -4934,13 +5069,14 @@
            power down, the lamps and the cracks run on it (VoidScene.setPower).
            ============================================================ */
         const END_LINES = [
-            /* line, who, where he looks (shot, s), the floor's power after it, silence before the next */
-            { id: "demo.end.ask",   who: "neikon", power: 0.92, gap: 260 },
-            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64, gap: 220 },
-            { id: "demo.end.let",   who: "neikon", power: 0.52, gap: 160 },
-            { id: "demo.end.split", who: "alice",  shot: ["door", 1.0],  power: 0.31, gap: 140, torn: true },
-            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17, gap: 120 },
-            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06, gap: 0 }
+            /* line, who, where he looks (shot, s), the floor's power after it.
+               The breath between two of them is the queue's (VOICE_GAP) */
+            { id: "demo.end.ask",   who: "neikon", power: 0.92 },
+            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64 },
+            { id: "demo.end.let",   who: "neikon", power: 0.52 },
+            { id: "demo.end.split", who: "alice",  shot: ["door", 1.0],  power: 0.31, torn: true },
+            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17 },
+            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06 }
         ];
         /* the lock's own read-out: what it holds, and what that costs the floor */
         function lockHud(power) {
@@ -4983,8 +5119,6 @@
                             if (l.who === "alice") logEvent("bad", "core0 :: " + text);
                         }
                     });
-                }).then(function () {
-                    return new Promise(function (go) { setTimeout(go, l.gap); });
                 });
             });
             chain.then(function () {
@@ -5975,7 +6109,7 @@
             VoiceQueue.say({
                 text: text, who: "alice", noTake: recorded,
                 opts: { gain: o.volume != null ? o.volume : 1, reverb: 0.12 },
-                fallback: "alice", aliceOpts: o,
+                fallback: "alice", aliceOpts: o, gapAfter: o.gapAfter,
                 priority: o.priority || "story_critical",
                 onStart: function (played) {
                     if (!played) return;

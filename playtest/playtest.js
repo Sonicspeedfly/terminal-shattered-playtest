@@ -97,9 +97,14 @@
 
         /* ---- the menu --------------------------------------------------- */
 
-        function renderMenu() {
+        /* still: the same menu in another language, not a new entrance */
+        let shown = "";
+        function renderMenu(still) {
             const menu = document.getElementById("bootMenu");
             if (!menu) return;
+            const held = menu.contains(document.activeElement) ? document.activeElement.getAttribute("data-action") : "";
+            shown = loc();
+            menu.classList.toggle("pt-still", still === true);
             const item = function (act, key, cls, note, off) {
                 return '<li><button class="boot-btn' + (cls ? " " + cls : "") + '" data-action="pt-' + act + '"' + (off ? " disabled" : "") +
                        '><span class="arrow">&gt;</span><span>' + esc(s(key)) + (note ? '<small class="pt-note">' + esc(note) + '</small>' : "") + '</span></button></li>';
@@ -110,6 +115,8 @@
                              item("archive", "archive") + item("feedback", "feedback") +
                              '<li class="pt-minor"><button class="boot-btn" data-action="pt-settings"><span class="arrow">&gt;</span><span>' + esc(s("settings")) +
                              '</span></button><button class="boot-btn pt-lang" data-action="pt-lang"><span>' + esc(loc().replace("_col", "·col").toUpperCase()) + '</span></button></li>';
+            const again = held && menu.querySelector('[data-action="' + held + '"]');
+            if (again) again.focus();
             const ver = document.querySelector(".boot-version");
             if (ver) ver.textContent = s("version");
             document.title = "terminal: shattered — playtest";   // the deck names the tab after itself
@@ -171,7 +178,7 @@
             settingsState.locale = next;
             try { localStorage.setItem("ts.locale", next); } catch (e) {}
             if (typeof applySettings === "function") applySettings();
-            renderMenu();
+            renderMenu(true);
         }
 
         /* ---- the game ------------------------------------------------------ */
@@ -434,8 +441,7 @@
                 window.addEventListener(ev, onActivity, { passive: true, capture: true });
             });
             /* the language can change from the settings popup too */
-            let shown = loc();
-            setInterval(function () { if (loc() !== shown) { shown = loc(); renderMenu(); } }, 700);
+            setInterval(function () { if (loc() !== shown) renderMenu(true); }, 700);
             if (typeof Feedback !== "undefined") Feedback.onClose = function () { if (menuMode) armIdle(); };
             armIdle();
         }

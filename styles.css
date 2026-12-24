@@ -849,6 +849,8 @@
     .boot-menu li:nth-child(3) { animation-delay: 1.1s; }
     .boot-menu li:nth-child(4) { animation-delay: 1.2s; }
     .boot-menu li:nth-child(5) { animation-delay: 1.3s; }
+    .boot-menu li:nth-child(n+6) { animation-delay: 1.4s; }
+    .boot-menu.pt-still li { animation: none; opacity: 1; transform: none; }
 
     .boot-btn {
         display: flex;
@@ -3116,10 +3118,12 @@
     /* — end / game-over stage — */
     .demo-game .dg-end {
         align-items: center;
-        justify-content: center;
+        justify-content: safe center;
+        overflow-y: auto;
         padding: 40px;
         gap: 14px;
     }
+    .demo-game .dg-end > * { flex: none; }      /* scroll the page, never clip the report's last line */
     .demo-game .dg-end h2 {
         font-size: 24px;
         letter-spacing: 0.30em;
@@ -6157,6 +6161,11 @@
         .demo-game .dg-lock-hud { top: auto; bottom: 10px; font-size: 11px; padding: 7px 12px; }
         .demo-game .dg-lock-hud .lk { margin-bottom: 4px; }
         .demo-game .dg-record { bottom: 74px; padding: 6px 14px 8px; }
+        .demo-game .dg-end { padding: 10px 16px; gap: 6px; }
+        .demo-game .dg-end h2 { font-size: 17px; }
+        .demo-game .dg-end .dg-end-sub { font-size: 11px; letter-spacing: 0.08em; max-width: 700px; line-height: 1.4; }
+        .demo-game .dg-end .dg-end-log { margin: 4px 0; line-height: 1.35; }
+        .demo-game .dg-end .dg-end-actions { margin-top: 2px; }
         .demo-game .dg-record p { font-size: 14px; }
         .demo-game .dg-void-sub.pro-neikon.own { top: auto; bottom: 14px; font-size: 14px; }
     }
@@ -6217,6 +6226,7 @@ nav.menu::-webkit-scrollbar { display: none !important; }
     content: "[Пробел — пропустить]"; position: absolute; right: 18px; bottom: 14px; z-index: 60;
     font: 12px "Courier New", monospace; letter-spacing: 0.12em; color: rgba(190, 220, 230, 0.7); pointer-events: none;
 }
+.demo-game.in-cutscene:has(.dg-voice-stop:not([hidden]))::after { bottom: 66px; }      /* over the «Прервать реплику» button, not under it */
 html[lang="en"] .demo-game.in-cutscene::after { content: "[Space — skip]"; }
 html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-cutscene::after { content: "[Space — гузаштан]"; }
 .demo-game .dg-read-sub {
@@ -6306,9 +6316,11 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     .demo-game .dg-voice-stop { bottom: 18px; }
     .demo-game.at-desk .dg-voice-stop { bottom: 11px; }
     .demo-game.at-desk:has(.dg-editor.open) .dg-voice-stop { bottom: 72px; }      /* over its button row */
+    .demo-game.at-desk:has(.dg-voice-stop:not([hidden])) #dgDeskNudge { padding-right: 236px; }      /* what to do now, not under the button */
     .demo-game.at-desk:has(.dg-voice-stop:not([hidden])) .dg-editor .ed-side { padding-bottom: 64px; }
     .demo-game .dg-voice-stop > i { width: 9px; height: 9px; background: var(--blood, #ff4d4d); }
     .demo-game.touch :is(.dg-intro-skip, .dg-voice-stop) kbd { display: none; }
+    .demo-game:has(:is(input, textarea, select):focus) .dg-voice-stop kbd { display: none; }      /* there X types an x */
     .demo-game.touch .dg-intro-skip { top: calc(14px + var(--safe-t, 0px)); right: 66px; }
     .demo-game.touch .dg-voice-stop { bottom: auto; top: calc(62px + var(--safe-t, 0px)); }
     .demo-game.paused :is(.dg-intro-skip, .dg-voice-stop) { visibility: hidden; }
@@ -6408,6 +6420,7 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
         opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
     }
     .demo-game .dg-jr-toast.on { opacity: 1; transform: translate(-50%, 0); }
+    .demo-game:has(.dg-pro-hint.top.on) .dg-jr-toast { top: calc(7% + 34px); }      /* «сохранение загружено» is up there first */
     .demo-game .dg-jr-toast b { color: var(--amber, #ffc46b); font: 700 14px/1 "Courier New", monospace; }
     .demo-game.touch .dg-jr-toast kbd { display: none; }
     .demo-game:is(.paused, .in-cutscene, .in-ending, .room-beat) .dg-jr-toast { opacity: 0; }

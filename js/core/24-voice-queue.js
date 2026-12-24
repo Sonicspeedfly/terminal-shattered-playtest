@@ -6,8 +6,15 @@
    aloud, Neikon's reactions and hints, Alice's logs and her return,
    the bridge, the transmission after the credits. One line is live at
    a time — ever. The next one starts on the live one's 'ended' event
-   (with a watchdog behind it) plus a 100 ms gap, and its subtitle is
-   put up the moment its sound starts, not when it was asked for.
+   (with a watchdog behind it) plus a breath (VOICE_GAP), and its
+   subtitle is put up the moment its sound starts, not when it was
+   asked for.
+
+   The breath is counted from the end of the last line, so it is the
+   same whether the next one was waiting already or is asked for by a
+   scene a moment later, and a scene's own silence is not added to it.
+   A line may ask for a longer one after itself (say({ gapAfter })):
+   a reading, a glitch. Speech the player cut himself owes no breath.
 
    Priority, low to high:
      ambient_hint    the next step said aloud, the nudge, a wake-up line
@@ -29,7 +36,13 @@
    ============================================================ */
 
     const VOICE_PRIORITY = { ambient_hint: 0, inspection: 1, story_critical: 2 };
-    const VQ_GAP = 100;          // ms of air between two lines
+    const VOICE_GAP = {          // ms of silence between two lines
+        same:    560,            // the same person goes on
+        turn:    630,            // somebody else answers
+        reading: 820,            // the words on a thing, then what he makes of them
+        glitch: 1050,            // a line that comes torn out of the bus
+        cut:     100             // the last one was cut off by the player
+    };
     const VQ_FADE = 120;         // ms a pre-empted low line takes to fade out
 
     /* env: { now(), setTimeout(fn, ms), clearTimeout(id) }
@@ -39,6 +52,7 @@
         let queue = [];
         let active = null;
         let gapTimer = 0;
+        let last = null;             // { at, who, natural, gap }: the line that ended last
         let seq = 0;
         const stats = { live: 0, maxLive: 0, started: 0, dropped: 0, faded: 0 };
 
@@ -62,9 +76,16 @@
             if (it.finished) return;
             it.finished = true;
             if (active === it) { active = null; stats.live--; }
+            last = { at: env.now(), who: it.who, natural: !!natural, gap: it.gapAfter };
             if (it.onEnd) { try { it.onEnd(!!natural); } catch (e) {} }
-            clearTimeout(gapTimer);
-            gapTimer = env.setTimeout(function () { gapTimer = 0; pump(); }, VQ_GAP);
+            pump();
+        }
+        /* how much longer `next` has to hold its breath */
+        function breath(next) {
+            if (!last) return 0;
+            const need = !last.natural ? VOICE_GAP.cut
+                       : Math.max(last.gap || 0, last.who === next.who ? VOICE_GAP.same : VOICE_GAP.turn);
+            return last.at + need - env.now();
         }
 
         function start(it) {
@@ -94,9 +115,12 @@
         }
 
         function pump() {
-            if (active || gapTimer) return;
+            if (active) return;
+            if (gapTimer) { env.clearTimeout(gapTimer); gapTimer = 0; }      // somebody else may be next by now
             if (!queue.length) return;
             queue.sort(function (a, b) { return b.rank - a.rank || a.seq - b.seq; });
+            const left = breath(queue[0]);
+            if (left > 0) { gapTimer = env.setTimeout(function () { gapTimer = 0; pump(); }, left); return; }
             start(queue.shift());
         }
 
@@ -108,12 +132,12 @@
             try { active.handle.stop(ms); } catch (e) {}
         }
 
-        /* o: { play, priority, cut, interrupt,
+        /* o: { play, priority, cut, interrupt, gapAfter,
                 onStart(played), onEnd(natural), onDrop(why) } */
         function say(o) {
             const it = {
                 play: o.play, priority: o.priority || "inspection", rank: rank(o.priority || "inspection"),
-                seq: ++seq, who: o.who || "",
+                seq: ++seq, who: o.who || "", gapAfter: o.gapAfter || 0,
                 onStart: o.onStart, onEnd: o.onEnd, onDrop: o.onDrop, text: o.text || "", tag: o.tag || ""
             };
             if (o.cut) {
@@ -166,7 +190,7 @@
 
         return {
             say: say, action: action, stop: stop, stopWho: stopWho, purge: purge, fade: fadeActive,
-            busy: function () { return !!active || queue.length > 0 || !!gapTimer; },
+            busy: function () { return !!active || queue.length > 0; },
             speaking: function () { return !!active; },
             activeWho: function () { return active ? active.who : ""; },
             pending: function () { return queue.length; },
@@ -289,7 +313,7 @@
             };
             return core.say({
                 play: play, priority: o.priority, who: o.who, text: o.text,
-                cut: o.cut, interrupt: o.interrupt, tag: o.tag,
+                cut: o.cut, interrupt: o.interrupt, tag: o.tag, gapAfter: o.gapAfter,
                 onStart: o.onStart, onEnd: o.onEnd, onDrop: o.onDrop
             });
         }
@@ -336,7 +360,7 @@
                 timer = setTimeout(finish, 45000);
                 say({
                     id: o.id, text: o.subtitle, who: o.speaker, fallback: "neural", priority: "story_critical",
-                    opts: o.opts,
+                    opts: o.opts, gapAfter: o.gapAfter,
                     onStart: start,
                     onEnd: function () { if (heard) finish(); else hold(); },
                     onDrop: hold
@@ -356,6 +380,6 @@
             action: core.action, stop: core.stop, stopWho: core.stopWho, purge: core.purge, fade: core.fade,
             busy: core.busy, speaking: core.speaking, activeWho: core.activeWho, pending: core.pending,
             stats: core.stats,
-            PRIORITY: VOICE_PRIORITY
+            PRIORITY: VOICE_PRIORITY, GAP: VOICE_GAP
         };
     })();

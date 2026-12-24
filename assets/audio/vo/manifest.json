@@ -654,22 +654,6 @@
    "lufs": -16,
    "duration": 11.47
   },
-  "ru:neikon:wake.02_look_room:f4936c15": {
-   "file": "voice/ru/wake.02_look_room.mp3",
-   "text": "[quiet, tense] Там во мра́ке что́-то бьётся в металли́ческих су́дорогах… Похо́же на закли́нивший шлюз. Гул тако́й, что зу́бы сво́дит.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.15
-  },
-  "ru:neikon:wake.03_look_crt:5247497e": {
-   "file": "voice/ru/wake.03_look_crt.mp3",
-   "text": "[quiet realization] Стоп… Спра́ва в темноте́ тле́ет зелёный кинеско́п. Дро́ссель гуди́т — зна́чит, пита́ние на столе́ ещё де́ржится. На́до подойти́.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.48
-  },
   "ru:neikon:wake.04_idle:bdc66767": {
    "file": "voice/ru/wake.04_idle.mp3",
    "text": "[quietly] В потёмках я тут про́сто расшибу́сь о сте́ны. Иду́ на свет монито́ра — друго́го ориенти́ра всё равно́ нет.",
@@ -3228,6 +3212,22 @@
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 4.18
+  },
+  "ru:neikon:wake.02_look_room:2d26e680": {
+   "file": "voice/ru/wake.02_look_room.mp3",
+   "text": "[quiet, tired voice] Там перегоро́дка… Опу́щена до са́мого по́ла. И за ней что́-то коло́тится, желе́зом о желе́зо.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 7.29
+  },
+  "ru:neikon:wake.03_look_crt:04af0800": {
+   "file": "voice/ru/wake.03_look_crt.mp3",
+   "text": "[quiet, tired voice] Стоп… Спра́ва монито́р све́тится. И гуди́т. Зна́чит, пита́ние на столе́ есть. На́до подойти́.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 8.41
   }
  }
 }

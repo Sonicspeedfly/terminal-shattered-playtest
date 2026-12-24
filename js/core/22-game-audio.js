@@ -502,6 +502,17 @@
             tone("square", 140, 60, t + 1.25, 0.05, 0.004, 0.25);
             hiss(t + 1.25, 0.35, "lowpass", 700, 0.7, 0.20, 0.004);
         }
+        /* The airlock hitting its stop behind the partition: far off, more in
+           the chest than in the ear. k: how hard */
+        function bang(k) {
+            if (!ready()) return;
+            const t = now();
+            k = k || 1;
+            tone("sine", 64, 30, t, 0.34 * k, 0.005, 0.9);
+            tone("square", 170, 84, t, 0.028 * k, 0.003, 0.22);
+            hiss(t, 0.4, "lowpass", 620, 0.8, 0.20 * k, 0.004);
+            [410, 633].forEach(function (f, i) { tone("sine", f, f * 0.985, t + 0.03, 0.012 * k, 0.01, 1.4 + i * 0.3); });
+        }
         /* The walls moving when void.conf changes the room: steel under load. */
         function groan() {
             if (!ready()) return;
@@ -912,7 +923,7 @@
             setListener: setListener,
             step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
             gasp: gasp, creak: creak, rustle: rustle, palm: palm, tinnitus: tinnitus,
-            buzz: buzz, arc: arc, breaker: breaker, fans: fans, thud: thud, groan: groan, slam: slam, crack: crack,
+            buzz: buzz, arc: arc, breaker: breaker, fans: fans, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,
             stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle,
