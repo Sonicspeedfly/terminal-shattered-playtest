@@ -4,7 +4,8 @@
    Three presets decide who sets the help, four flags are the help:
 
      highlight    the faulty line is marked in the gutter and in the code
-     tokens       a patch panel under the code: ready tokens to click in
+     tokens       the doubtful place in the code is a button in its own line:
+                  [ density + 0.03 ▾ ], a click opens the ways to fill it
      alice        Alice explains the task in plain words, and he says the
                   hint out loud when the player keeps missing
      diagnostics  [ ДИАГНОСТИКА КОНТУРА ]: the room's sensors, and what a
@@ -19,8 +20,12 @@
    where, how a click rewrites the code), plus the switch panel on the
    difficulty screen. What each flag does in the editor is 06-demo.js:
    assistOn("highlight") in refreshGutter, assistOn("tokens") in
-   renderPatch, assistOn("alice") in assistOpen / onTaskFailed,
-   assistOn("diagnostics") in showDiagnostics / renderDiagnostics.
+   renderSlots / openSlot, assistOn("alice") in showEditorHint /
+   onTaskFailed, assistOn("diagnostics") in showDiagnostics.
+
+   No help runs ahead of the player: what a task needs from the room or
+   from a file (clue() below) has to be found first. Until then the hint
+   says where to look, and the slot keeps its choices to itself.
 
    Classic script, one shared global scope — see docs/ARCHITECTURE.md.
    ============================================================ */
@@ -46,21 +51,21 @@
         }
 
         /* ------------------------------------------------------------
-           The patch panel's tokens.
+           The slots of a task.
 
            slots(taskId, code, ctx) → [{ id, label, at, len, cur, opts }]
              at/len   where the token stands in the code right now
              cur      the text standing there
-             opts     [{ v }] or [{ locked: "<i18n key>" }]
+             opts     [{ v, say }] or [{ locked: "<i18n key>" }]
+                      say = what this choice does (never which one is right)
            A slot the player has rewritten by hand into something else is
            still a slot as long as the line is there; when the line itself
-           is gone it comes back with at = -1 and the panel says so.
+           is gone it comes back with at = -1.
 
-           ctx: { seen: { pressure, vent, anchors: [bool × 3] },
+           ctx: { seen: { pressure, vent, anchors: [bool × 3], warmth },
                   pressure, vent, anchors: [name × 3] }
-           Numbers and names that live in the room (2.6 / 3.7 / the anchors)
-           are offered only once he has read them there: the panel saves the
-           typing, not the walk.
+           Numbers and names that live in the room are offered only once he
+           has read them there: the slot saves the typing, not the walk.
            ------------------------------------------------------------ */
         const DECOYS = ["anchor09", "anchor13"];
         function cLike(code) { return /;/.test(code); }
@@ -72,32 +77,34 @@
         function slot(id, code, re, opts, extra) {
             return Object.assign({ id: id, label: "demo.patch." + id, opts: opts }, find(code, re), extra || {});
         }
-        function vals(list) { return list.map(function (v) { return { v: v }; }); }
+        /* [[value, what it does], …] */
+        function vals(list) { return list.map(function (v) { return { v: v[0], say: "demo.say." + v[1] }; }); }
 
         const BUILD = {
             "room-lamp": function (code) {
-                return [slot("power", code, /(\bpower[ \t]*=[ \t]*)([^\s#]*)/, vals(["disabled", "standby", "enabled"]))];
+                return [slot("power", code, /(\bpower[ \t]*=[ \t]*)([^\s#]*)/, vals([["disabled", "disabled"], ["standby", "standby"], ["enabled", "enabled"]]))];
             },
             "room-fog": function (code) {
                 const f = cLike(code) ? "f" : "";
                 return [slot("step", code, /(\n[ \t]+density[ \t]*=[ \t]*)([^\n;#/]*[^\s;#/])/,
-                             vals(["density + 0.03" + f, "density - 0.03" + f, "0.02" + f]))];
+                             vals([["density + 0.03" + f, "fogAdd"], ["density - 0.03" + f, "fogSub"], ["0.02" + f, "fogSet"]]))];
             },
             "room-interlock": function (code, ctx) {
                 const f = cLike(code) ? "f" : "";
                 const num = function (v) { return Number(v).toFixed(1) + f; };
                 return [
                     slot("limit", code, /(\bPRESSURE_LIMIT[ \t]*=[ \t]*)([^\s;#/]*)/, [
-                        { v: "0.0" + f },
-                        ctx.seen.pressure ? { v: num(ctx.pressure) } : { locked: "demo.patch.lockGauge1" },
-                        ctx.seen.vent ? { v: num(ctx.vent) } : { locked: "demo.patch.lockGauge2" }
+                        { v: "0.0" + f, say: "demo.say.blank" },
+                        ctx.seen.pressure ? { v: num(ctx.pressure), say: "demo.say.gauge1" } : { locked: "demo.patch.lockGauge1" },
+                        ctx.seen.vent ? { v: num(ctx.vent), say: "demo.say.gauge2" } : { locked: "demo.patch.lockGauge2" }
                     ]),
-                    slot("sign", code, /(pressure\(\)[ \t]*)(<=|>=|==|<|>)(?=[ \t]*PRESSURE_LIMIT)/, vals([">", "<", "=="]))
+                    slot("sign", code, /(pressure\(\)[ \t]*)(<=|>=|==|<|>)(?=[ \t]*PRESSURE_LIMIT)/,
+                         ctx.seen.vent ? vals([[">", "gt"], ["<", "lt"], ["==", "eq"]]) : [{ locked: "demo.patch.lockGauge2" }])
                 ];
             },
             "room-door": function (code) {
                 const p = /door_\w+/.test(code) ? "door_" : "door.";
-                const calls = vals([p + "open()", p + "retry()"]);
+                const calls = vals([[p + "open()", "open"], [p + "retry()", "retry"]]);
                 return [
                     slot("branchDamaged", code, /(image_is_damaged[^\n]*\n[ \t]*)(door[._]\w*\(\))/, calls),
                     slot("branchElse", code, /(\belse\b[^\n]*\n[ \t]*)(door[._]\w*\(\))/, calls)
@@ -105,11 +112,11 @@
             },
             "room-sessions": function (code) {
                 if (/Session\s+history\s*\[/.test(code)) {
-                    return [slot("cell", code, /(\n[ \t]+)(history\[[^\]\n]*\])(?=[ \t]*=)/, vals(["history[0]", "history[i]"]))];
+                    return [slot("cell", code, /(\n[ \t]+)(history\[[^\]\n]*\])(?=[ \t]*=)/, vals([["history[0]", "cell0"], ["history[i]", "cellI"]]))];
                 }
                 return cLike(code)
-                    ? [slot("write", code, /(\n[ \t]+)(history[^\n;]*)(?=;)/, vals(["history = { s }", "history.push_back(s)"]))]
-                    : [slot("write", code, /(\n[ \t]+)(history[^\n#]*[^\s#])/, vals(["history = [s]", "history.append(s)"]))];
+                    ? [slot("write", code, /(\n[ \t]+)(history[^\n;]*)(?=;)/, vals([["history = { s }", "rebind"], ["history.push_back(s)", "append"]]))]
+                    : [slot("write", code, /(\n[ \t]+)(history[^\n#]*[^\s#])/, vals([["history = [s]", "rebind"], ["history.append(s)", "append"]]))];
             },
             "room-anchors": function (code, ctx) {
                 const at = find(code, /(\bactive[^\n=]*=[ \t]*[\[{][ \t]*)([^\]}\n]*?)(?=[ \t]*[\]}])/);
@@ -124,25 +131,76 @@
                 opts.sort(function (a, b) { return a.v && b.v ? (a.v < b.v ? -1 : 1) : (a.v ? -1 : b.v ? 1 : 0); });
                 const out = [Object.assign({ id: "anchors", label: "demo.patch.anchors", multi: true, on: on, opts: opts }, at)];
                 if (/\bint\s+count\b/.test(code)) {
-                    out.push(slot("count", code, /(\bcount[ \t]*=[ \t]*)([^\s;]*)(?=;)/, vals(["1", "2", "3"])));
+                    out.push(slot("count", code, /(\bcount[ \t]*=[ \t]*)([^\s;]*)(?=;)/, vals([["1", "count1"], ["2", "count2"], ["3", "count3"]])));
                 }
                 return out;
             },
             "room-override": function (code) {
                 if (/\brange\s*\(/.test(code)) {
                     return [slot("range", code, /(\bin[ \t]+)(range\([^\n]*\))(?=[ \t]*:)/,
-                                 vals(["range(1, len(KEYS))", "range(0, len(KEYS))", "range(0, 4)"]))];
+                                 vals([["range(1, len(KEYS))", "range1"], ["range(0, len(KEYS))", "range0"], ["range(0, 4)", "range4"]]))];
                 }
                 return /size_t/.test(code)
-                    ? [slot("start", code, /(\bsize_t[ \t]+i[ \t]*=[ \t]*)([^\s;]*)(?=;)/, vals(["1", "0", "2"]))]
-                    : [slot("stop", code, /(\bi[ \t]*<=?[ \t]*)([^\s;]*)(?=;)/, vals(["2", "3", "4"]))];
+                    ? [slot("start", code, /(\bsize_t[ \t]+i[ \t]*=[ \t]*)([^\s;]*)(?=;)/, vals([["1", "start1"], ["0", "start0"], ["2", "start2"]]))]
+                    : [slot("stop", code, /(\bi[ \t]*<=?[ \t]*)([^\s;]*)(?=;)/, vals([["2", "stop2"], ["3", "stop3"], ["4", "stop4"]]))];
+            },
+            /* the secret node (05e-secret.js) */
+            "room-shadow": function (code, ctx) {
+                const f = cLike(code) ? "f" : "", no = /\bFalse\b|\bTrue\b/.test(code) ? ["False", "True"] : ["false", "true"];
+                return [
+                    slot("warmth", code, /(\bwarmth[ \t]*=[ \t]*)([^\s;#/]*)/, [
+                        { v: "0.0" + f, say: "demo.say.warm0" },
+                        ctx.seen.warmth ? { v: "0.82" + f, say: "demo.say.warm82" } : { locked: "demo.patch.lockWarmth" },
+                        ctx.seen.warmth ? { v: "0.94" + f, say: "demo.say.warm9" } : null
+                    ].filter(Boolean)),
+                    slot("here", code, /(is_here\(\)[ \t]*==[ \t]*)(\w+)/, vals([[no[0], "isFalse"], [no[1], "isTrue"]]))
+                ];
             }
         };
+        /* ------------------------------------------------------------
+           What a task needs from outside its own file. clue(id, world) →
+             { ok, key, file, walk }
+             key    the line that sends him there (demo.clue.*)
+             file   the file that holds it, if it is on the disk
+             walk   it is in the room: he has to stand up
+           ------------------------------------------------------------ */
+        const CLUE_FILE = {
+            "room-lamp":     "/home/operator/readme.txt",
+            "room-fog":      "/etc/filters.conf",
+            "room-door":     "/home/operator/notes/02-door.txt",
+            "room-sessions": "/var/log/recorder.log",
+            "room-override": "/var/log/lock.log",
+            "room-shadow":   "/etc/core/personality.cfg"
+        };
+        function clue(id, w) {
+            const key = "demo.clue." + id, seen = w.visited || {}, ex = w.examined || {};
+            if (id === "room-interlock") {
+                const p = !!ex.gauge1, v = !!ex.gauge2;
+                return { ok: p && v, key: key + (v && !p ? ".1" : p && !v ? ".2" : ""), walk: true };
+            }
+            if (id === "room-anchors") {
+                const log = !!seen["/var/log/anchor.log"];
+                return { ok: log || (!!ex.pylon1 && !!ex.pylon2), key: key, walk: true,
+                         file: (w.remembered || {}).anchor ? "/var/log/anchor.log" : null };
+            }
+            const f = CLUE_FILE[id];
+            if (!f) return { ok: true, key: key };
+            /* the lock shows the same on its own panel */
+            return { ok: !!seen[f] || (id === "room-override" && !!ex.lock), key: key, file: f };
+        }
+        /* the memo that explains this file's notation (demo.memo.*) */
+        function memoKey(id, lang) {
+            const c = lang === "C";
+            const k = { "room-lamp": "config", "room-fog": c ? "loopC" : "loop", "room-interlock": "compare", "room-door": "branch",
+                        "room-sessions": c ? "cell" : "list", "room-anchors": c ? "namesC" : "names",
+                        "room-override": lang === "PYTHON" ? "zero" : "zeroC", "room-shadow": "assign" }[id];
+            return k ? "demo.memo." + k : "";
+        }
 
         function slots(taskId, code, ctx) {
             const f = BUILD[taskId];
             const c = Object.assign({ pressure: 0, vent: 0, anchors: [] }, ctx || {});
-            c.seen = Object.assign({ pressure: false, vent: false, anchors: [false, false, false] }, c.seen || {});
+            c.seen = Object.assign({ pressure: false, vent: false, warmth: false, anchors: [false, false, false] }, c.seen || {});
             return f ? f(String(code || ""), c) : [];
         }
         /* the code with one token put in, or null when its line is gone */
@@ -231,7 +289,7 @@
 
         return {
             FLAGS: FLAGS, PRESETS: PRESETS, preset: preset, mode: mode, count: count, list: list,
-            slots: slots, patch: patch, lineOf: lineOf, plainKey: plainKey,
+            slots: slots, patch: patch, lineOf: lineOf, plainKey: plainKey, clue: clue, memoKey: memoKey,
             mount: mount, open: open, close: close, paint: paint
         };
     })();

@@ -29,7 +29,7 @@
        _dev_archive/verify_gates_and_audio.js evaluates this block in
        Node and checks the tween. */
     const BEAT_T = { out: 0.22, turn: 0.4, hold: 0.55, back: 0.38 };
-    const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, anchors: 3.3, alert: 1.6, override: 2.6, door: 1.3 };
+    const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, anchors: 3.3, alert: 1.6, override: 2.6, door: 1.3, shadow: 3.6 };
     /* the ballast catching and losing it: 0 → 1.9 → 0.15 → 2.3 → 0.1 → 1.4 → SNAP 0 */
     const BEAT_FAIL_KEYS = [[0, 0], [0.16, 1.9], [0.34, 0.15], [0.58, 2.3], [0.80, 0.1], [1.05, 1.4], [1.4, 0]];
     /* a starter that hums, flickers twice and locks into steady light */
@@ -197,6 +197,7 @@
             "uniform vec3  uLampTint;",                  // the corridor's emergency light
             "uniform sampler2D uSign;",                  // kind 10: a written plate
             "uniform float uSignGlow, uSignBurn;",
+            "uniform float uWarm, uPaper;",              // the shadow core's light; which way a wall faces
             "uniform float uCompile;",                   // kind 9: 0 wireframe … 1 concrete
             "uniform vec3  uColor, uCam, uLampA, uLampB;",
             NOISE,
@@ -474,6 +475,20 @@
             "    }",
             "  }",
 
+            /* the shadow core (05e-secret.js): lamp light instead of the cold
+               one, and the walls ruled in squares, like the page she was
+               drawn on */
+            "  if (uWarm > 0.0) {",
+            "    float topc = max(col.r, max(col.g, col.b));",
+            "    vec3 lamp = mix(col * vec3(1.55, 1.05, 0.62), vec3(1.0, 0.74, 0.40) * topc, 0.55);",
+            "    if (uPaper > 0.5) {",
+            "      vec2 qp = uPaper < 1.5 ? vWorld.yz : (uPaper < 2.5 ? vWorld.xy : vWorld.xz);",
+            "      vec2 fp = abs(fract(qp * 2.0 + 0.5) - 0.5);",
+            "      float ln = 1.0 - smoothstep(0.0, 0.03 + dist * 0.006, min(fp.x, fp.y));",
+            "      lamp += vec3(0.95, 0.66, 0.34) * (0.030 + 0.11 * ln);",
+            "    }",
+            "    col = mix(col, lamp, uWarm);",
+            "  }",
             "  if (uKind != 2) col *= mix(fog, 1.0, unfog);",
             "  col *= mix(0.25, 1.0, uWake);",              // dim while the eyes adjust
             "  col = mix(col, vec3(col.r * 1.35, col.g * 0.45, col.b * 0.5), uCorrupt * 0.75);",
@@ -536,10 +551,11 @@
         const FS_DUST = [
             PRECISION,
             "varying float vFade;",
+            "uniform float uWarm;",
             "void main(){",
             "  vec2 c = gl_PointCoord - 0.5;",
             "  float f = max(0.0, 1.0 - length(c) * 2.0);",
-            "  gl_FragColor = vec4(vec3(0.55, 0.92, 1.0) * f * vFade, f * vFade);",
+            "  gl_FragColor = vec4(mix(vec3(0.55, 0.92, 1.0), vec3(1.0, 0.76, 0.44), uWarm) * f * vFade, f * vFade);",
             "}"
         ].join("\n");
 
@@ -691,6 +707,7 @@
            them is what lowers it. */
         const GAUGE1   = [-7.55, 0, -11.0];   // west wall: pressure dial
         const GAUGE2   = [ 7.55, 0, -15.0];   // east wall: vent rating plate
+        const FUSEBOX  = [ 5.20, 0,   2.05];  // south wall, behind the desk: four notches (05e-secret.js)
         const SEAT     = [2.47, 1.34, -6.42]; // eye pose when working the desk
         const EYE_H    = 1.62;
         const REACH    = 2.15;                 // interact radius
@@ -705,11 +722,12 @@
             { id: "pylon3",   pos: PYLON3,   reach: 1.90 },
             { id: "gauge1",   pos: GAUGE1,   reach: 2.40 },
             { id: "gauge2",   pos: GAUGE2,   reach: 2.40 },
+            { id: "fusebox",  pos: FUSEBOX,  reach: 2.10 },
             { id: "door",     pos: DOOR,     reach: 3.20 }
         ];
         let enabled = {
             terminal: true, pylon1: false, pylon2: false, pylon3: false,
-            gauge1: false, gauge2: false, door: false
+            gauge1: false, gauge2: false, fusebox: false, door: false
         };
         const BLOCK    = 1.15;                 // you stop in front of the desk
         const SEAT_TIME = 0.55;                // seconds to sit down / stand up
@@ -818,6 +836,15 @@
             [ 5.6, 0, -11.0], [-7.8, 0,  -9.2],
             [ 2.9, 0, -20.4], [-3.4, 0, -13.7]
         ];
+        /* what is on screen of world.warm and room.height: both ease */
+        let warmK = 0, hNow = 5;
+        function stepRoom(dt) {
+            const to = wstate.warm && !bridge.active ? 1 : 0;
+            warmK = vo.warm != null ? vo.warm : damp(warmK, to, 1.6, dt);
+            if (Math.abs(warmK - to) < 0.004 && vo.warm == null) warmK = to;
+            const h = vo.h != null ? vo.h : wstate.room.h;
+            hNow = Math.abs(h - hNow) < 0.01 ? h : damp(hNow, h, 1.5, dt);
+        }
         let seated = 0, seatTarget = 0, standPose = null;
         /* svc start on a lamp whose power is cut: the bulb catches for
            LAMP_FAIL seconds, stutters and drops (VoidOS lampFail). */
@@ -1095,45 +1122,63 @@
         }
 
         /* ============================================================
-           THE PROLOGUE — the second floor of the Base, then the floor
+           THE PROLOGUE — a corridor of memory, then the floor
            ------------------------------------------------------------
-           He comes to sitting against a wall on the second floor: the
-           living corridor, on emergency power after the collapse. It
-           takes five seconds to stand up; from there the walk is his
-           (W / ↑ / the stick). Three closed bedrooms pass on the way —
-           PRO_DOORS — each with a small lit plate turned toward whoever
-           is walking, so the name reads from the corner of the eye. A
-           step short of each one something he cannot place comes back
-           for a second: the same doorway, open and warm, someone in it.
-           Nothing is said over it.
+           The second floor of the Base, the way his head gives it back to
+           him: a corridor that is being written as he goes. 12 m ahead a
+           section compiles out of the dark — mesh, cubes flying in, then
+           walls, a runner on the floor, a door; 4–5 m behind him sections
+           crack and pour into the abyss, so if he turns round there is no
+           floor to go back to.
 
-           The last door is his own. The plate on it is burnt out: no
-           name, in any language, ever. The camera turns to it by itself
-           (proShot) while the two of them talk — the demo drives that
-           through opts.onPrologue — and on proCue("fall") the floor under
-           him goes. He drops through into the room with the terminal,
-           on his back, and the wake sequence below takes over.
+           He comes to sitting against the wall (PRO_WAKE), stands up, and
+           the walk is his: W / ↑ / the stick, forty metres of it. Three
+           memories hit on the way (PRO_MEM); the third takes the walls of
+           a section with it. Between them pass three closed bedrooms
+           (PRO_DOORS): a leaf set into the wall in its frame, an enamel
+           plate screwed to the leaf at eye level. The name on a plate can
+           be read for half a second after he looks at it — then it comes
+           apart under his eyes (proNames) and a doorway he used to know
+           stands open and warm for a moment.
 
-           Only the end of the corridor falls: the three rooms behind him
-           stay standing. The pieces are bufCube / bufQuadXY with a matrix,
-           as everywhere else in this file; the plates and the three open
-           doorways are small canvas textures (signTex).
+           The last door is his own; the plate on it is burnt out: no name,
+           in any language, ever. The camera turns to it by itself (proShot)
+           while the two of them talk — the demo drives that through
+           opts.onPrologue — and on proCue("fall") the whole corridor goes.
+           The camera drops for a second, then the room with the terminal:
+           he is on his back, and the wake sequence below takes over.
+
+           Every piece is bufCube / bufQuadXY with a matrix, as everywhere
+           else in this file; the plates and the open doorways are small
+           canvas textures (signTex).
            ============================================================ */
         const PRO_SEC = 4.0;                 // a section is 4 m long
-        const PRO_W = 2.6, PRO_H = 2.9;      // inside width and height
-        const PRO_FIRST = -1, PRO_LAST = 8;  // sections: 2 m behind him … the dead end
-        /* z of the door, wall (-1 left, 1 right), leaf colour, what is by it */
+        const PRO_W = 2.6, PRO_H = 3.0;      // inside width and height
+        const PRO_MEM = [6, 15, 25];         // metres walked → memory n
+        const PRO_MEM_WAIT = 4;              // …it lets a line finish for this much further
+        const PRO_AHEAD = 11.5;              // compile this far ahead…
+        const PRO_BEHIND = 4.5;              // …break this far behind
+        const PRO_COMPILE = 1.4;             // seconds from wire to walls
+        const PRO_LAST = 11;                 // past his own door the corridor is never finished
+        const PRO_TORN = 7;                  // the section the third memory takes the walls off
+        /* section, wall (-1 left, 1 right), leaf colour, what is by it */
         const PRO_DOORS = [
-            { key: "jack",  z:  -8.0, side: -1, c: [0.185, 0.100, 0.085], by: "boots" },
-            { key: "jason", z: -15.5, side:  1, c: [0.090, 0.115, 0.150], by: "case" },
-            { key: "zoum",  z: -23.0, side: -1, c: [0.150, 0.135, 0.100], by: "books" }
+            { key: "jack",  sec: 3, side: -1, c: [0.200, 0.100, 0.082], by: "boots" },
+            { key: "jason", sec: 5, side:  1, c: [0.088, 0.118, 0.158], by: "case" },
+            { key: "zoum",  sec: 8, side: -1, c: [0.158, 0.138, 0.098], by: "books" },
+            { key: "own",   sec: 10, side: 1, c: [0.120, 0.125, 0.130] }
         ];
-        const PRO_OWN = { key: "own", z: -31.5, side: 1, c: [0.120, 0.125, 0.130] };
-        const PRO_END = -34.2;               // the dead end past his door
+        PRO_DOORS.forEach(function (d) { d.z = -PRO_SEC * d.sec; });
+        const PRO_OWN = PRO_DOORS[3];
         const PRO_STOP = PRO_OWN.z + 0.75;   // here the walk stops being his
-        const PRO_FALL_FROM = 7;             // sections from here on go with the floor
-        const PRO_WARM_AT = 2.7;             // the memory comes this far short of a door (m)
-        const PRO_WARM_T = 1.55;             // …and lasts this long (s)
+        const PRO_LAMPS = [-1, 1, 3, 5, 8, 10];   // sections with a ceiling lamp; the fourth is failing
+        /* a door: the opening in the wall, how deep the leaf sits, its plate */
+        const DOOR_GAP = 1.12, DOOR_H = 2.14, DOOR_IN = 0.09;
+        const PLATE_W = 0.66, PLATE_H = 0.215, PLATE_Y = 1.60;
+        const PLATE_NEAR = 3.1;              // m: from here a name can be read
+        const PLATE_CLEAR = 0.5;             // s it stays whole once he looks
+        const PLATE_BREAK = 0.75;            // s it takes to come apart
+        const PRO_WARM_T = 1.4;              // the open doorway lasts this long (s)
         const PRO_WAKE = 5.4;                // slumped at the wall → on his feet (s)
         const PRO_SPEED = 1.35;              // m/s, on average over a step
         const PRO_STRIDE = 0.81;             // metres per step: one every 0.60 s
@@ -1141,25 +1186,41 @@
         const PRO_FALL_T = 0.95;             // how long the drop lasts (s)
         const GRAVITY = 9.81;                // m/s² — the fall and the debris both
         const PRO_BLACK = 1.15;              // black before the room opens (s)
-        const PRO_LAMPS = [0, -8.0, -15.5, -23.0, -30.6];   // ceiling lamps; the second and the fourth are failing
-        /* local part list of a section: x, y, z, sx, sy, sz, rotZ, colour, what it is */
+        /* local part list of a section: x, y, z, sx, sy, sz, rotZ, colour, what it is, wall side */
         const PRO_PARTS = [
             [0, -0.10, 0, PRO_W + 0.6, 0.20, PRO_SEC, 0, [0.17, 0.17, 0.18], "floor"],
             [0, 0.006, 0, 1.10, 0.012, PRO_SEC, 0, [0.20, 0.075, 0.065], "floor"],          // the runner
-            [-(PRO_W / 2 + 0.15), PRO_H / 2, 0, 0.30, PRO_H, PRO_SEC, 0, [0.19, 0.185, 0.18], "wall"],
-            [ (PRO_W / 2 + 0.15), PRO_H / 2, 0, 0.30, PRO_H, PRO_SEC, 0, [0.19, 0.185, 0.18], "wall"],
-            [-(PRO_W / 2 - 0.02), 0.52, 0, 0.05, 1.04, PRO_SEC, 0, [0.125, 0.115, 0.105], "wall"],   // panelling
-            [ (PRO_W / 2 - 0.02), 0.52, 0, 0.05, 1.04, PRO_SEC, 0, [0.125, 0.115, 0.105], "wall"],
+            [-(PRO_W / 2 + 0.15), PRO_H / 2, 0, 0.30, PRO_H, PRO_SEC, 0, [0.19, 0.185, 0.18], "wall", -1],
+            [ (PRO_W / 2 + 0.15), PRO_H / 2, 0, 0.30, PRO_H, PRO_SEC, 0, [0.19, 0.185, 0.18], "wall", 1],
+            [-(PRO_W / 2 - 0.02), 0.52, 0, 0.05, 1.04, PRO_SEC, 0, [0.125, 0.115, 0.105], "wall", -1],   // panelling
+            [ (PRO_W / 2 - 0.02), 0.52, 0, 0.05, 1.04, PRO_SEC, 0, [0.125, 0.115, 0.105], "wall", 1],
             [0, PRO_H + 0.12, 0, PRO_W + 0.6, 0.24, PRO_SEC, 0, [0.13, 0.13, 0.135], "ceil"],
             [ (PRO_W / 2 - 0.22), PRO_H - 0.14, 0, 0.16, 0.16, PRO_SEC, 0, [0.12, 0.13, 0.14], "ceil"],    // a pipe
             [ (PRO_W / 2 - 0.44), PRO_H - 0.10, 0, 0.09, 0.09, PRO_SEC, 0, [0.17, 0.10, 0.07], "ceil"],
-            [0, PRO_H - 0.07, PRO_SEC / 2 - 0.10, PRO_W, 0.16, 0.20, 0, [0.15, 0.15, 0.16], "ceil"]
+            /* a rib at the joint: two pillars and a beam */
+            [-(PRO_W / 2 - 0.05), PRO_H / 2, PRO_SEC / 2 - 0.12, 0.16, PRO_H, 0.22, 0, [0.15, 0.15, 0.16], "wall"],
+            [ (PRO_W / 2 - 0.05), PRO_H / 2, PRO_SEC / 2 - 0.12, 0.16, PRO_H, 0.22, 0, [0.15, 0.15, 0.16], "wall"],
+            [0, PRO_H - 0.07, PRO_SEC / 2 - 0.12, PRO_W, 0.20, 0.22, 0, [0.15, 0.15, 0.16], "ceil"]
         ];
+        /* the same section with a doorway cut into one wall: that wall and its
+           panelling become a piece on each side of the opening and a lintel */
+        function proCut(side) {
+            const out = [], long = (PRO_SEC - DOOR_GAP) / 2, off = DOOR_GAP / 2 + long / 2;
+            PRO_PARTS.forEach(function (p) {
+                if (p[9] !== side) { out.push(p); return; }
+                [-off, off].forEach(function (z) { const q = p.slice(); q[2] = z; q[5] = long; out.push(q); });
+                if (p[4] === PRO_H) out.push([p[0], (PRO_H + DOOR_H) / 2, 0, p[3], PRO_H - DOOR_H, DOOR_GAP, 0, p[7], "wall", side]);
+            });
+            return out;
+        }
+        const PRO_CUT = { "-1": proCut(-1), "1": proCut(1) };
+        function doorAt(i) { return PRO_DOORS.filter(function (d) { return d.sec === i; })[0] || null; }
+
         const pro = {
             active: false, t: 0, walked: 0, phase: 0, stepN: 0, side: 1,
-            roll: 0, dip: 0, lookPitch: 0, flash: 0, warm: 0, fallT: -1, blackT: -1, fade: 0,
-            moveK: 0, pace: 1, paceT: 1, wakeT: 0, up: false,
-            secs: {}, shards: [], seen: [], hinted: false, sway: 0,
+            roll: 0, dip: 0, lookPitch: 0, flash: 0, warm: 0, mem: 0, fallT: -1, blackT: -1, fade: 0,
+            moveK: 0, pace: 1, paceT: 1, wakeT: 0, up: false, talk: false,
+            secs: {}, shards: [], brokeTo: -99, seen: [], names: [], hinted: false, sway: 0,
             warmN: -1, warmT: 0, hold: null
         };
         /* the wake sequence on the floor of the room */
@@ -1208,15 +1269,56 @@
                 g.arc(i ? w - h * 0.19 : h * 0.19, h * p[1], h * 0.045, 0, 7); g.fill();
             });
         }
-        function plateTex(text) {
-            return signTex("plate:" + text, 512, 160, function (g, w, h) {
+        /* paint into a sign that already exists: the plates change as he looks */
+        function signPaint(key, w, h, paint) {
+            const tex = signTex(key, w, h, function () {});
+            const cv = signPaint.cv || (signPaint.cv = document.createElement("canvas"));
+            cv.width = w; cv.height = h;
+            paint(cv.getContext("2d"), w, h);
+            gl.activeTexture(gl.TEXTURE2);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+            gl.activeTexture(gl.TEXTURE0);
+            return tex;
+        }
+        /* A name coming apart: k 0 (whole) … 1 (nothing left to read). The
+           letters go in their own order — first one is a wrong sign, then
+           blocks, then the strips of the plate slide past each other — and
+           what stays is ██░█: something was written here. */
+        const RUIN = "█▓░█▒", WRONG = "#%&¦/";
+        function ruinName(text, k, tick) {
+            return text.split("").map(function (ch, i) {
+                const at = 0.10 + 0.62 * prand(i + text.length * 7, 17);
+                if (k < at) return ch;
+                if (k < at + 0.14) return WRONG[Math.floor(prand(i + tick, 5) * WRONG.length)];
+                if (k < 0.96) return RUIN[Math.floor(prand(i * 3 + tick, 9) * RUIN.length)];
+                return RUIN[Math.floor(prand(i * 5 + text.length, 13) * RUIN.length)];
+            }).join("");
+        }
+        function brokenPlate(key, text, k, tick) {
+            return signPaint("name:" + key, 512, 160, function (g, w, h) {
                 enamel(g, w, h);
                 g.textAlign = "center"; g.textBaseline = "middle";
                 let px = 98;
                 do { g.font = "bold " + px + "px 'Arial Narrow', Arial, sans-serif"; px -= 4; }
                 while (g.measureText(text).width > w * 0.74 && px > 30);
-                g.fillStyle = "#f3ead2";
-                g.fillText(text, w / 2, h * 0.54);
+                const now = ruinName(text, k, tick), y = h * 0.54;
+                const live = k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0;
+                if (live > 0.05) {                       // the colours part before the letters do
+                    g.fillStyle = "rgba(255,60,60," + 0.55 * live + ")"; g.fillText(now, w / 2 - 9 * live, y);
+                    g.fillStyle = "rgba(70,230,255," + 0.55 * live + ")"; g.fillText(now, w / 2 + 9 * live, y);
+                }
+                g.fillStyle = k >= 1 ? "rgba(196,186,160,0.78)" : "#f3ead2";
+                /* one width for every state, or the ruins would jump about */
+                const wide = g.measureText(now).width, max = w * 0.78;
+                g.save(); g.translate(w / 2, y); if (wide > max) g.scale(max / wide, 1); g.fillText(now, 0, 0); g.restore();
+                const strips = k > 0 ? 9 : 0;
+                for (let i = 0; i < strips; i++) {
+                    const sy = Math.floor(h * (0.16 + 0.68 * prand(i + tick, 3))), sh = 3 + Math.floor(12 * prand(i, 7 + tick));
+                    const dx = Math.round((prand(i + tick, 11) - 0.5) * (k >= 1 ? 16 : 70 * live + 8));
+                    try { g.drawImage(g.canvas, 30, sy, w - 60, sh, 30 + dx, sy, w - 60, sh); } catch (e) {}
+                }
             });
         }
         function burntTex() {
@@ -1310,39 +1412,66 @@
             drawSolid(model, 10, null, bufQuadXY, 6);
         }
 
-        function proSection(i) {
+        function proSection(i, born, solid) {
             if (pro.secs[i]) return pro.secs[i];
-            pro.secs[i] = { i: i, zc: -PRO_SEC * i, state: "solid", brokeAt: 0 };
-            return pro.secs[i];
+            const s = {
+                i: i, zc: -PRO_SEC * i, born: born, state: solid ? "solid" : "wire",
+                door: doorAt(i), lamp: PRO_LAMPS.indexOf(i) >= 0, brokeAt: 0, walls: true, sounded: !!solid, fly: []
+            };
+            /* the cubes that fly in while it compiles: target, start offset, spin */
+            for (let k = 0; k < 18; k++) {
+                s.fly.push([(prand(i, 10 + k) - 0.5) * PRO_W, prand(i, 30 + k) * PRO_H, (prand(i, 50 + k) - 0.5) * PRO_SEC,
+                            (prand(i, 70 + k) - 0.5) * 7, (prand(i, 90 + k) - 0.3) * 5, -prand(i, 110 + k) * 7, prand(i, 130 + k) * 6]);
+            }
+            pro.secs[i] = s;
+            return s;
         }
-        /* a section goes: its pieces become flying shards */
-        function proBreak(s) {
-            if (!s || s.state !== "solid") return;
-            for (let k = 0; k < 44; k++) {
+        /* a section goes: its pieces become flying shards; walls only, or all */
+        function proBreak(s, wallsOnly) {
+            if (!s || s.state === "gone" || s.state === "breaking") return;
+            const parts = PRO_PARTS.filter(function (p) { return !wallsOnly || p[8] === "wall"; });
+            const n = wallsOnly ? 22 : 34;
+            for (let k = 0; k < n; k++) {
                 if (pro.shards.length > 420) pro.shards.shift();
-                const p = PRO_PARTS[k % PRO_PARTS.length];
+                const p = parts[k % parts.length];
                 const x = p[0] + (Math.random() - 0.5) * p[3];
                 pro.shards.push({
                     x: x, y: p[1] + (Math.random() - 0.5) * p[4], z: s.zc + p[2] + (Math.random() - 0.5) * p[5],
                     vx: Math.sign(x || 0.1) * (0.2 + Math.random() * 1.4), vy: -0.4 + Math.random() * 1.5,
-                    vz: (Math.random() - 0.5) * 1.2,
+                    vz: (Math.random() - 0.5) * 1.2 + (s.zc > cam.z ? 0.6 : -0.3),
                     rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6,
                     wx: (Math.random() - 0.5) * 7, wy: (Math.random() - 0.5) * 7, wz: (Math.random() - 0.5) * 7,
                     s: 0.16 + Math.random() * 0.42, c: p[7], t: 0, life: 2.6 + Math.random() * 1.4
                 });
             }
-            s.state = "breaking"; s.brokeAt = pro.t;
+            if (wallsOnly) s.walls = false;
+            else { s.state = "breaking"; s.brokeAt = pro.t; }
+            proEmit("shatter", { z: s.zc, near: Math.abs(s.zc - cam.z) < 9, walls: !!wallsOnly });
         }
 
         function proStart() {
             pro.active = true; pro.t = 0; pro.walked = 0; pro.phase = 0; pro.stepN = 0; pro.side = 1;
-            pro.roll = 0; pro.dip = 0; pro.lookPitch = -0.02; pro.flash = 0; pro.warm = 0;
-            pro.moveK = 0; pro.pace = 1; pro.paceT = 1; pro.wakeT = 0; pro.up = false;
-            pro.fallT = -1; pro.blackT = -1; pro.fade = 0; pro.secs = {}; pro.shards = []; pro.seen = [];
+            pro.roll = 0; pro.dip = 0; pro.lookPitch = -0.02; pro.flash = 0; pro.warm = 0; pro.mem = 0;
+            pro.moveK = 0; pro.pace = 1; pro.paceT = 1; pro.wakeT = 0; pro.up = false; pro.talk = false;
+            pro.fallT = -1; pro.blackT = -1; pro.fade = 0; pro.secs = {}; pro.shards = []; pro.brokeTo = -99;
+            pro.seen = []; pro.names = PRO_DOORS.map(function () { return { look: 0, k: 0, tick: -1 }; });
             pro.hinted = false; pro.sway = 0; pro.bobY = 0; pro.warmN = -1; pro.warmT = 0; pro.hold = null; pro.vy = pro.vz = 0;
-            for (let i = PRO_FIRST; i <= PRO_LAST; i++) proSection(i);
+            pro.x = 0; pro.swayX = 0; pro.dx = 0; pro.dz = -1;
+            /* what is already there when he opens his eyes: two behind, four ahead */
+            for (let i = -2; i <= 3; i++) proSection(i, -9, true);
+            PRO_DOORS.forEach(function (d) { if (d !== PRO_OWN) brokenPlate(d.key, plateText(d), 0, 0); });
             proWakePose(0);
             proEmit("start");
+        }
+        function plateText(d) { return (opts.plates && opts.plates[d.key]) || d.key.toUpperCase(); }
+        /* the camera is not his any more: straight to his feet in the room */
+        function skipIntro() {
+            if (!pro.active && !wk.active && !director) return;
+            pro.active = false; wk.active = false; director = null;
+            pro.fade = 0; pro.flash = 0; pro.shards = []; pro.secs = {}; pro.hold = null;
+            wakeSkip();
+            resetInput();
+            grab();
         }
         /* sitting against the left wall, head on his knees → standing */
         function proWakePose(t) {
@@ -1358,9 +1487,9 @@
 
         /* the shots at his own door: the demo asks for one with each line */
         const PRO_SHOTS = {
-            door:   { eye: [-0.92, PRO_EYE, PRO_OWN.z + 0.10], at: [1.25, 1.38, PRO_OWN.z] },
-            plate:  { eye: [ 0.12, 1.60,    PRO_OWN.z + 0.04], at: [1.25, 1.62, PRO_OWN.z] },
-            handle: { eye: [-0.30, 1.56,    PRO_OWN.z - 0.10], at: [1.25, 1.02, PRO_OWN.z - 0.34] },
+            door:   { eye: [-0.96, PRO_EYE, PRO_OWN.z + 0.10], at: [1.38, 1.34, PRO_OWN.z] },
+            plate:  { eye: [ 0.20, 1.58,    PRO_OWN.z + 0.04], at: [1.38, PLATE_Y, PRO_OWN.z] },
+            handle: { eye: [-0.20, 1.52,    PRO_OWN.z - 0.08], at: [1.38, 1.02, PRO_OWN.z - 0.36] },
             floor:  { eye: [-0.55, 1.56,    PRO_OWN.z + 0.10], at: [0.35, 0.00, PRO_OWN.z + 0.55] }
         };
         function proShot(name, dur) {
@@ -1379,7 +1508,7 @@
             if (name === "crack") { pro.shake = 1; return; }
             pro.fallT = 0; pro.vy = 0; pro.vz = 0;
             pro.lookPitch = cam.pitch; pro.roll = cam.roll;
-            for (let i = PRO_FALL_FROM; i <= PRO_LAST; i++) proBreak(pro.secs[i]);
+            Object.keys(pro.secs).forEach(function (key) { proBreak(pro.secs[key], false); });
             proEmit("fall");
         }
 
@@ -1388,6 +1517,7 @@
             const t = pro.t;
             Object.keys(pro.secs).forEach(function (key) {
                 const s = pro.secs[key];
+                if (s.state === "wire" && s.i < PRO_LAST && t - s.born >= PRO_COMPILE) s.state = "solid";
                 if (s.state === "breaking" && t - s.brokeAt > 0.14) s.state = "gone";
             });
 
@@ -1401,7 +1531,7 @@
                 cam.y += pro.vy * dt;
                 cam.pitch = Math.max(-1.45, pro.lookPitch - 0.75 * k * k);
                 cam.roll = pro.roll + 0.9 * k * k;
-                pro.flash = 0.35 * Math.pow(k, 2.2);
+                pro.flash = (opts.glitch > 0.2 ? 0.8 : 0.3) * Math.pow(k, 2.0);     // into white; hardly at all in the photosafe mode
                 stepShards(dt);
                 if (pro.fallT >= PRO_FALL_T && pro.blackT < 0) {
                     pro.blackT = 0; pro.fade = 1; pro.flash = 0;
@@ -1423,6 +1553,7 @@
                     pro.up = true; pro.lookPitch = cam.pitch;
                     resetLook();                  // a key he is already holding counts
                     proEmit("up");
+                    grab();
                 }
                 return;
             }
@@ -1449,31 +1580,43 @@
                 return;
             }
 
-            /* --- look: his own, within a stiff neck --- */
-            cam.yaw -= lookX;
-            pro.lookPitch = Math.max(-0.7, Math.min(0.55, pro.lookPitch - lookY));
+            /* --- look: his own, all the way round, as in the room --- */
+            cam.yaw = wrapYaw(cam.yaw - lookX);
+            pro.lookPitch = clampPitch(pro.lookPitch - lookY);
 
-            /* --- walk: only forward makes progress; back is a shuffle ---
+            /* --- walk: the way he is facing, as in the room ---
                Speed and the whole body run off one smooth cycle (pro.phase,
                one unit per step). The first version gave each step its own
                lurch and snapped the head to the other side on every footfall,
                which read as a limp; this one sways, sinks and rises. */
             const kk = input.keys;
-            let f = input.f;
+            let f = input.f, sd = input.s;
             if (kk.KeyW || kk.ArrowUp) f += 1;
-            if (kk.KeyS || kk.ArrowDown) f -= 0.35;
-            f = Math.max(-0.35, Math.min(1, f));
-            const moving = Math.abs(f) > 0.05;
+            if (kk.KeyS || kk.ArrowDown) f -= 1;
+            if (kk.KeyD || kk.ArrowRight) sd += 1;
+            if (kk.KeyA || kk.ArrowLeft) sd -= 1;
+            const push = Math.min(1, Math.hypot(f, sd));
+            const moving = push > 0.05;
+            if (moving) {
+                const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), h = Math.hypot(f, sd);
+                pro.dx = (-sy * f + cy * sd) / h;
+                pro.dz = (-cy * f - sy * sd) / h;
+            }
             if (moving && !pro.hinted) { pro.hinted = true; proEmit("moving"); }
             /* setting off and stopping take about half a second each way,
                and a line being heard slows him down (setPace) */
-            pro.moveK += ((moving ? Math.abs(f) : 0) - pro.moveK) * Math.min(1, dt * 2.6);
-            pro.pace += (pro.paceT - pro.pace) * Math.min(1, dt * 1.8);
+            pro.moveK += ((moving ? push * (f < 0 ? 0.6 : 1) : 0) - pro.moveK) * Math.min(1, dt * 2.6);
+            /* …and a name he is about to read does too */
+            pro.pace += (Math.min(pro.paceT, stepNames(dt) ? 0.55 : 1) - pro.pace) * Math.min(1, dt * 1.8);
             const gait = pro.moveK * pro.pace;
             if (gait > 0.01) {
                 const before = Math.floor(pro.phase);
                 pro.phase += dt * (PRO_SPEED / PRO_STRIDE) * gait * 0.86;
-                const nz = Math.min(1.6, cam.z - PRO_SPEED * gait * (f < 0 ? -1 : 1) * dt);
+                let nz = cam.z + PRO_SPEED * gait * pro.dz * dt;
+                pro.x = Math.max(-0.62, Math.min(0.62, pro.x + PRO_SPEED * gait * pro.dx * dt));
+                /* behind him the floor is gone: stop short of the lip */
+                if (pro.brokeTo > -90) nz = Math.min(nz, -PRO_SEC * pro.brokeTo - PRO_SEC / 2 - 0.55);
+                nz = Math.min(nz, 1.6);
                 if (nz < cam.z) pro.walked += cam.z - nz;
                 cam.z = nz;
                 if (Math.floor(pro.phase) !== before) {
@@ -1489,7 +1632,8 @@
             pro.sway = 0; pro.dip = 0; pro.roll = 0;
             pro.bobY = damp(pro.bobY, BOB_AMP * Math.sin(Math.PI * pro.phase) * pro.moveK, 6, dt);
             const swing = Math.sin(Math.PI * pro.phase);
-            cam.x = damp(cam.x, 0.045 * weak * Math.sin(Math.PI * pro.phase * 0.5) * pro.moveK, 3, dt);
+            pro.swayX = damp(pro.swayX, 0.045 * weak * Math.sin(Math.PI * pro.phase * 0.5) * pro.moveK, 3, dt);
+            cam.x = pro.x + pro.swayX;
             /* dazed: one leg lands heavier, the shoulders roll with it */
             pro.dazeDip = damp(pro.dazeDip || 0, -0.032 * weak * Math.pow(Math.abs(swing), 0.7) * (swing > 0 ? 1 : 0.5) * pro.moveK, 9, dt);
             pro.dazeRoll = damp(pro.dazeRoll || 0, 0.022 * weak * swing * pro.moveK + 0.005 * weak * Math.sin(t * 0.7), 5, dt);
@@ -1498,17 +1642,42 @@
                         + Math.sin(2 * Math.PI * pro.phase) * 0.007 * pro.moveK;
             cam.roll = pro.dazeRoll;
 
-            /* --- the rooms he passes: a second of when they were open --- */
+            /* --- the corridor writes itself ahead and falls apart behind --- */
+            const here = Math.round(-cam.z / PRO_SEC);
+            const ahead = Math.min(PRO_LAST, Math.ceil((-cam.z + PRO_AHEAD) / PRO_SEC));
+            for (let i = here; i <= ahead; i++) {
+                const s = proSection(i, t, false);
+                if (!s.sounded && s.state === "wire") { s.sounded = true; proEmit("compile", { z: s.zc }); }
+            }
+            Object.keys(pro.secs).forEach(function (key) {
+                const s = pro.secs[key];
+                /* the near edge of the section is PRO_BEHIND behind him: it goes */
+                if ((s.state === "solid" || s.state === "wire") && s.zc - PRO_SEC / 2 > cam.z + PRO_BEHIND) {
+                    proBreak(s, false);
+                    pro.brokeTo = Math.max(pro.brokeTo, s.i);
+                }
+            });
+
+            /* --- memories: each waits a few steps for the line before it --- */
+            if (pro.mem < PRO_MEM.length && pro.walked >= PRO_MEM[pro.mem] + (pro.talk ? PRO_MEM_WAIT : 0)) {
+                const n = pro.mem++;
+                pro.flash = 1;
+                proEmit("memory", { n: n + 1, pose: { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw } });
+                /* the third: the walls of the section ahead give way while he watches */
+                if (n === 2) proBreak(proSection(PRO_TORN, t, false), true);
+            }
+            pro.flash = Math.max(0, pro.flash - dt * 4.2);
+
+            /* --- the rooms he passes --- */
             PRO_DOORS.forEach(function (d, n) {
-                if (pro.seen[n] || cam.z > d.z + PRO_WARM_AT) return;
+                if (d === PRO_OWN || pro.seen[n] || cam.z > d.z + 0.4) return;
                 pro.seen[n] = true;
-                pro.warmN = n; pro.warmT = 0;
                 proEmit("door", { n: n + 1, key: d.key, pos: [d.side * PRO_W / 2, 1.5, d.z] });
             });
             if (pro.warmN >= 0) {
                 pro.warmT += dt;
                 const w = pro.warmT / PRO_WARM_T;
-                pro.warm = w >= 1 ? 0 : sm(0, 0.22, w) * (1 - sm(0.5, 1, w));
+                pro.warm = w >= 1 ? 0 : 0.85 * sm(0, 0.24, w) * (1 - sm(0.45, 1, w));
                 if (w >= 1) pro.warmN = -1;
             }
 
@@ -1519,6 +1688,31 @@
                 proEmit("own-door");
             }
             stepShards(dt);
+        }
+
+        /* The names. A plate counts as looked at when it is near and within
+           38° of where he is facing; half a second later it breaks, wherever
+           he is looking by then. Returns true while there is one to read. */
+        function stepNames(dt) {
+            let reading = false;
+            PRO_DOORS.forEach(function (d, n) {
+                const s = pro.names[n], sec = pro.secs[d.sec];
+                if (d === PRO_OWN || !s || !sec || sec.state !== "solid" || s.k >= 1) return;
+                const dx = d.side * (PRO_W / 2 + DOOR_IN) - cam.x, dz = d.z - cam.z, dist = Math.hypot(dx, dz);
+                const off = Math.abs(wrapYaw(Math.atan2(-dx, -dz) - cam.yaw));
+                const seen = dist < PLATE_NEAR && off < 0.66 && Math.abs(pro.lookPitch) < 0.55;
+                if (s.k === 0) {
+                    if (seen) { s.look += dt; reading = true; }
+                    if (s.look < PLATE_CLEAR) return;
+                    proEmit("name", { n: n + 1, key: d.key, pos: [d.side * PRO_W / 2, PLATE_Y, d.z] });
+                    pro.warmN = n; pro.warmT = -0.45;       // the doorway opens as the last letter goes
+                }
+                s.k = Math.min(1, s.k + dt / PLATE_BREAK);
+                const tick = s.k >= 1 ? 99 : Math.floor(s.k * PLATE_BREAK / 0.055);
+                if (tick !== s.tick) { s.tick = tick; brokenPlate(d.key, plateText(d), s.k, tick); }
+                reading = true;
+            });
+            return reading;
         }
 
         function stepShards(dt) {
@@ -1616,9 +1810,11 @@
             const b = director.to;
             director = null;
             wk.active = false;
-            cam.x = b.x; cam.z = b.z; cam.y = EYE_H; cam.yaw = b.yaw; cam.pitch = b.pitch; cam.roll = 0; cam.bob = 0;
+            cam.x = b.x; cam.z = b.z; cam.y = EYE_H; cam.yaw = wrapYaw(b.yaw); cam.pitch = clampPitch(b.pitch); cam.roll = 0; cam.bob = 0;
+            gait.vx = gait.vz = 0;
             wake = 1;
-            resetInput();
+            resetLook();
+            grab();
         }
         /* Reading something in the room: the camera steps up to it and stays
            there until release(). The two instruments are read square on, from
@@ -1630,6 +1826,9 @@
                 const side = id === "gauge1" ? -1 : 1;
                 eye = [g[0] - side * 0.80, EYE_H - 0.02, g[2]];
                 at = [g[0] + side * 0.30, id === "gauge1" ? 1.10 : 1.16, g[2]];   // low, so the plate clears the caption
+            } else if (id === "fusebox") {
+                eye = [FUSEBOX[0], EYE_H - 0.02, 1.05];
+                at = [FUSEBOX[0], 1.20, 2.25];
             } else if (id === "door") at = [DOOR[0], 1.6, DOOR[2]];
             else {
                 const p = { pylon1: PYLON1, pylon2: PYLON2, pylon3: PYLON3 }[id];
@@ -1637,7 +1836,7 @@
                 at = [p[0], 1.45, p[2]];
             }
             const a = beatLookAngles(eye, at);
-            cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw));
+            cam.yaw = wrapYaw(cam.yaw);
             direct({ x: eye[0], y: eye[1], z: eye[2], yaw: a.yaw, pitch: a.pitch }, dur || 0.75);
             return true;
         }
@@ -1651,100 +1850,81 @@
         /* draw the corridor instead of the room */
         function renderCorridor(t, view, proj) {
             const U = progScene.u;
-            /* emergency light: a dim amber lamp every other door. The last
-               stretch only comes up as he gets there; one lamp is dying. */
-            const dying = pro.fallT >= 0 ? 0 : 1 - 0.75 * Math.min(1, pro.shake || 0) * (Math.sin(t * 40) > 0 ? 1 : 0);
-            const lamps = PRO_LAMPS.map(function (z, i) {
-                const near = Math.max(0, Math.min(1, (z + 13 - cam.z) / 3));
-                const on = i < 2 ? 1 : near;
-                const buzz = i === 1 ? (Math.sin(t * 5.3) * Math.sin(t * 2.1 + 1) > -0.55 ? 1 : 0.55)
-                           : (i === 3 ? (Math.sin(t * 7.9) * Math.sin(t * 3.7) > -0.40 ? 1 : 0.6) : 1);   // by the third door: the plate stays readable
-                return { p: [0, PRO_H - 0.24, z], i: 1.22 * on * buzz * dying, d: Math.abs(z - cam.z) };
+            const list = Object.keys(pro.secs).map(function (key) { return pro.secs[key]; });
+            const written = function (s) { return s.state === "wire" ? Math.max(0, Math.min(s.i >= PRO_LAST ? 0.42 : 1, (pro.t - s.born) / PRO_COMPILE)) : 1; };
+            /* emergency light: a dim amber lamp by every door, each coming up
+               with its section; one is dying, and all of them drop with the floor */
+            const dying = 1 - 0.75 * Math.min(1, pro.shake || 0) * (Math.sin(t * 40) > 0 ? 1 : 0);
+            const lamps = list.filter(function (s) { return s.lamp && s.state !== "gone" && s.state !== "breaking"; }).map(function (s) {
+                const buzz = s.i === 5 ? (Math.sin(t * 5.3) * Math.sin(t * 2.1 + 1) > -0.55 ? 1 : 0.62)
+                           : (s.i === 8 ? (Math.sin(t * 7.9) * Math.sin(t * 3.7) > -0.40 ? 1 : 0.6) : 1);   // the plate under it stays readable
+                return { p: [0, PRO_H - 0.24, s.zc], i: 1.22 * written(s) * buzz * dying, d: Math.abs(s.zc - cam.z) };
             }).sort(function (a, b) { return a.d - b.d; });
+            const L = function (n) { return lamps[n] || { p: [0, -50, 0], i: 0, d: 99 }; };
             /* a memory lights the corridor from its own doorway */
             const wd = pro.warmN >= 0 ? PRO_DOORS[pro.warmN] : null;
             const third = wd && pro.warm > 0.02
-                ? { p: [wd.side * (PRO_W / 2 - 0.35), 1.5, wd.z], i: 1.25 * pro.warm } : lamps[2];
-            [[U.uL0, U.uI0, lamps[0]], [U.uL1, U.uI1, lamps[1]], [U.uL2, U.uI2, third]].forEach(function (x) {
+                ? { p: [wd.side * (PRO_W / 2 - 0.35), 1.5, wd.z], i: 1.25 * pro.warm } : L(2);
+            [[U.uL0, U.uI0, L(0)], [U.uL1, U.uI1, L(1)], [U.uL2, U.uI2, third]].forEach(function (x) {
                 gl.uniform3fv(x[0], x[2].p); gl.uniform1f(x[1], x[2].i);
             });
             gl.uniform3f(U.uLampTint, 1.18, 0.80 + 0.10 * pro.warm, 0.56);
-            gl.uniform1f(U.uFogD, 0.085);
+            gl.uniform1f(U.uFogD, 0.088);
             gl.uniform1f(U.uCorrupt, 0);
             gl.uniform1f(U.uWake, 1);
             gl.uniform1f(U.uCompile, 1);
 
-            /* the dark under it, once the floor has gone */
-            if (pro.fallT >= 0) drawSolid(mMul(mTranslate(0, -26, cam.z - 10), mScale(90, 1, 130)), 5, null, bufQuadXZ, 6);
+            /* the abyss under it all: black that moves */
+            drawSolid(mMul(mTranslate(0, -26, cam.z - 10), mScale(90, 1, 130)), 5, null, bufQuadXZ, 6);
 
-            Object.keys(pro.secs).forEach(function (key) {
-                const s = pro.secs[key];
-                if (s.state === "gone" || Math.abs(s.zc - cam.z) > 34) return;
-                gl.uniform1f(U.uCompile, s.state === "breaking" ? 0.12 : 1);
-                PRO_PARTS.forEach(function (p) {
-                    drawSolid(mMul(mTranslate(p[0], p[1], s.zc + p[2]), mScale(p[3], p[4], p[5])), 9, p[7], bufCube, 36);
-                });
-            });
-            gl.uniform1f(U.uCompile, 1);
             const box = function (x, y, z, sx, sy, sz, c, ry) {
                 let m = mTranslate(x, y, z);
                 if (ry) m = mMul(m, mRotY(ry));
                 drawSolid(mMul(m, mScale(sx, sy, sz)), 9, c, bufCube, 36);
             };
-            const ends = pro.fallT < 0;
-            /* the way back is sealed, the way on is a dead end */
-            box(0, PRO_H / 2, 3.1, PRO_W, PRO_H, 0.2, [0.13, 0.13, 0.14]);
-            if (ends) {
-                box(0, PRO_H / 2, PRO_END, PRO_W, PRO_H, 0.2, [0.12, 0.12, 0.13]);
-                box(0, 1.55, PRO_END + 0.12, 1.1, 0.9, 0.05, [0.02, 0.025, 0.03]);       // a dead window
-                box(0, 1.55, PRO_END + 0.15, 1.1, 0.04, 0.04, [0.15, 0.15, 0.16]);
-                box(0, 1.55, PRO_END + 0.15, 0.04, 0.9, 0.04, [0.15, 0.15, 0.16]);
-            }
-            PRO_LAMPS.forEach(function (z) {
-                if (!ends && z < -28) return;
-                box(0, PRO_H - 0.03, z, 0.34, 0.07, 0.62, [0.16, 0.13, 0.10]);
-            });
-
-            const doors = PRO_DOORS.concat(ends ? [PRO_OWN] : []);
-            doors.forEach(function (d) {
-                const x = d.side * (PRO_W / 2 - 0.03), f = [0.15, 0.145, 0.14];
-                box(x, 1.08, d.z - 0.56, 0.16, 2.16, 0.12, f);
-                box(x, 1.08, d.z + 0.56, 0.16, 2.16, 0.12, f);
-                box(x, 2.17, d.z, 0.16, 0.13, 1.24, f);
-                box(x + d.side * 0.03, 1.05, d.z, 0.10, 2.10, 1.00, d.c);
-                const ix = d.side * (PRO_W / 2 - 0.085), deep = d.c.map(function (v) { return v * 0.62; });
-                [[1.60, 0.72], [0.62, 0.86]].forEach(function (q) { box(ix, q[0], d.z, 0.015, q[1], 0.70, deep); });
-                box(d.side * (PRO_W / 2 - 0.13), 1.02, d.z - 0.38, 0.08, 0.035, 0.15, [0.42, 0.38, 0.30]);
-                box(d.side * 0.92, 0.014, d.z, 0.46, 0.02, 0.86, [0.10, 0.085, 0.07]);        // the mat
-                /* what people leave by their own door */
-                const wx = d.side * (PRO_W / 2 - 0.17);
-                if (d.by === "boots") [0.70, 0.86].forEach(function (o, i) {
-                    box(wx, 0.09, d.z - o, 0.28, 0.10, 0.10, [0.075, 0.055, 0.045], i * 0.12);
-                    box(wx + d.side * 0.08, 0.20, d.z - o, 0.12, 0.24, 0.10, [0.075, 0.055, 0.045], i * 0.12);
+            list.forEach(function (s) {
+                if (s.state === "gone" || Math.abs(s.zc - cam.z) > 34) return;
+                const k = s.state === "breaking" ? 0.12 : written(s);
+                gl.uniform1f(U.uCompile, k);
+                (s.door ? PRO_CUT[s.door.side] : PRO_PARTS).forEach(function (p) {
+                    if (!s.walls && p[8] === "wall") return;
+                    drawSolid(mMul(mTranslate(p[0], p[1], s.zc + p[2]), mScale(p[3], p[4], p[5])), 9, p[7], bufCube, 36);
                 });
-                if (d.by === "case") { box(wx, 0.20, d.z - 0.95, 0.22, 0.38, 0.56, [0.13, 0.12, 0.10]); box(wx - d.side * 0.12, 0.42, d.z - 0.95, 0.03, 0.05, 0.16, [0.3, 0.27, 0.2]); }
-                if (d.by === "books") [0, 1, 2, 3].forEach(function (i) {
-                    box(wx, 0.03 + i * 0.055, d.z - 0.86, 0.22, 0.05, 0.30, [[0.20, 0.09, 0.07], [0.10, 0.14, 0.12], [0.17, 0.15, 0.10], [0.09, 0.10, 0.16]][i], (i - 1.5) * 0.16);
-                });
+                if (s.lamp) box(0, PRO_H - 0.03, s.zc, 0.34, 0.07, 0.62, [0.16, 0.13, 0.10]);
+                if (s.door && s.walls) drawDoor(box, s.door);
+                /* cubes flying in while it compiles */
+                if (s.state === "wire") {
+                    const e = 1 - Math.pow(1 - k, 3), r = 1 - e;
+                    if (s.i < PRO_LAST || k < 0.42) {
+                        gl.uniform1f(U.uCompile, 0);
+                        s.fly.forEach(function (c) {
+                            const m = mMul(mMul(mTranslate(c[0] + c[3] * r, c[1] + c[4] * r, s.zc + c[2] + c[5] * r),
+                                                mMul(mRotY(c[6] + k * 4), mRotX(c[6] * 0.7 + k * 3))),
+                                           mScale(0.55 * r + 0.04, 0.55 * r + 0.04, 0.55 * r + 0.04));
+                            drawSolid(m, 9, [0.2, 0.2, 0.2], bufCube, 36);
+                        });
+                    }
+                    /* the scan front: a wire lattice across the corridor, sweeping
+                       through the section toward him as it is written — the walls
+                       run along the line of sight, this is what he sees face-on */
+                    gl.uniform1f(U.uCompile, 0);
+                    const sweep = s.i < PRO_LAST ? e : 0.5 + 0.35 * Math.sin(t * 0.9);      // past his door it never gets through
+                    drawSolid(mMul(mTranslate(0, PRO_H / 2, s.zc - PRO_SEC / 2 + PRO_SEC * sweep), mScale(PRO_W + 0.6, PRO_H + 0.3, 1)), 9, [0.2, 0.2, 0.2], bufQuadXY, 6);
+                }
             });
+            gl.uniform1f(U.uCompile, 1);
 
-            /* the name plates: on a wedge by the near jamb, turned toward
-               whoever is walking up — readable without turning the head */
-            PRO_DOORS.forEach(function (d) {
-                const text = (opts.plates && opts.plates[d.key]) || d.key.toUpperCase();
-                const ry = d.side < 0 ? 0.56 : -0.56;
-                const base = mMul(mTranslate(d.side * (PRO_W / 2 - 0.27), 1.64, d.z + 0.92), mRotY(ry));
-                drawSolid(mMul(base, mScale(0.60, 0.205, 0.03)), 9, [0.10, 0.10, 0.11], bufCube, 36);
-                const live = 0.80 + 0.10 * Math.sin(t * 1.7 + d.z) + 0.35 * (wd === d ? pro.warm : 0);
-                drawSign(mMul(base, mMul(mTranslate(0, 0, 0.018), mScale(0.56, 0.175, 1))), plateTex(text), live, 0);
+            /* the plates: screwed to the leaf, at eye level */
+            PRO_DOORS.forEach(function (d, n) {
+                const s = pro.secs[d.sec];
+                if (!s || !s.walls || s.state === "gone" || s.state === "breaking" || written(s) < 0.9) return;
+                const own = d === PRO_OWN, name = pro.names[n] || { k: 0 };
+                const m = mMul(mTranslate(d.side * (PRO_W / 2 + DOOR_IN - 0.022), PLATE_Y, d.z), mRotY(-d.side * Math.PI / 2));
+                const glowK = own ? 0.62 + 0.22 * (Math.sin(t * 13) * Math.sin(t * 3.1) > 0.2 ? 1 : 0)
+                    : (name.k >= 1 ? 0.46 + 0.05 * Math.sin(t * 9 + d.z) : 0.86 + 0.06 * Math.sin(t * 1.7 + d.z) + 0.3 * Math.sin(Math.PI * name.k));
+                drawSign(mMul(m, mMul(mTranslate(0, 0, 0.004), mScale(PLATE_W, PLATE_H, 1))),
+                         own ? burntTex() : signs["name:" + d.key], glowK, own ? 1 : 0.75 * Math.sin(Math.PI * name.k) + (name.k >= 1 ? 0.18 : 0));
             });
-            if (ends) {
-                /* his: on the leaf at eye height, dead and still arguing with itself */
-                const m = mMul(mTranslate(PRO_W / 2 - 0.105, 1.62, PRO_OWN.z), mRotY(-Math.PI / 2));
-                drawSolid(mMul(m, mScale(0.62, 0.215, 0.03)), 9, [0.07, 0.065, 0.06], bufCube, 36);
-                drawSign(mMul(m, mMul(mTranslate(0, 0, 0.018), mScale(0.58, 0.18, 1))), burntTex(),
-                         0.62 + 0.22 * (Math.sin(t * 13) * Math.sin(t * 3.1) > 0.2 ? 1 : 0), 1);
-            }
 
             /* shards falling away */
             gl.uniform1f(U.uCompile, 0.985);
@@ -1755,32 +1935,99 @@
                                mScale(sc, sc * 0.6, sc * 0.9));
                 drawSolid(m, 9, s.c, bufCube, 36);
             });
+            gl.uniform1f(U.uCompile, 1);
+
+            /* a figure at the end of the corridor, only while a memory flashes */
+            const fz = cam.z - 9.5;
+            if (pro.flash > 0.05 && pro.fallT < 0) {
+                drawSolid(mMul(mTranslate(0, 0.88, fz), mScale(0.46, 1.76, 0.22)), 1, [0, 0, 0], bufCube, 36);
+                drawSolid(mMul(mTranslate(0, 1.86, fz), mScale(0.26, 0.28, 0.24)), 1, [0, 0, 0], bufCube, 36);
+            }
 
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.depthMask(false);
-            /* the memory itself: the leaf is not there, the room is */
+            /* the memory itself: the leaf fades out of the frame and the room
+               behind it comes in — a cross-fade, so the plate goes too */
             if (wd && pro.warm > 0.01) {
-                const m = mMul(mTranslate(wd.side * (PRO_W / 2 - 0.115), 1.06, wd.z), mRotY(-wd.side * Math.PI / 2));
+                const m = mMul(mTranslate(wd.side * (PRO_W / 2 + DOOR_IN - 0.07), DOOR_H / 2, wd.z), mRotY(-wd.side * Math.PI / 2));
+                gl.blendColor(0, 0, 0, Math.min(1, pro.warm * 1.15));
+                gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
                 gl.uniform1f(U.uFogD, 0.02);
-                drawSign(mMul(m, mScale(1.00, 2.10, 1)), roomTex(pro.warmN), 0.70 * pro.warm, 0);
+                drawSign(mMul(m, mScale(DOOR_GAP - 0.10, DOOR_H - 0.06, 1)), roomTex(pro.warmN), 0.60, 0);
+                gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             }
             lamps.forEach(function (l) {
-                if (l.i > 0.01 && l.d < 22 && (ends || l.p[2] > -28)) glow(view, proj, [0, PRO_H - 0.16, l.p[2]], [1.2, 0.8], [1.0, 0.55, 0.24], l.i * 1.1);
+                if (l.i > 0.01 && l.d < 22) glow(view, proj, [0, PRO_H - 0.16, l.p[2]], [1.2, 0.8], [1.0, 0.55, 0.24], l.i * 1.1);
             });
-            /* a picture lamp over every plate, a red pilot over every door */
-            PRO_DOORS.forEach(function (d) {
-                glow(view, proj, [d.side * (PRO_W / 2 - 0.32), 1.78, d.z + 0.96], [0.62, 0.42], [1.0, 0.80, 0.48], 0.26);
-                glow(view, proj, [d.side * (PRO_W / 2 - 0.16), 2.32, d.z], [0.26, 0.26], [1.0, 0.16, 0.10], 0.55 + 0.25 * Math.sin(t * 2.2 + d.z));
+            list.forEach(function (s) {
+                if (s.state === "wire") glow(view, proj, [0, PRO_H / 2, s.zc], [3.2, 3.2], [0.25, 1.0, 0.8], 0.16 * (1 - written(s)));
+            });
+            if (pro.flash > 0.05 && pro.fallT < 0) glow(view, proj, [0, 1.2, fz - 0.6], [4.5, 5.5], [0.85, 1.0, 1.0], pro.flash * 1.3);
+            /* a red pilot over every door, a picture lamp over every plate */
+            PRO_DOORS.forEach(function (d, n) {
+                const s = pro.secs[d.sec];
+                if (!s || !s.walls || s.state !== "solid") return;
+                const own = d === PRO_OWN, name = pro.names[n] || { k: 0 };
+                if (!own) glow(view, proj, [d.side * (PRO_W / 2 - 0.04), PLATE_Y + 0.17, d.z], [0.80, 0.34], [1.0, 0.80, 0.48], 0.22 * (1 - 0.65 * name.k));
+                glow(view, proj, [d.side * (PRO_W / 2 - 0.08), DOOR_H + 0.20, d.z], [0.26, 0.26], [1.0, 0.16, 0.10],
+                     own ? (Math.sin(t * 9.0) * Math.sin(t * 2.3) > 0 ? 0.75 : 0.10) : 0.55 + 0.25 * Math.sin(t * 2.2 + d.z));
                 if (wd === d && pro.warm > 0.02) {
-                    glow(view, proj, [d.side * (PRO_W / 2 - 0.4), 1.25, d.z], [2.6, 3.4], [1.0, 0.66, 0.30], 0.16 * pro.warm);
+                    glow(view, proj, [d.side * (PRO_W / 2 - 0.25), 1.25, d.z], [2.6, 3.4], [1.0, 0.66, 0.30], 0.16 * pro.warm);
                     glow(view, proj, [d.side * 0.7, 0.06, d.z], [2.4, 0.5], [1.0, 0.66, 0.30], 0.35 * pro.warm);
                 }
             });
-            if (ends) glow(view, proj, [PRO_W / 2 - 0.16, 2.32, PRO_OWN.z], [0.26, 0.26], [1.0, 0.16, 0.10],
-                           Math.sin(t * 9.0) * Math.sin(t * 2.3) > 0 ? 0.75 : 0.10);
             gl.depthMask(true);
             gl.disable(gl.BLEND);
+        }
+
+        /* A bedroom door in its opening (proCut leaves the gap): a jamb on
+           each side as deep as the wall, a header, a sill, the leaf DOOR_IN
+           behind the wall face, its two sunk panels, hinges, a handle on a
+           rose, the plate's steel backing with four screws, and a mat. */
+        function drawDoor(box, d) {
+            const S = d.side, wall = PRO_W / 2, own = d === PRO_OWN;
+            const frame = [0.165, 0.150, 0.130], steel = [0.42, 0.38, 0.30];
+            const jx = S * (wall + 0.10), jw = 0.26, jz = DOOR_GAP / 2 - 0.03;
+            [-1, 1].forEach(function (e) {
+                box(jx, DOOR_H / 2, d.z + e * jz, jw, DOOR_H, 0.075, frame);
+                box(S * (wall - 0.012), DOOR_H / 2 + 0.03, d.z + e * (jz + 0.085), 0.035, DOOR_H + 0.12, 0.11, frame);   // the architrave on the wall
+            });
+            box(jx, DOOR_H - 0.03, d.z, jw, 0.075, DOOR_GAP, frame);
+            box(S * (wall - 0.012), DOOR_H + 0.045, d.z, 0.035, 0.11, DOOR_GAP + 0.22, frame);
+            box(jx, 0.018, d.z, jw, 0.036, DOOR_GAP, steel.map(function (v) { return v * 0.5; }));
+            /* the leaf */
+            const face = S * (wall + DOOR_IN), leafW = DOOR_GAP - 0.14, leafH = DOOR_H - 0.09;
+            box(face + S * 0.03, leafH / 2 + 0.03, d.z, 0.06, leafH, leafW, d.c);
+            const deep = d.c.map(function (v) { return v * 0.55; }), lit = d.c.map(function (v) { return v * 1.35; });
+            /* sunk panels: a dark field with a lit lower edge. The upper one stops under the plate */
+            [[1.17, 0.50], [0.46, 0.62]].forEach(function (q) {
+                box(face - S * 0.002, q[0], d.z, 0.012, q[1], leafW - 0.26, deep);
+                box(face - S * 0.006, q[0] - q[1] / 2, d.z, 0.018, 0.018, leafW - 0.24, lit);
+                [-1, 1].forEach(function (e) { box(face - S * 0.004, q[0], d.z + e * (leafW / 2 - 0.125), 0.014, q[1], 0.014, lit); });
+            });
+            [0.35, 1.02, 1.80].forEach(function (y) { box(face - S * 0.006, y, d.z + leafW / 2 - 0.005, 0.03, 0.13, 0.035, steel); });
+            /* the handle: a rose, a neck, a lever */
+            const hz = d.z - leafW / 2 + 0.085, polish = own ? [0.20, 0.19, 0.17] : steel;      // nobody has worn his down
+            box(face - S * 0.008, 1.02, hz, 0.018, 0.20, 0.055, polish);
+            box(face - S * 0.035, 1.05, hz, 0.05, 0.026, 0.026, polish);
+            box(face - S * 0.060, 1.05, hz + 0.055, 0.022, 0.026, 0.135, polish);
+            /* the steel under the plate, and its screws */
+            box(face - S * 0.008, PLATE_Y, d.z, 0.022, PLATE_H + 0.045, PLATE_W + 0.045, own ? [0.07, 0.065, 0.06] : [0.13, 0.125, 0.12]);
+            [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+                box(face - S * 0.021, PLATE_Y + a * (PLATE_H / 2 + 0.010), d.z + b * (PLATE_W / 2 + 0.010), 0.010, 0.016, 0.016, steel);
+            }); });
+            box(S * (wall - 0.36), 0.016, d.z, 0.48, 0.02, 0.86, [0.10, 0.085, 0.07]);        // the mat
+            /* what people leave by their own door */
+            const wx = S * (wall - 0.17);
+            if (d.by === "boots") [0.86, 1.02].forEach(function (o, i) {
+                box(wx, 0.09, d.z - o, 0.28, 0.10, 0.10, [0.075, 0.055, 0.045], i * 0.12);
+                box(wx + S * 0.08, 0.20, d.z - o, 0.12, 0.24, 0.10, [0.075, 0.055, 0.045], i * 0.12);
+            });
+            if (d.by === "case") { box(wx, 0.20, d.z - 1.05, 0.22, 0.38, 0.56, [0.13, 0.12, 0.10]); box(wx - S * 0.12, 0.42, d.z - 1.05, 0.03, 0.05, 0.16, [0.3, 0.27, 0.2]); }
+            if (d.by === "books") [0, 1, 2, 3].forEach(function (i) {
+                box(wx, 0.03 + i * 0.055, d.z - 1.0, 0.22, 0.05, 0.30, [[0.20, 0.09, 0.07], [0.10, 0.14, 0.12], [0.17, 0.15, 0.10], [0.09, 0.10, 0.16]][i], (i - 1.5) * 0.16);
+            });
         }
 
         /* QA: run the world `sec` seconds ahead in 1/30 s steps (the
@@ -1793,7 +2040,7 @@
         function pause(on) {
             paused = !!on;
             resetInput();
-            if (paused) dropLock();
+            if (paused) dropLock(); else grab();
         }
         function qaAdvance(sec, hold) {
             if (!running) return;
@@ -1806,7 +2053,8 @@
             }
             render((tNow - t0) / 1000);
             return { stage: pro.active ? "corridor" : (wk.active ? "wake" : "free"), walked: pro.walked,
-                     up: pro.up, atDoor: !!pro.hold, doors: pro.seen.filter(Boolean).length, shards: pro.shards.length, wakeT: wk.t };
+                     up: pro.up, atDoor: !!pro.hold, doors: pro.seen.filter(Boolean).length, shards: pro.shards.length, wakeT: wk.t,
+                     mem: pro.mem, names: pro.names.map(function (n) { return +n.k.toFixed(2); }), wire: Object.keys(pro.secs).filter(function (k) { return pro.secs[k].state === "wire"; }).length };
         }
 
         function ctxAttribs() {
@@ -1876,12 +2124,27 @@
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         }
 
+        const PIX_CAP = 2.3e6;
+        let renderK = 1, slowT = 0, fastT = 0, raised = 0;
+        /* one frame's real length in seconds; steps the picture down quickly,
+           back up slowly and only twice, so it never hunts */
+        function govern(sec) {
+            if (window.__voidScale || !(sec > 0) || sec > 0.25) return;    // a hitch is not a slow machine
+            if (sec > 0.0235) { slowT += sec; fastT = 0; } else { fastT += sec; slowT = Math.max(0, slowT - sec); }
+            if (slowT > 0.9 && renderK > 0.5) { renderK = Math.max(0.5, renderK * 0.84); slowT = 0; }
+            if (fastT > 9 && renderK < 1 && raised < 2) { renderK = Math.min(1, renderK * 1.12); fastT = 0; raised++; }
+        }
         function resize() {
             if (!canvas || !gl) return;
             /* phones lose more to fill-rate than they gain in sharpness —
                cap the backing store and let the browser upscale */
             const cap = (window.innerWidth <= 820) ? 1.35 : 1.75;
-            const dpr = Math.min(window.devicePixelRatio || 1, cap);
+            const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+            /* A 2K or 4K window asked for four to eight million shaded pixels
+               a frame: the head turned at fifteen frames a second. The picture
+               is capped at PIX_CAP and drawn smaller still if frames are slow
+               (govern); the browser scales it up, the interface over it stays sharp. */
+            const dpr = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(PIX_CAP / area)) * (window.__voidScale || renderK);
             const w = Math.max(1, Math.round(canvas.clientWidth  * dpr));
             const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
             if (canvas.width !== w || canvas.height !== h) {
@@ -1914,6 +2177,10 @@
             gl.uniformMatrix4fv(progGlow.u.uView, false, view);
             gl.uniform3fv(progGlow.u.uCenter, center);
             gl.uniform2fv(progGlow.u.uSize, size);
+            if (warmK > 0.01 && !pro.active && color[2] >= color[0]) {
+                const top = Math.max(color[0], color[1], color[2]);
+                color = [color[0] + (top - color[0]) * warmK, color[1] + (top * 0.74 - color[1]) * warmK, color[2] + (top * 0.40 - color[2]) * warmK];
+            }
             gl.uniform3fv(progGlow.u.uColor, color);
             gl.uniform1f(progGlow.u.uIntensity, intensity);
             bindGeom(progGlow, bufQuadXY);
@@ -1927,6 +2194,7 @@
             if (!t0) t0 = now;
             /* never negative: qaAdvance() may have run the clock ahead */
             const dt = Math.max(0, Math.min(0.05, (now - tNow) / 1000 || 0.016));
+            govern((now - tNow) / 1000);
             const before = tNow;
             tNow = now;
             const t = (now - t0) / 1000;
@@ -1942,6 +2210,7 @@
         }
 
         function step(dt, t) {
+            stepRoom(dt);
 
             /* Drain the look delta EVERY frame, before anyone decides
                whether they are allowed to spend it.
@@ -1981,7 +2250,8 @@
                 cam.pitch = a.pitch + (b.pitch - a.pitch) * e;
                 cam.roll = 0;
                 wake = 1;
-                resetInput();
+                /* the shot spends no look, and it does not let go of the keys
+                   for him either: W held through a plate still walks after it */
                 if (opts.onWake) opts.onWake(t, wake);
                 return;
             }
@@ -2078,9 +2348,10 @@
 
             if (standing && !arrived) {
                 /* look — spending the delta drained at the top of the frame */
-                cam.yaw   -= lookX;
-                cam.pitch -= lookY;
-                cam.pitch = Math.max(-1.2, Math.min(1.0, cam.pitch));
+                /* all the way round, as often as he likes: the yaw has no
+                   stops in the room, it is only folded back into −π…π */
+                cam.yaw   = wrapYaw(cam.yaw - lookX);
+                cam.pitch = clampPitch(cam.pitch - lookY);
 
                 /* walk */
                 const k = input.keys;
@@ -2187,7 +2458,7 @@
                    the eye through the ceiling slab or under the grid — today
                    that holds only because the bob amplitude happens to be
                    small and the minimum ceiling happens to be generous. */
-                cam.y = Math.max(0.30, Math.min(wstate.room.h - 0.35, cam.y));
+                cam.y = Math.max(0.30, Math.min(hNow - 0.35, cam.y));
 
                 if (opts.onMove) {
                     const g = guidePos();
@@ -2235,6 +2506,8 @@
             gl.uniformMatrix4fv(progScene.u.uProj, false, proj);
             gl.uniformMatrix4fv(progScene.u.uView, false, view);
             gl.uniform1f(progScene.u.uTime, t);
+            gl.uniform1f(progScene.u.uWarm, pro.active ? 0 : warmK);
+            gl.uniform1f(progScene.u.uPaper, 0);
             gl.uniform1f(progScene.u.uGlitch, gAmt);
             gl.uniform1f(progScene.u.uWake, 0.25 + 0.75 * wake);
             gl.uniform3f(progScene.u.uCam, cam.x, cam.y, cam.z);
@@ -2249,7 +2522,7 @@
                duty lamp (drawCeiling): a faint pool on the beams he wakes up
                under. The moment the pylon starts, the slot is its again. */
             if (wstate.lamps.lamp2 || lampFailT.lamp2 > 0 || vo.lamp2 != null) gl.uniform3f(progScene.u.uL2, PYLON2[0], 2.6, PYLON2[2]);
-            else gl.uniform3f(progScene.u.uL2, 1.1, wstate.room.h - 0.9, -4.9);
+            else gl.uniform3f(progScene.u.uL2, 1.1, hNow - 0.9, -4.9);
             /* null-deref anomaly: the lamps reach for something that is
                not there. Each one drops out on its own rhythm, so it reads
                as failing hardware rather than as a global dimmer. */
@@ -2301,7 +2574,7 @@
                Floor stays oversized so the grid still runs off into fog
                beyond the walls; the walls are what make it a place. */
             const rm = wstate.room;
-            const hw = rm.w / 2, zN = -rm.d + 2.4, zS = 2.4, hh = rm.h;
+            const hw = rm.w / 2, zN = -rm.d + 2.4, zS = 2.4, hh = hNow;
 
             /* Anchored to the wall plane, not to DOOR[2]: the walk clamp in
                step() is derived from rm.d too, so tying both to zN is what
@@ -2313,17 +2586,24 @@
             drawSolid(mMul(mTranslate(0, 0, 0), mScale(120, 1, 120)), 0, null, bufQuadXZ, 6);
 
             const wallC = [0.085, 0.10, 0.115];
+            const paper = function (k) { gl.uniform1f(progScene.u.uPaper, k); };
             /* side walls, as flat boxes so they catch the lamp light */
+            paper(1);
             drawSolid(mMul(mTranslate(-hw, hh / 2, (zN + zS) / 2), mScale(0.3, hh, rm.d)), 1,
                       wallC, bufCube, 36);
             drawSolid(mMul(mTranslate( hw, hh / 2, (zN + zS) / 2), mScale(0.3, hh, rm.d)), 1,
                       wallC, bufCube, 36);
             /* south wall, behind the player where they woke up */
+            paper(2);
             drawSolid(mMul(mTranslate(0, hh / 2, zS), mScale(rm.w, hh, 0.3)), 1, wallC, bufCube, 36);
             /* ceiling — low enough to feel closed, dark enough to forget */
+            paper(3);
             drawSolid(mMul(mTranslate(0, hh, (zN + zS) / 2), mScale(rm.w, 0.3, rm.d)), 1,
                       [0.05, 0.06, 0.07], bufCube, 36);
+            paper(0);
             drawCeiling(t, view, proj, rm, hw, zN, zS, hh);
+            drawFusebox(zS, hh);
+            paper(2);
 
             /* north wall, split around the doorway so the door reads as a
                hole in a wall rather than a slab standing in the dark */
@@ -2333,7 +2613,9 @@
                       wallC, bufCube, 36);
             drawSolid(mMul(mTranslate( (gap / 2 + side / 2), hh / 2, zN), mScale(side, hh, 0.3)), 1,
                       wallC, bufCube, 36);
-            drawSolid(mMul(mTranslate(0, hh - 0.6, zN), mScale(gap, 1.2, 0.3)), 1, wallC, bufCube, 36);
+            /* the lintel reaches down to the frame however high the ceiling is */
+            drawSolid(mMul(mTranslate(0, (hh + 3.8) / 2, zN), mScale(gap, Math.max(0.2, hh - 3.8), 0.3)), 1, wallC, bufCube, 36);
+            paper(0);
 
             /* the barrier: panels the player raises or lowers from code.
                `barrier` is how many segments are up, 0..4 — a wall across
@@ -2611,10 +2893,12 @@
             glow(view, proj, [TERMINAL[0] + 0.12, 1.16, TERMINAL[2] + 0.34], [3.4, 3.0], [0.35, 0.85, 1.0], 0.55 * (0.35 + 0.65 * wake));
             glow(view, proj, [TERMINAL[0] + 0.12, 1.16, TERMINAL[2] + 0.34], [1.5, 1.3], [0.65, 1.0, 1.0], 0.85 * (0.35 + 0.65 * wake));
             /* the CRT's cold light washing the ceiling over the desk */
-            glow(view, proj, [TERMINAL[0] - 0.6, wstate.room.h - 0.7, TERMINAL[2] + 1.8], [7.5, 3.2], [0.30, 0.80, 0.90],
+            glow(view, proj, [TERMINAL[0] - 0.6, hNow - 0.7, TERMINAL[2] + 1.8], [7.5, 3.2], [0.30, 0.80, 0.90],
                  0.10 * (0.35 + 0.65 * wake));
+            /* the fuse box's own pilot light */
+            glow(view, proj, [FUSEBOX[0] + 0.21, 1.83, 2.10], [0.42, 0.42], [1.0, 0.55, 0.18], 0.34 + 0.10 * Math.sin(t * 2.1));
             /* the overhead lamp's duty glow (drawCeiling), barely there */
-            glow(view, proj, [1.1, wstate.room.h - 0.84, -4.9], [0.75, 0.45], [1.0, 0.55, 0.25],
+            glow(view, proj, [1.1, hNow - 0.84, -4.9], [0.75, 0.45], [1.0, 0.55, 0.25],
                  0.16 + 0.04 * Math.sin(t * 1.3));
             if (lv1 > 0.05) {
                 const k1 = Math.min(2.2, lv1 / 0.85);
@@ -2655,7 +2939,7 @@
             /* the interlock: a red strobe over the partition while the rams work */
             if (vo.strobe > 0 && Math.sin(t * 38) > 0.2) {
                 glow(view, proj, [0, 1.3, zN + 5.4], [rm.w * 0.9, 3.2], [1.0, 0.16, 0.10], 0.42 * vo.strobe);
-                glow(view, proj, [0, wstate.room.h - 0.5, zN + 5.4], [1.2, 1.2], [1.0, 0.25, 0.12], 0.9 * vo.strobe);
+                glow(view, proj, [0, hNow - 0.5, zN + 5.4], [1.2, 1.2], [1.0, 0.25, 0.12], 0.9 * vo.strobe);
             }
             /* a door that will not take the command: the frame flashes red */
             if (vo.doorFlash > 0) {
@@ -2713,6 +2997,7 @@
             gl.uniformMatrix4fv(progDust.u.uView, false, view);
             gl.uniform3f(progDust.u.uCam, cam.x, cam.y, cam.z);
             gl.uniform1f(progDust.u.uTime, t);
+            gl.uniform1f(progDust.u.uWarm, warmK);
             gl.bindBuffer(gl.ARRAY_BUFFER, bufDust);
             gl.enableVertexAttribArray(progDust.a.aPos);
             gl.vertexAttribPointer(progDust.a.aPos, 3, gl.FLOAT, false, 12, 0);
@@ -2759,6 +3044,50 @@
            (its duty glow is drawn with the other lights). It follows the
            room's height from /etc/void.conf like the walls do, and takes the
            terminal's cold light like every kind-1 solid. */
+        /* the box on the south wall: cover, sticker, four notches and an arrow */
+        function drawFusebox(zS, hh) {
+            const x = FUSEBOX[0], face = zS - 0.15, steel = [0.15, 0.16, 0.165];
+            drawSolid(mMul(mTranslate(x, 1.50, face - 0.06), mScale(0.66, 0.86, 0.12)), 1, steel, bufCube, 36);
+            [-0.18, 0.18].forEach(function (dx) {                          // conduits up to the ceiling
+                drawSolid(mMul(mTranslate(x + dx, (1.93 + hh) / 2, face - 0.05), mScale(0.05, Math.max(0.1, hh - 1.93), 0.05)), 1, [0.11, 0.115, 0.12], bufCube, 36);
+            });
+            drawSolid(mMul(mTranslate(x + 0.21, 1.83, face - 0.125), mScale(0.035, 0.035, 0.02)), 1, [0.80, 0.42, 0.10], bufCube, 36);
+            const lab = opts.labels && opts.labels.fusebox;
+            drawSign(mMul(mMul(mTranslate(x, 1.46, face - 0.125), mRotY(Math.PI)), mScale(0.58, 0.66, 1)), fuseTex(lab || ["", ""]), 0.30, 0);
+        }
+        function fuseTex(lines) {
+            return signTex("fuse:" + lines.join("|"), 448, 512, function (g, w, h) {
+                const b = g.createLinearGradient(0, 0, w, h);
+                b.addColorStop(0, "#4a4f50"); b.addColorStop(1, "#33383a");
+                g.fillStyle = b; g.fillRect(0, 0, w, h);
+                for (let i = 0; i < 60; i++) {                             // wear
+                    g.fillStyle = "rgba(" + (i % 2 ? "10,10,10" : "150,150,140") + ",0.07)";
+                    g.fillRect(w * prand(i, 3), h * prand(i, 5), 30 * prand(i, 7), 2);
+                }
+                g.fillStyle = "#c9a227"; g.fillRect(34, 40, w - 68, 150);
+                g.fillStyle = "#17140c"; g.textAlign = "center"; g.textBaseline = "middle";
+                lines.slice(0, 2).forEach(function (l, i) {
+                    let px = i ? 34 : 44;
+                    do { g.font = "bold " + px + "px 'Arial Narrow', Arial, sans-serif"; px -= 2; } while (g.measureText(l).width > w - 100 && px > 12);
+                    g.fillText(l, w / 2, i ? 150 : 92);
+                });
+                /* scratched with a nail: four strokes and an arrow forward */
+                const stroke = function (pts, lw, c) {
+                    g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round";
+                    g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke();
+                };
+                for (let i = 0; i < 4; i++) {
+                    const x = 74 + i * 50, top = 262 + 10 * prand(i, 11), bot = 398 + 14 * prand(i, 13), lean = 10 * (prand(i, 17) - 0.5);
+                    stroke([[x + 3, top + 3], [x + lean + 3, bot + 3]], 12, "rgba(0,0,0,0.45)");
+                    stroke([[x, top], [x + lean, bot]], 8, "#e9e4d2");
+                }
+                [["rgba(0,0,0,0.45)", 12, 3], ["#e9e4d2", 8, 0]].forEach(function (s) {
+                    stroke([[290 + s[2], 330 + s[2]], [384 + s[2], 326 + s[2]]], s[1], s[0]);
+                    stroke([[352 + s[2], 296 + s[2]], [386 + s[2], 326 + s[2]], [354 + s[2], 360 + s[2]]], s[1], s[0]);
+                });
+            });
+        }
+
         function drawCeiling(t, view, proj, rm, hw, zN, zS, hh) {
             const steel = [0.11, 0.12, 0.13], dark = [0.06, 0.065, 0.07], pipe = [0.13, 0.13, 0.14];
             const mid = (zN + zS) / 2;
@@ -2809,32 +3138,66 @@
             input.keys[e.code] = true;
             if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") {
                 e.preventDefault();
-                tryInteract();
+                if (!e.repeat) tryInteract();
             }
-            if (/^(KeyW|KeyA|KeyS|KeyD|Arrow)/.test(e.code)) e.preventDefault();
+            if (/^(KeyW|KeyA|KeyS|KeyD|Arrow)/.test(e.code)) {
+                e.preventDefault();
+                /* he walks: the mouse is his head from the first step on */
+                if (!e.repeat) grab();
+            }
         }
         function onKeyUp(e) { input.keys[e.code] = false; }
+        /* Alt-Tab with W held: the keyup goes to another window, and he used
+           to walk on by himself until the key was pressed again. */
+        function onBlur() { input.keys = Object.create(null); dragging = false; pendX = pendY = 0; }
 
-        /* Pointer Lock hands out garbage on the frames it engages and
-           releases: the browser reports the jump between the cursor's real
-           screen position and the locked origin as one movementX/Y. A human
-           hand does not travel 220px between two mousemove events at 60Hz,
-           let alone at 1000Hz — anything that big is the browser talking,
-           not the player. */
-        const LOOK_SPIKE_PX = 220;
-        /* Chrome and Firefox each send one stale movement on the edge of a
-           lock, and Chrome on Windows often a second one a frame later —
-           the cursor's warp back to the centre. Drop two. */
-        const LOOK_SKIP = 2;
-        let lookSkip = LOOK_SKIP;     // moves left to drop after (re)locking
+        /* ---------- the mouse, as his head -------------------------------
+           wrapYaw / clampPitch are the only two limits in the room: none
+           sideways, 80° up and down.
+
+           What the browser sends under Pointer Lock is not always the hand.
+             • On the edge of a lock comes the jump between the cursor's real
+               position and the locked origin: everything in the first
+               LOOK_SETTLE ms is thrown away.
+             • Now and then a single event carries a screen-sized jump out of
+               nothing (Chrome on Windows). The first cut dropped EVERY move
+               over 220 px — and with it every quick turn of the head on a 2K
+               screen, where one frame of a flick is 300 px and more: the view
+               stuck and lurched exactly when he turned fast. Now a jump out
+               of nothing only waits for the next event: a hand goes on in the
+               same direction and both are spent; a glitch does not, and it is
+               forgotten. */
+        const PITCH_LIM = 80 * Math.PI / 180;
+        const LOOK_GAIN = 0.0026;       // radians per pixel of mouse travel
+        const LOOK_SETTLE = 60;         // ms after a lock
+        const LOOK_JUMP = 160;          // px in one event, out of a quiet hand
+        const LOOK_MAX = 900;           // px: no event turns him further than this
+        function wrapYaw(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+        function clampPitch(p) { return Math.max(-PITCH_LIM, Math.min(PITCH_LIM, p)); }
+        let lookFrom = 0;                        // performance.now() from which moves count
+        let lastMag = 0, lastMoveAt = 0, pendX = 0, pendY = 0;
 
         function onMouseMove(e) {
-            if (!running || !locked) return;
-            if (lookSkip > 0) { lookSkip--; return; }
-            const mx = e.movementX || 0, my = e.movementY || 0;
-            if (Math.abs(mx) > LOOK_SPIKE_PX || Math.abs(my) > LOOK_SPIKE_PX) return;
-            input.look[0] += mx * 0.0026;
-            input.look[1] += my * 0.0026;
+            if (!running || !locked || paused) return;
+            const now = performance.now();
+            if (now < lookFrom) return;
+            let mx = e.movementX || 0, my = e.movementY || 0;
+            if (!mx && !my) return;
+            const mag = Math.hypot(mx, my);
+            if (mag > LOOK_MAX) { mx *= LOOK_MAX / mag; my *= LOOK_MAX / mag; }
+            /* how fast the hand was going a moment ago; quiet for 80 ms is quiet */
+            const was = now - lastMoveAt < 80 ? lastMag : 0;
+            lastMag = mag; lastMoveAt = now;
+            if (pendX || pendY) {
+                const same = mx * pendX + my * pendY > 0 && mag > 0.2 * Math.hypot(pendX, pendY);
+                if (same) { input.look[0] += pendX * LOOK_GAIN; input.look[1] += pendY * LOOK_GAIN; }
+                pendX = pendY = 0;
+            } else if (mag > LOOK_JUMP && mag > 5 * was + 40) {
+                pendX = mx; pendY = my;
+                return;
+            }
+            input.look[0] += mx * LOOK_GAIN;
+            input.look[1] += my * LOOK_GAIN;
         }
         let dragging = false, lastX = 0, lastY = 0;
 
@@ -2851,8 +3214,9 @@
             input.look[0] = input.look[1] = 0;
             dragging = false;
             lastX = lastY = 0;
-            lookSkip = LOOK_SKIP;
-            cam.pitch = Math.max(-1.2, Math.min(1.0, cam.pitch));
+            lastMag = 0; pendX = pendY = 0;
+            lookFrom = performance.now() + LOOK_SETTLE;
+            cam.pitch = clampPitch(cam.pitch);
         }
         function resetInput() {
             resetLook();
@@ -2860,18 +3224,49 @@
             input.keys = Object.create(null);
         }
 
+        /* Who may turn the head right now: nobody while a menu, a shot, the
+           chair or the ending has the camera. */
+        function owns() {
+            if (!running || paused || director || wk.active || cut.active || arrived || seatTarget > 0) return false;
+            if (pro.active) return pro.up && !pro.hold && pro.fallT < 0;
+            return !(bridge.active && bridge.hold);
+        }
+        /* ---------- taking the mouse -------------------------------------
+           Standing up, «Продолжить» in the pause menu, the end of a shot and
+           the first step all give the head back to the mouse by themselves.
+           Before this, only a click on the picture did, and nothing said so:
+           after Escape → «Продолжить» he could walk and could not turn.
+
+           The browser may say no: Chrome refuses for a second and a quarter
+           after the player's own Escape, and wants a click or a key first.
+           So it is asked again a few times; if it still refuses, the demo
+           puts up «клик — осматриваться мышью» (opts.onLock). */
+        let grabTimer = 0, grabTries = 0;
+        function touchOnly() {
+            try { return window.matchMedia("(hover: none) and (pointer: coarse)").matches; } catch (e) { return false; }
+        }
+        function grab(again) {
+            clearTimeout(grabTimer);
+            if (again !== true) grabTries = 0;
+            if (locked || !canvas || !canvas.requestPointerLock || touchOnly()) return;
+            if (!running || paused || arrived || seatTarget > 0 || cut.active) return;
+            if (typeof document.hasFocus === "function" && !document.hasFocus()) return;
+            const retry = function () {
+                clearTimeout(grabTimer);
+                if (!locked && ++grabTries < 5) grabTimer = setTimeout(function () { grab(true); }, 420);
+            };
+            try {
+                /* Chrome returns a promise and rejects it when the lock is
+                   refused; a try/catch cannot see that */
+                const p = canvas.requestPointerLock();
+                if (p && typeof p.then === "function") p.then(null, retry);
+            } catch (err) { retry(); }
+        }
+
         function onDown(e) {
             if (!running || paused || seated > 0 || seatTarget > 0 || cut.active) return;
-            if (canvas.requestPointerLock && !locked) {
-                /* Chrome returns a promise here and rejects it when the lock
-                   is refused (Escape cooldown, unfocused document). A
-                   try/catch cannot see an async rejection, so swallow it
-                   explicitly and let the drag fallback carry the look. */
-                try {
-                    const p = canvas.requestPointerLock();
-                    if (p && typeof p.catch === "function") p.catch(function () {});
-                } catch (err) { /* fall through to drag */ }
-            }
+            grab();
+            /* until (or unless) the lock comes, the button held is a drag */
             dragging = true; lastX = e.clientX; lastY = e.clientY;
         }
         function onMove(e) {
@@ -2897,6 +3292,9 @@
         function onLockChange() {
             const was = locked;
             locked = (document.pointerLockElement === canvas);
+            if (locked) clearTimeout(grabTimer);
+            /* the lock came after he had already sat down or opened the menu */
+            if (locked && (paused || seatTarget > 0 || arrived)) { dropLock(); locked = false; return; }
             /* Both edges matter. Losing the lock leaves whatever the browser
                buffered in input.look; gaining it makes the next event a
                teleport and leaves lastX/lastY pointing at wherever the cursor
@@ -2960,10 +3358,12 @@
            world can change at solve time while the screen still shows the
            old room until the camera is looking. null = the world's own. */
         const vo = { lamp1: null, lamp2: null, fog: null, rings: null, door: null, bolts: null,
-                     doorMode: null, doorFlash: 0, strobe: 0, holdBarrier: false, fault: null, pulse: null };
+                     doorMode: null, doorFlash: 0, strobe: 0, holdBarrier: false, fault: null, pulse: null,
+                     warm: null, h: null };
         function voClear() {
             vo.lamp1 = vo.lamp2 = vo.fog = vo.rings = vo.door = vo.bolts = vo.doorMode = null;
             vo.doorFlash = 0; vo.strobe = 0; vo.holdBarrier = false; vo.fault = null; vo.pulse = null;
+            vo.warm = vo.h = null;
         }
         const rbeat = { active: false, go: false, t: 0, waitT: 0, spec: null, home: null, look: null,
                        endLook: null, lastPhase: "", fired: {} };
@@ -3029,6 +3429,10 @@
                     vo.door = beatEaseInOut((ta - 0.8) / 1.6);
                     vo.doorMode = ta > 0.8 ? 2 : 1;
                 } else { vo.door = vo.bolts = vo.doorMode = null; }
+            } else if (k === "shadow") {
+                /* the first light: the cold goes out of the room, the ceiling lifts */
+                vo.warm = before ? 0 : (act ? beatEaseInOut(ta / 3.0) : null);
+                vo.h = before ? spec.fromH || 5 : null;
             } else if (k === "door") {
                 /* door.c: the runaway loop stutters and stops; the leaves are there */
                 if (before) { vo.doorMode = 0; vo.door = -1; }
@@ -3178,13 +3582,15 @@
             seated = 0; seatTarget = 0; standPose = null;
             enabled = {
                 terminal: true, pylon1: false, pylon2: false, pylon3: false,
-                gauge1: false, gauge2: false, door: false
+                gauge1: false, gauge2: false, fusebox: false, door: false
             };
             /* a new run: the partition stands where the world says, at once */
             for (let i = 0; i < 4; i++) barrierSunk[i] = i >= wstate.room.barrier ? 1 : 0;
             lampFailT.lamp1 = lampFailT.lamp2 = 0;
             rbeat.active = false; beatQueue.length = 0; voClear();
             syncGeometry();
+            warmK = wstate.warm ? 1 : 0;
+            hNow = wstate.room.h;
             guideId = "terminal";
             cut.active = false; cut.fade = 0; cut.t = 0; cut.beats = {};
             t0 = 0; tNow = performance.now(); qaHold = false;
@@ -3196,6 +3602,7 @@
 
             window.addEventListener("keydown", onKeyDown);
             window.addEventListener("keyup", onKeyUp);
+            window.addEventListener("blur", onBlur);
             document.addEventListener("mousemove", onMouseMove);
             document.addEventListener("pointerlockchange", onLockChange);
             /* A refused lock (Chrome's ~1.25s Escape cooldown) fires this and
@@ -3219,6 +3626,8 @@
             raf = 0;
             window.removeEventListener("keydown", onKeyDown);
             window.removeEventListener("keyup", onKeyUp);
+            window.removeEventListener("blur", onBlur);
+            clearTimeout(grabTimer);
             document.removeEventListener("mousemove", onMouseMove);
             document.removeEventListener("pointerlockchange", onLockChange);
             document.removeEventListener("pointerlockerror", onLockChange);
@@ -3238,6 +3647,8 @@
            player brushes past the desk — but standing up has to re-arm it,
            or they can never sit back down. */
         function rearm() { arrived = false; resetLook(); }
+        /* up from the desk, on his feet, the mouse his again */
+        function stand() { sit(false); rearm(); grab(); }
 
         function setMove(f, s) { input.f = f; input.s = s; }
         /* Same gate as the mouse: a delta produced while the desk, the ending
@@ -3278,6 +3689,7 @@
                 };
             }
             wstate.alice = !!w.alice;
+            wstate.warm = !!w.warm;
             if (typeof w.anchors === "boolean") wstate.anchors = w.anchors;
             wstate.fault = !!w.fault;
         }
@@ -3297,12 +3709,12 @@
                    spun the view through two whole turns on the way down — the
                    180–360° snap at the desk. The same direction, folded into
                    −π..π, turns the short way, both sitting and standing up. */
-                cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw));
+                cam.yaw = wrapYaw(cam.yaw);
                 standPose = { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch };
             }
             seatTarget = on ? 1 : 0;
             resetInput();
-            if (on) dropLock();
+            if (on) { clearTimeout(grabTimer); dropLock(); }
         }
         function entityDistance() {
             return Math.hypot(ent.x - TERMINAL[0], ent.z - TERMINAL[2]);
@@ -3320,7 +3732,9 @@
             start: start, stop: stop, supported: supported,
             setMove: setMove, addLook: addLook, interact: tryInteract,
             setWorld: setWorld, setScreen: setScreen, refreshScreen: refreshScreen,
-            rearm: rearm,
+            rearm: rearm, stand: stand, grab: grab, owns: owns,
+            locked: function () { return locked; },
+            directed: function () { return !!director; },
             setInteractable: setInteractable, setGuide: setGuide,
             playCutscene: playCutscene,
             playBridge: playBridge,
@@ -3342,6 +3756,7 @@
             qaAdvance: qaAdvance, pause: pause,
             shot: proShot, cue: proCue, focus: focus, endShot: endShot, setPower: setPower,
             /* the demo slows his walk while a memory is being said (1 = normal) */
+            setTalk: function (on) { pro.talk = !!on; }, skipIntro: skipIntro,
             setPace: function (k) { pro.paceT = Math.max(0.2, Math.min(1, +k || 1)); },
             reach: REACH
         };

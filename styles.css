@@ -738,9 +738,9 @@
         animation: rain-fall linear infinite;
     }
     @keyframes rain-fall {
-        from { transform: translateY(-20vh); opacity: 0.0; }
+        from { transform: translateY(calc(-20vh / var(--vu, 1))); opacity: 0.0; }
         20%  { opacity: 0.7; }
-        to   { transform: translateY(120vh); opacity: 0; }
+        to   { transform: translateY(calc(120vh / var(--vu, 1))); opacity: 0; }
     }
 
     /* central floating crystal — sits in the negative space between
@@ -1297,7 +1297,7 @@
     .load-bar-wrap {
         position: relative;
         width: 480px;
-        max-width: 80vw;
+        max-width: calc(80vw / var(--vu, 1));
     }
     .load-bar {
         width: 100%;
@@ -1337,7 +1337,7 @@
 
     .load-log {
         width: 480px;
-        max-width: 80vw;
+        max-width: calc(80vw / var(--vu, 1));
         height: 132px;
         overflow: hidden;
         position: relative;
@@ -1576,7 +1576,7 @@
     body.epilepsy-safe .boot-btn::before { display: none !important; }
     body.big-font { font-size: 16px; }
     body.big-font .body-text { font-size: 17px; line-height: 1.7; }
-    body.big-font .slide-title { font-size: clamp(22px, 2.3vw, 30px); }
+    body.big-font .slide-title { font-size: clamp(22px, calc(2.3vw / var(--vu, 1)), 30px); }
     body.big-font .boot-btn { font-size: 18px; }
 
     /* ============================================================
@@ -2521,6 +2521,7 @@
         border: 1px solid rgba(91, 231, 255, 0.22);
         cursor: pointer;
     }
+    .demo-game .dg-pause-box button[hidden] { display: none; }
     .demo-game .dg-pause-box button:hover,
     .demo-game .dg-pause-box button:focus-visible { background: rgba(91, 231, 255, 0.16); border-color: var(--cyan); outline: none; }
     .demo-game .dg-pause-box kbd { font: 12px "Courier New", monospace; color: rgba(230, 240, 242, 0.6); }
@@ -2568,7 +2569,7 @@
         opacity: 0.85;
     }
     .demo-game .dg-boot .dg-boot-loader {
-        width: min(520px, 80vw);
+        width: min(520px, calc(80vw / var(--vu, 1)));
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -2786,7 +2787,7 @@
         position: relative;
         background: radial-gradient(ellipse at 50% 60%, #1a0a0e 0%, #050203 70%, #000 100%);
         overflow: hidden;
-        min-height: 100vh;
+        min-height: calc(100vh / var(--vu, 1));
     }
     .demo-game .dg-game .dg-side {
         flex: 0 0 360px;
@@ -2882,7 +2883,7 @@
     .demo-game .dg-terminal .dg-term-bar .right { color: var(--ash); }
     .demo-game .dg-terminal .dg-screen {
         padding: 12px 14px;
-        max-height: 42vh;
+        max-height: calc(42vh / var(--vu, 1));
         overflow-y: auto;
         font-size: 12.5px;
         line-height: 1.55;
@@ -3161,13 +3162,13 @@
     .demo-game .dg-credits.on { display: block; }
     .demo-game .dg-cr-roll {
         position: absolute; left: 50%; top: 100%;
-        width: min(640px, 86vw);
+        width: min(640px, calc(86vw / var(--vu, 1)));
         transform: translate(-50%, 0);
         text-align: center;
         will-change: transform;
     }
     .demo-game .dg-cr-title {
-        font-size: clamp(16px, 2.4vw, 24px); letter-spacing: 0.12em; font-weight: 400;
+        font-size: clamp(16px, calc(2.4vw / var(--vu, 1)), 24px); letter-spacing: 0.12em; font-weight: 400;
         color: var(--cyan); text-shadow: 0 0 14px rgba(91, 231, 255, 0.35);
         margin: 0 0 64px;
     }
@@ -3182,7 +3183,7 @@
     }
     .demo-game .dg-cr-secret {
         position: absolute; left: 50%; top: 50%;
-        width: min(620px, 86vw); transform: translate(-50%, -50%);
+        width: min(620px, calc(86vw / var(--vu, 1))); transform: translate(-50%, -50%);
         opacity: 0; transition: opacity 0.6s ease;
         text-align: left;
     }
@@ -3324,25 +3325,28 @@
     }
 
     /* ============================================================
-       Code editor pane — a small "open in a temp file" panel that
-       slides up from the bottom of the game scene. Lets the player
-       fix a buggy snippet to advance the story.
+       THE REPAIR PANE
+       ------------------------------------------------------------
+       A grid of three rows — title bar, work, buttons — and the work
+       row is two columns: the code (with the build output under it)
+       and, beside it, what explains it. Nothing in here is positioned
+       over anything else except the slot popup, which is meant to be.
+       The type of the code is var(--code), the player's own size
+       (js/core/11b-ui-scale.js); everything else follows it.
        ============================================================ */
     .demo-game .dg-editor {
         position: absolute;
-        left: 50%;
-        bottom: 22px;
+        left: 50%; bottom: 22px;
         transform: translateX(-50%) translateY(120%);
         width: min(720px, 92%);
-        max-height: 64vh;
-        background: rgba(5, 2, 3, 0.96);
+        max-height: calc(64vh / var(--vu, 1));
+        background: #05080c;
         border: 1px solid var(--cyan);
         box-shadow: 0 0 28px rgba(91, 231, 255, 0.18);
-        border-radius: 4px;
         font-family: "Courier New", monospace;
         z-index: 80;
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
         transition: transform 0.35s ease, opacity 0.25s ease;
         opacity: 0;
         pointer-events: none;
@@ -3352,120 +3356,140 @@
         opacity: 1;
         pointer-events: auto;
     }
+    .demo-game .dg-editor [hidden] { display: none !important; }
     .demo-game .dg-editor .ed-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 12px;
+        display: flex; align-items: center; gap: 14px;
+        padding: 9px 14px;
         border-bottom: 1px solid rgba(91, 231, 255, 0.30);
-        font-size: 11px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
+        font-size: 13px;
         color: var(--cyan);
         background: rgba(91, 231, 255, 0.05);
     }
-    .demo-game .dg-editor .ed-bar .ed-file {
-        font-family: "Courier New", monospace;
-        color: var(--bone);
-        letter-spacing: 0;
-        text-transform: none;
-    }
+    .demo-game .dg-editor .ed-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .demo-game .dg-editor .ed-bar .ed-file { color: var(--bone); }
     .demo-game .dg-editor .ed-bar .ed-x {
         background: transparent;
         border: 1px solid var(--ash);
         color: var(--bone);
-        padding: 2px 8px;
+        padding: 5px 12px;
         cursor: pointer;
         font: inherit;
-        letter-spacing: 0.15em;
+        white-space: nowrap;
     }
-    .demo-game .dg-editor .ed-bar .ed-x:hover {
-        border-color: var(--blood);
-        color: var(--blood);
+    .demo-game .dg-editor .ed-bar .ed-x:hover { border-color: var(--blood); color: var(--blood); }
+
+    .demo-game .dg-editor .ed-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(290px, 31%, 480px);
+        min-height: 0;
+    }
+    .demo-game .dg-editor .ed-left {
+        display: flex; flex-direction: column;
+        min-width: 0; min-height: 0;
+        padding: 12px 14px;
+        gap: 10px;
+    }
+    .demo-game .dg-editor .ed-side {
+        min-width: 0; min-height: 0;
+        overflow-y: auto;
+        padding: 14px 16px;
+        border-left: 1px solid rgba(91, 231, 255, 0.18);
+        background: rgba(91, 231, 255, 0.025);
+        display: flex; flex-direction: column; gap: 14px;
     }
     .demo-game .dg-editor .ed-prompt {
-        padding: 10px 14px 4px;
-        font-size: 12px;
-        line-height: 1.45;
+        flex: 0 0 auto;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+        font-size: 16px; line-height: 1.4;
         color: var(--bone);
     }
+    .demo-game .dg-editor #dgEdTitle { flex: 1 1 200px; }
     .demo-game .dg-editor .ed-prompt .ed-tag {
-        display: inline-block;
-        font-size: 9px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        padding: 1px 6px;
+        font-size: 12px;
+        padding: 2px 8px;
         border: 1px solid var(--cyan);
         color: var(--cyan);
-        margin-right: 8px;
-        vertical-align: middle;
     }
-    .demo-game .dg-editor .ed-hint {
-        padding: 0 14px 6px;
-        font-size: 11px;
-        color: rgba(246, 236, 236, 0.55);
-        line-height: 1.4;
+    .demo-game .dg-editor .ed-modes { display: inline-flex; }
+    .demo-game .dg-editor .ed-modes button {
+        font: 13px/1.3 "Courier New", monospace; padding: 5px 11px; cursor: pointer;
+        color: rgba(246, 236, 236, 0.75); background: transparent;
+        border: 1px solid rgba(91, 231, 255, 0.35);
     }
-    .demo-game .dg-editor .ed-hint code {
+    .demo-game .dg-editor .ed-modes button + button { border-left: 0; }
+    .demo-game .dg-editor .ed-modes button.on { color: #04070a; background: var(--cyan); border-color: var(--cyan); }
+    .demo-game .dg-editor .ed-modes button:not(.on):hover { color: var(--cyan); }
+
+    .demo-game .dg-editor .ed-hint,
+    .demo-game .dg-editor .ed-memo {
+        font-size: 15px; line-height: 1.55;
+        color: rgba(246, 236, 236, 0.88);
+        overflow-wrap: anywhere;
+    }
+    .demo-game .dg-editor .ed-hint p, .demo-game .dg-editor .ed-memo p { margin: 0 0 8px; }
+    .demo-game .dg-editor .ed-hint .ed-how { display: block; margin-top: 10px; font-size: 13px; color: rgba(246, 236, 236, 0.62); }
+    .demo-game .dg-editor .ed-hint .al-who { font-weight: 400; color: var(--cyan); }
+    .demo-game .dg-editor :is(.ed-hint, .ed-memo) code {
         color: var(--amber);
         background: rgba(255, 196, 107, 0.08);
         padding: 1px 4px;
-        border-radius: 2px;
     }
+    /* what the player still has to find: said, with the way to it */
+    .demo-game .dg-editor .ed-clue { display: block; margin-top: 10px; padding: 9px 11px; border: 1px dashed rgba(255, 196, 107, 0.55); color: var(--amber); }
+    .demo-game .dg-editor .ed-clue button {
+        display: inline-block; margin-top: 8px; padding: 6px 12px; cursor: pointer;
+        font: 14px/1.3 "Courier New", monospace; color: var(--amber);
+        background: rgba(255, 196, 107, 0.08); border: 1px solid var(--amber);
+    }
+    .demo-game .dg-editor .ed-clue button:hover { background: var(--amber); color: #1a0f00; }
+    .demo-game .dg-editor .ed-pop .pp-wait { margin: 4px 2px 0; font-size: 14px; color: rgba(246, 236, 236, 0.75); }
+    .demo-game .dg-editor .ed-pop .ed-clue { max-width: 520px; font-size: 15px; line-height: 1.5; }
+    /* the file that holds the clue, read beside the code */
+    .demo-game .dg-editor .ed-paper { flex: 0 0 auto; border: 1px solid rgba(255, 196, 107, 0.4); }
+    .demo-game .dg-editor .ed-paper b { display: block; padding: 6px 11px; font: 13px/1.3 "Courier New", monospace; color: var(--amber); border-bottom: 1px solid rgba(255, 196, 107, 0.3); }
+    .demo-game .dg-editor .ed-paper pre { margin: 0; padding: 9px 11px; max-height: 260px; overflow: auto; font: 14px/1.5 "Courier New", monospace; color: var(--bone); white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* the engineer's memo: a card out of a pocket, two or three lines */
+    .demo-game .dg-editor .ed-memo {
+        padding: 11px 13px;
+        color: #1c1a14; background: #d9d2bd;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .demo-game .dg-editor .ed-memo b.mm-head { display: block; margin-bottom: 7px; font-weight: 700; }
+    .demo-game .dg-editor .ed-memo p:last-child { margin-bottom: 0; }
+    .demo-game .dg-editor .ed-memo code { color: #5b1c10; background: rgba(28, 26, 20, 0.10); }
     /* [ ДИАГНОСТИКА КОНТУРА ] — the room's sensors as a two-column sheet */
-    .demo-game .dg-editor .ed-hint .dz-head { display: block; color: var(--cyan); font-weight: 400; margin-bottom: 4px; }
+    .demo-game .dg-editor .ed-hint .dz-head { display: block; color: var(--cyan); font-weight: 400; margin-bottom: 6px; }
     .demo-game .dg-editor .ed-hint .dz-grid {
-        display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px;
-        font: 11px/1.35 "Courier New", monospace;
+        display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px;
+        font: 14px/1.4 "Courier New", monospace;
     }
-    .demo-game .dg-editor .ed-hint .dz-grid > span:nth-child(odd) { color: rgba(246, 236, 236, 0.5); }
+    .demo-game .dg-editor .ed-hint .dz-grid > span:nth-child(odd) { color: rgba(246, 236, 236, 0.6); }
     .demo-game .dg-editor .ed-hint .dz-grid i { font-style: normal; }
-    .demo-game .dg-editor .ed-hint .dz-grid small { color: rgba(246, 236, 236, 0.45); font-size: 10px; margin-left: 6px; }
+    .demo-game .dg-editor .ed-hint .dz-grid small { color: rgba(246, 236, 236, 0.55); font-size: 12px; margin-left: 6px; }
     .demo-game .dg-editor .ed-hint .dz-up   { color: var(--good); }
     .demo-game .dg-editor .ed-hint .dz-down { color: var(--blood); }
     .demo-game .dg-editor .ed-hint .dz-off  { color: var(--amber); }
-    .demo-game .dg-editor .ed-diag { letter-spacing: 0.06em; }
+
     .demo-game .dg-editor .ed-code {
         position: relative;
-        margin: 6px 14px;
-        flex: 1;
-        min-height: 120px;
+        flex: 1 1 0; min-height: 0;
         border: 1px solid rgba(91, 231, 255, 0.22);
         background: #04060a;
-        border-radius: 3px;
+        overflow: hidden;
     }
     /* Gutter mirrors the textarea metrics line-by-line so the numbers
        sit exactly on top of each row.  Every typographic property here
        — font-family, font-size, line-height, padding-top, white-space —
        MUST stay byte-identical to .ed-area below, otherwise the rows
        drift line by line as you scroll.  Keep them paired. */
-    /* The highlight assist: the line the build would stop on, marked in the
-       gutter (and as a band behind the code — 06-demo.js paintMarks) */
-    .demo-game .dg-editor .ed-gutter .mk {
-        font-weight: 400; color: #1a0f00;
-        background: var(--amber);
-        box-shadow: 0 0 10px rgba(255, 196, 107, 0.55);
-        border-radius: 2px; padding: 0 2px;
-    }
-    /* HARD: the sheet tears for a fifth of a second (06-demo.js edGlitchArm) */
-    .demo-game .dg-editor.glitch .ed-area,
-    .demo-game .dg-editor.glitch .ed-gutter {
-        transform: skewX(-3deg) translateX(3px);
-        text-shadow: 2px 0 rgba(255, 51, 51, 0.7), -2px 0 rgba(91, 231, 255, 0.7);
-        filter: contrast(1.4);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .demo-game .dg-editor.glitch .ed-area, .demo-game .dg-editor.glitch .ed-gutter { transform: none; }
-    }
     .demo-game .dg-editor .ed-gutter {
         position: absolute;
-        top: 0;
-        left: 0;
-        width: 38px;
-        padding: 8px 8px 8px 6px;
+        top: 0; left: 0; bottom: 0;
+        width: calc(var(--code) * 2.7);
+        padding: 10px 8px 10px 4px;
         font-family: "Courier New", monospace;
-        font-size: 12px;
-        line-height: 1.55;
+        font-size: var(--code);
+        line-height: 1.6;
         letter-spacing: 0;
         text-align: right;
         color: rgba(91, 231, 255, 0.55);
@@ -3479,160 +3503,178 @@
     }
     .demo-game .dg-editor textarea.ed-area {
         display: block;
-        width: 100%;
-        height: 100%;
-        min-height: 120px;
-        /* the left padding == gutter width (38px) + 8px breathing room,
-           keeps the cursor's column 0 visually after the gutter line */
-        padding: 8px 10px 8px 46px;
+        width: 100%; height: 100%;
+        /* the left padding == gutter width + breathing room */
+        padding: 10px 12px 10px calc(var(--code) * 2.7 + 10px);
         background: transparent;
         color: var(--slime);
         font-family: "Courier New", monospace;
-        font-size: 12px;
-        line-height: 1.55;
+        font-size: var(--code);
+        line-height: 1.6;
         letter-spacing: 0;
-        border: 0;
-        outline: 0;
-        resize: vertical;
+        border: 0; outline: 0; resize: none;
         caret-color: var(--cyan);
         tab-size: 4;
         box-sizing: border-box;
         white-space: pre;
-        overflow-y: auto;
-        overflow-x: auto;
+        overflow: auto;
     }
-    .demo-game .dg-editor .ed-hint .al-who { font-weight: 400; color: var(--cyan); }
-    /* the patch panel: a row for every place that can be wrong, tokens to click */
-    .demo-game .dg-editor .ed-patch {
-        flex: 0 0 auto; margin: 0 14px 6px; padding: 8px 10px;
-        border: 1px solid rgba(255, 196, 107, 0.35); border-radius: 3px;
-        background: rgba(255, 196, 107, 0.05);
-        max-height: 30vh; overflow-y: auto;
+    /* The highlight assist: the line the build would stop on, marked in the
+       gutter (and as a band behind the code — 06-demo.js paintMarks) */
+    .demo-game .dg-editor .ed-gutter .mk {
+        font-weight: 400; color: #1a0f00;
+        background: var(--amber);
+        padding: 0 2px;
     }
-    .demo-game .dg-editor .ed-patch[hidden], .demo-game .dg-editor .ed-actions button[hidden] { display: none !important; }
-    .demo-game .dg-editor .patch-head { font-size: 11px; color: var(--amber); margin-bottom: 6px; }
-    .demo-game .dg-editor .patch-row { display: grid; grid-template-columns: minmax(170px, 250px) 1fr; gap: 4px 12px; align-items: center; padding: 3px 0; }
-    .demo-game .dg-editor .patch-name { font-size: 11.5px; line-height: 1.35; color: rgba(246, 236, 236, 0.78); }
-    .demo-game .dg-editor .patch-tokens { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: rgba(246, 236, 236, 0.6); }
-    .demo-game .dg-editor .tok {
-        min-height: 28px; padding: 4px 10px; cursor: pointer;
-        font: 12.5px/1.3 "Courier New", monospace; color: var(--slime);
-        background: #04060a; border: 1px solid rgba(91, 231, 255, 0.35); border-radius: 3px;
+    /* HARD: the sheet tears for a fifth of a second (06-demo.js edGlitchArm) */
+    .demo-game .dg-editor.glitch :is(.ed-area, .ed-gutter, .ed-view) {
+        transform: skewX(-3deg) translateX(3px);
+        text-shadow: 2px 0 rgba(255, 51, 51, 0.7), -2px 0 rgba(91, 231, 255, 0.7);
+        filter: contrast(1.4);
     }
-    .demo-game .dg-editor .tok:hover { border-color: var(--cyan); }
-    .demo-game .dg-editor .tok:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-    .demo-game .dg-editor .tok.on { color: #1a0f00; background: var(--amber); border-color: var(--amber); }
-    .demo-game .dg-editor .tok.locked { cursor: default; color: rgba(246, 236, 236, 0.6); border-style: dashed; border-color: rgba(246, 236, 236, 0.3); font-size: 11.5px; }
-    .demo-game .dg-editor .ed-out .ed-out-plain { color: var(--bone); white-space: normal; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed rgba(246, 236, 236, 0.2); }
+    @media (prefers-reduced-motion: reduce) {
+        .demo-game .dg-editor.glitch :is(.ed-area, .ed-gutter, .ed-view) { transform: none; }
+    }
+
+    /* --- the code with its doubtful places as slots ------------------ */
+    .demo-game .dg-editor .ed-view {
+        position: absolute; inset: 0;
+        overflow: auto;
+        padding: 10px 0 14px;
+        font: var(--code)/1.6 "Courier New", monospace;
+        color: var(--slime);
+        background: #04060a;
+    }
+    .demo-game .dg-editor .ed-view .ln { display: grid; grid-template-columns: calc(var(--code) * 2.7) minmax(max-content, 1fr); min-width: max-content; }
+    .demo-game .dg-editor .ed-view .no { padding-right: 9px; text-align: right; color: rgba(91, 231, 255, 0.5); user-select: none; }
+    .demo-game .dg-editor .ed-view .tx { padding: 0 14px 0 10px; white-space: pre; min-height: 1.6em; }
+    .demo-game .dg-editor .ed-view .ln.mk { background: linear-gradient(90deg, rgba(255, 196, 107, 0.22), rgba(255, 196, 107, 0.05)); }
+    .demo-game .dg-editor .ed-view .ln.mk .no { color: #1a0f00; background: var(--amber); }
+    .demo-game .dg-editor .ed-view .cm { color: rgba(200, 214, 220, 0.58); }
+    .demo-game .dg-editor .ed-chip {
+        display: inline-block; margin: 0 1px; padding: 0 5px;
+        font: inherit; line-height: 1.42; color: #fff; cursor: pointer;
+        background: rgba(91, 231, 255, 0.13);
+        border: 1px solid var(--cyan);
+        transition: background 0.12s, box-shadow 0.12s;
+    }
+    .demo-game .dg-editor .ed-chip i { font-style: normal; color: var(--cyan); }
+    .demo-game .dg-editor .ed-chip:hover, .demo-game .dg-editor .ed-chip.open { background: rgba(91, 231, 255, 0.28); }
+    .demo-game .dg-editor .ed-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    /* with the highlight assist on: this is the place that fails */
+    .demo-game .dg-editor .ed-chip.bad { border-color: var(--amber); background: rgba(255, 196, 107, 0.16); animation: ed-chip-bad 1.8s ease-in-out infinite; }
+    .demo-game .dg-editor .ed-chip.bad i { color: var(--amber); }
+    .demo-game .dg-editor .ed-chip.bad:hover, .demo-game .dg-editor .ed-chip.bad.open { background: rgba(255, 196, 107, 0.34); }
+    .demo-game .dg-editor .ed-chip.try b { color: var(--amber); }
+    .demo-game .dg-editor .ed-chip b { font-weight: 400; }
+    @keyframes ed-chip-bad { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 107, 0); } 50% { box-shadow: 0 0 0 4px rgba(255, 196, 107, 0.22); } }
+    @media (prefers-reduced-motion: reduce) { .demo-game .dg-editor .ed-chip.bad { animation: none; } }
+
+    .demo-game .dg-editor .ed-pop {
+        position: absolute; z-index: 5;
+        width: max-content; max-width: min(720px, calc(100% - 24px));
+        max-height: min(420px, calc(100% - 24px)); overflow-y: auto;
+        padding: 10px;
+        background: #0a1016; border: 1px solid var(--amber);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8);
+    }
+    .demo-game .dg-editor .ed-pop .pp-head { margin: 0 2px 8px; font-size: 14px; line-height: 1.4; color: var(--amber); }
+    .demo-game .dg-editor .ed-pop .pp-opt {
+        display: block; width: 100%; padding: 8px 11px; margin-top: 5px; text-align: left; cursor: pointer;
+        font: calc(var(--code) * 0.97)/1.45 "Courier New", monospace; color: var(--slime);
+        background: #04060a; border: 1px solid rgba(91, 231, 255, 0.28);
+    }
+    .demo-game .dg-editor .ed-pop .pp-opt .pp-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .demo-game .dg-editor .ed-pop .pp-opt .pp-line u { text-decoration: none; color: #fff; background: rgba(91, 231, 255, 0.24); padding: 0 3px; }
+    .demo-game .dg-editor .ed-pop .pp-opt small { display: block; margin-top: 2px; font-size: 13.5px; color: rgba(246, 236, 236, 0.72); }
+    .demo-game .dg-editor .ed-pop .pp-opt:is(:hover, :focus-visible) { border-color: var(--cyan); background: rgba(91, 231, 255, 0.10); outline: none; }
+    .demo-game .dg-editor .ed-pop .pp-opt.on { border-color: var(--amber); }
+    .demo-game .dg-editor .ed-pop .pp-opt.on::after { content: attr(data-now); font-size: 12.5px; color: var(--amber); }
+    .demo-game .dg-editor .ed-pop .pp-opt.locked { cursor: default; color: rgba(246, 236, 236, 0.7); border-style: dashed; border-color: rgba(246, 236, 236, 0.3); background: transparent; }
+    .demo-game .dg-editor .ed-pop .pp-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 9px; }
+    .demo-game .dg-editor .ed-pop .pp-foot button {
+        padding: 6px 11px; cursor: pointer; font: 13px/1.3 "Courier New", monospace;
+        color: var(--bone); background: transparent; border: 1px solid var(--ash);
+    }
+    .demo-game .dg-editor .ed-pop .pp-foot button:hover { border-color: var(--cyan); color: var(--cyan); }
+
     .demo-game .dg-editor .ed-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 12px;
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 8px 14px;
+        padding: 10px 14px;
         border-top: 1px solid rgba(91, 231, 255, 0.18);
-        gap: 8px;
-        flex-wrap: wrap;
     }
     .demo-game .dg-editor .ed-status {
-        font-size: 10px;
-        letter-spacing: 0.10em;
-        color: rgba(246, 236, 236, 0.45);
-        text-transform: uppercase;
-        flex: 1;
-        min-width: 200px;
+        flex: 1 1 220px; min-width: 0;
+        font-size: 14px; line-height: 1.4;
+        color: rgba(246, 236, 236, 0.66);
     }
     .demo-game .dg-editor .ed-status.ok   { color: var(--good); }
-    .demo-game .dg-editor .ed-status.bad  { color: var(--blood); }
+    .demo-game .dg-editor .ed-status.bad  { color: #ff6b6b; }
     .demo-game .dg-editor .ed-status.warn { color: var(--amber); }
 
-    /* ------------------------------------------------------------
-       Build output pane. Sits between the code and the button row so
-       a diagnostic and the row it names are on screen together.
-       `flex: 0 0 auto` + max-height means it takes its space from the
-       bottom of the sheet instead of squeezing the gutter/textarea
-       pair, whose metrics must stay paired (see .ed-gutter above).
-       Monospace and `white-space: pre` because this is compiler
-       output: column alignment is part of the meaning.
-       ------------------------------------------------------------ */
+    /* Build output, under the code: `white-space: pre`, because this is
+       compiler output and column alignment is part of the meaning. */
     .demo-game .dg-editor .ed-out-head {
         display: none;
-        align-items: center;
-        justify-content: space-between;
-        margin: 6px 14px 3px;
-        font-size: 9px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: rgba(255, 51, 51, 0.75);
+        flex: 0 0 auto;
+        align-items: center; justify-content: space-between;
+        font-size: 13px;
+        color: #ff6b6b;
+        margin-bottom: -5px;
     }
     .demo-game .dg-editor .ed-out-head.on { display: flex; }
     .demo-game .dg-editor .ed-out-head .ed-out-cmd {
-        color: rgba(246, 236, 236, 0.40);
-        letter-spacing: 0;
-        text-transform: none;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        color: rgba(246, 236, 236, 0.55);
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         max-width: 60%;
     }
     .demo-game .dg-editor .ed-out {
         display: none;
-        flex: 0 0 auto;
-        max-height: 132px;
+        flex: 0 1 auto; min-height: 84px; max-height: 38%;
         overflow: auto;
-        margin: 0 14px 6px;
-        padding: 6px 8px;
-        border: 1px solid rgba(255, 51, 51, 0.28);
-        border-radius: 3px;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 51, 51, 0.32);
         background: #060203;
-        font-family: "Courier New", monospace;
-        font-size: 11px;
-        line-height: 1.55;
+        font: calc(var(--code) * 0.9)/1.5 "Courier New", monospace;
         white-space: pre;
     }
     .demo-game .dg-editor .ed-out.on { display: block; }
     .demo-game .dg-editor .ed-out .ed-out-line { display: block; }
+    .demo-game .dg-editor .ed-out .ed-out-plain { color: var(--bone); white-space: normal; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed rgba(246, 236, 236, 0.2); }
     .demo-game .dg-editor .ed-out .sev-cmd     { color: var(--cyan); }
-    .demo-game .dg-editor .ed-out .sev-ctx     { color: rgba(246, 236, 236, 0.65); }
-    .demo-game .dg-editor .ed-out .sev-error   { color: var(--blood); }
+    .demo-game .dg-editor .ed-out .sev-ctx     { color: rgba(246, 236, 236, 0.72); }
+    .demo-game .dg-editor .ed-out .sev-error   { color: #ff6b6b; }
     .demo-game .dg-editor .ed-out .sev-warning { color: var(--amber); }
-    .demo-game .dg-editor .ed-out .sev-note    { color: rgba(91, 231, 255, 0.75); }
-    .demo-game .dg-editor .ed-out .sev-run     { color: rgba(246, 236, 236, 0.55); }
+    .demo-game .dg-editor .ed-out .sev-note    { color: rgba(91, 231, 255, 0.8); }
+    .demo-game .dg-editor .ed-out .sev-run     { color: rgba(246, 236, 236, 0.62); }
     /* a failed build gets the mirror of the .solved flash below */
     @keyframes dg-ed-fail {
         0%, 100% { box-shadow: 0 0 0 transparent; }
         50%      { box-shadow: 0 0 26px rgba(255, 51, 51, 0.45); border-color: var(--blood); }
     }
     .demo-game .dg-editor.failed { animation: dg-ed-fail 0.45s ease 2; }
-    .demo-game .dg-editor .ed-actions {
-        display: inline-flex;
-        gap: 6px;
-    }
+    .demo-game .dg-editor .ed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .demo-game .dg-editor .ed-actions button {
-        font: inherit;
-        font-family: "Courier New", monospace;
-        font-size: 10px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
+        font: 13px/1.3 "Courier New", monospace;
         background: transparent;
         border: 1px solid var(--ash);
         color: var(--bone);
-        padding: 5px 10px;
+        padding: 8px 12px;
         cursor: pointer;
-        border-radius: 2px;
     }
+    .demo-game .dg-editor .ed-actions button:is(:hover, .on) { border-color: var(--bone); }
+    .demo-game .dg-editor .ed-actions button.on { color: #1c1a14; background: #d9d2bd; border-color: #d9d2bd; }
     .demo-game .dg-editor .ed-actions button.primary {
-        border-color: var(--cyan);
-        color: var(--cyan);
-        background: rgba(91, 231, 255, 0.08);
+        border-color: var(--cyan); color: #04070a; background: var(--cyan); font-weight: 700;
     }
-    .demo-game .dg-editor .ed-actions button.primary:hover {
-        background: rgba(91, 231, 255, 0.18);
-        box-shadow: 0 0 14px rgba(91, 231, 255, 0.30);
-    }
-    .demo-game .dg-editor .ed-actions button:hover {
-        border-color: var(--bone);
-        color: var(--bone);
-    }
+    .demo-game .dg-editor .ed-actions button.primary:hover { background: #a5f3ff; border-color: #a5f3ff; }
+
+    /* a window too narrow for two columns: the explanation goes under */
+    .ui-narrow .demo-game .dg-editor .ed-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+    .ui-narrow .demo-game .dg-editor .ed-side { border-left: 0; border-top: 1px solid rgba(91, 231, 255, 0.18); max-height: calc(30vh / var(--vu, 1)); }
+    .ui-short .demo-game .dg-editor .ed-left { padding: 8px 12px; gap: 7px; }
+    .ui-short .demo-game .dg-editor .ed-foot { padding: 7px 12px; }
     /* solved task flash */
     @keyframes dg-ed-flash {
         0%, 100% { box-shadow: 0 0 0 transparent; }
@@ -3848,8 +3890,8 @@
         position: absolute;
         top: calc(100% + 6px);
         right: 0;
-        width: min(360px, 92vw);
-        max-height: calc(100vh - 220px);
+        width: min(360px, calc(92vw / var(--vu, 1)));
+        max-height: calc(calc(100vh / var(--vu, 1)) - 220px);
         background:
             linear-gradient(180deg, rgba(255,51,51,0.06), transparent 60%),
             linear-gradient(0deg, rgba(0,0,0,0.78), rgba(0,0,0,0.78)),
@@ -4206,13 +4248,6 @@
     .demo-game .dg-side .dg-walk li.now code { color: var(--good); background: rgba(110, 255, 179, 0.18); }
 
     /* Editor in jury mode: hint area gets a louder, always-visible look. */
-    .demo-game.jury .dg-editor .ed-hint {
-        color: var(--bone);
-        background: rgba(110, 255, 179, 0.06);
-        border-left: 2px solid var(--good);
-        padding: 6px 10px 6px 12px;
-        margin: 0 14px 4px;
-    }
 
     /* ============================================================
        Hide the PRESENTATION jury checklist while the demo overlay
@@ -4383,7 +4418,7 @@
             max-height: 34px;
             transition: max-height 0.28s ease;
         }
-        section.alice.expanded { max-height: 40vh; }
+        section.alice.expanded { max-height: calc(40vh / var(--vu, 1)); }
         section.alice::after {
             /* affordance chevron in the header row */
             content: "▼";
@@ -4442,7 +4477,7 @@
         .edtech .bars .bar .track { grid-area: track; }
 
         .qr-block { flex-direction: column; align-items: center; gap: 12px; }
-        .qr-slot { width: min(180px, 60vw); height: min(180px, 60vw); }
+        .qr-slot { width: min(180px, calc(60vw / var(--vu, 1))); height: min(180px, calc(60vw / var(--vu, 1))); }
         .qr-block .qr-caption { text-align: left; }
 
         .demo-cta-btn { padding: 14px 16px; }
@@ -4552,8 +4587,8 @@
         /* ---------- fake loading screen ---------- */
         .load-logo { font-size: 32px; }
         .load-logo .small { font-size: 9px; letter-spacing: 0.22em; }
-        .load-bar-wrap { max-width: 86vw; }
-        .load-log { font-size: 9px; max-width: 86vw; }
+        .load-bar-wrap { max-width: calc(86vw / var(--vu, 1)); }
+        .load-log { font-size: 9px; max-width: calc(86vw / var(--vu, 1)); }
         .load-skip { padding: 10px 18px; }
 
         /* ---------- jury checklist -> bottom sheet ----------
@@ -4573,7 +4608,7 @@
             left: calc(8px + var(--safe-l));
             right: calc(8px + var(--safe-r));
             width: auto;
-            max-height: min(70vh, 520px);
+            max-height: min(calc(70vh / var(--vu, 1)), 520px);
             transform-origin: bottom center;
         }
         .jury-head h2 { font-size: 14px; }
@@ -4733,7 +4768,7 @@
             bottom: 0;
             z-index: 160;
             flex: 0 0 auto;
-            width: min(320px, 88vw);
+            width: min(320px, calc(88vw / var(--vu, 1)));
             max-width: none;
             padding: calc(50px + var(--safe-t)) 12px calc(12px + var(--safe-b));
             overflow-y: auto;
@@ -4801,60 +4836,21 @@
             overflow: hidden;
         }
         .demo-game .dg-editor.open { transform: translateY(0); }
-        .demo-game .dg-editor .ed-bar { font-size: 9.5px; padding: 10px; flex: 0 0 auto; }
-        .demo-game .dg-editor .ed-bar .ed-x { padding: 6px 10px; }
-        .demo-game .dg-editor .ed-prompt { font-size: 11.5px; padding: 8px 10px 4px; flex: 0 0 auto; }
-        .demo-game .dg-editor .ed-hint { padding: 0 10px 6px; font-size: 10.5px; flex: 0 0 auto; }
-        /* While the keyboard is up there is barely any sheet left — cap the
-           briefing text so the code area never gets squeezed out entirely.
-           It stays readable, it just scrolls. */
-        body.kb-open .demo-game .dg-editor .ed-prompt,
-        body.kb-open .demo-game .dg-editor .ed-hint {
-            max-height: 3.6em;
-            overflow-y: auto;
-        }
-        .demo-game .dg-editor .ed-code { margin: 6px 10px; min-height: 90px; }
-        .demo-game .dg-editor .ed-patch { margin: 0 10px 6px; max-height: 32vh; }
-        .demo-game .dg-editor .patch-row { grid-template-columns: 1fr; }
-        .demo-game .dg-editor .tok { min-height: 40px; }
-        body.kb-open .demo-game .dg-editor .ed-patch { max-height: 18vh; }
-        .demo-game .dg-editor .ed-out-head { margin: 6px 10px 3px; }
-        .demo-game .dg-editor .ed-out {
-            margin: 0 10px 6px;
-            max-height: 22vh;
-        }
-        /* keyboard up: the output pane is the first thing to give ground,
-           the code area is the last. */
-        body.kb-open .demo-game .dg-editor .ed-out { max-height: 12vh; }
-        .demo-game .dg-editor .ed-foot { flex: 0 0 auto; }
-        .demo-game .dg-editor textarea.ed-area {
-            font-size: 15px;          /* no auto-zoom, still readable code */
-            line-height: 1.5;
-            padding-left: 44px;
-            resize: none;
-        }
-        .demo-game .dg-editor .ed-gutter {
-            font-size: 15px;
-            line-height: 1.5;
-            width: 36px;
-        }
-        .demo-game .dg-editor .ed-foot {
-            padding: 8px 10px calc(8px + var(--safe-b));
-            gap: 6px;
-        }
-        .demo-game .dg-editor .ed-status { font-size: 9.5px; width: 100%; }
-        .demo-game .dg-editor .ed-actions {
-            width: 100%;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .demo-game .dg-editor .ed-actions button {
-            flex: 1 1 auto;
-            min-height: 42px;
-            padding: 8px 10px;
-            font-size: 11px;
-        }
+        .demo-game .dg-editor .ed-bar { font-size: 12px; padding: 9px 10px; gap: 8px; }
+        .demo-game .dg-editor .ed-left { padding: 8px 10px; gap: 7px; }
+        .demo-game .dg-editor .ed-prompt { font-size: 14px; }
+        .demo-game .dg-editor .ed-side { padding: 9px 10px; max-height: calc(27vh / var(--vu, 1)); }
+        .demo-game .dg-editor .ed-hint, .demo-game .dg-editor .ed-memo { font-size: 14px; }
+        .demo-game .dg-editor .ed-modes button { min-height: 38px; }
+        .demo-game .dg-editor .ed-pop .pp-opt { min-height: 44px; }
+        .demo-game .dg-editor .ed-out { max-height: 30%; min-height: 60px; }
+        /* keyboard up: the explanation gives ground first, the code last */
+        body.kb-open .demo-game .dg-editor .ed-side { max-height: 4.6em; }
+        body.kb-open .demo-game .dg-editor .ed-out { max-height: 22%; min-height: 40px; }
+        .demo-game .dg-editor .ed-foot { padding: 8px 10px calc(8px + var(--safe-b)); gap: 6px; }
+        .demo-game .dg-editor .ed-status { flex-basis: 100%; font-size: 12.5px; }
+        .demo-game .dg-editor .ed-actions { width: 100%; gap: 6px; }
+        .demo-game .dg-editor .ed-actions button { flex: 1 1 auto; min-height: 42px; }
         .demo-game .dg-editor .ed-actions button.primary { flex-basis: 100%; }
 
         /* --- end stage --- */
@@ -4924,7 +4920,7 @@
         .shell { gap: 4px; padding: 4px; }
         .topbar { display: none; }
         section.alice { max-height: 30px; }
-        section.alice.expanded { max-height: 30vh; }
+        section.alice.expanded { max-height: calc(30vh / var(--vu, 1)); }
         /* A 360 px-tall landscape phone cannot stack the title above five
            menu buttons — put them side by side again and let the menu
            column scroll if the language still makes it too tall. */
@@ -4939,7 +4935,7 @@
         .boot-subtitle { font-size: 10px; }
         .boot-supratitle { font-size: 9px; }
         .boot-menu {
-            max-height: calc(100vh - 28px);
+            max-height: calc(calc(100vh / var(--vu, 1)) - 28px);
             overflow-y: auto;
             scrollbar-width: none;
         }
@@ -5016,7 +5012,7 @@
         bottom: 16%;
         transform: translateX(-50%);
         z-index: 40;
-        max-width: min(680px, 86vw);
+        max-width: min(680px, calc(86vw / var(--vu, 1)));
         text-align: center;
         font-family: "Courier New", monospace;
         font-size: 15px;
@@ -5047,7 +5043,7 @@
         transform: translateY(6px);
         transition: opacity 0.5s ease, transform 0.5s ease;
         pointer-events: none;
-        max-width: min(340px, 60vw);
+        max-width: min(340px, calc(60vw / var(--vu, 1)));
     }
     .demo-game .dg-void-help.on { opacity: 1; transform: translateY(0); }
     .demo-game .dg-void-help b { color: var(--cyan); font-weight: 700; }
@@ -5230,7 +5226,7 @@
 
     /* --- phase 1 : firmware POST --- */
     .demo-game .dg-os-post {
-        padding: 6vh 6vw;
+        padding: calc(6vh / var(--vu, 1)) calc(6vw / var(--vu, 1));
         color: var(--amber);
         font: 13px/1.75 "Courier New", monospace;
         letter-spacing: 0.06em;
@@ -5240,7 +5236,7 @@
 
     /* --- phase 2 : kernel ring buffer --- */
     .demo-game .dg-os-kernel {
-        padding: 3vh 4vw;
+        padding: calc(3vh / var(--vu, 1)) calc(4vw / var(--vu, 1));
         overflow-y: auto;
         color: var(--bone);
         font: 12px/1.65 "Courier New", monospace;
@@ -5323,7 +5319,7 @@
     }
     .demo-game .dg-os-splash .os-progress {
         margin-top: 12px;
-        width: min(320px, 70vw);
+        width: min(320px, calc(70vw / var(--vu, 1)));
         height: 2px;
         background: rgba(91, 231, 255, 0.14);
         overflow: hidden;
@@ -5487,7 +5483,7 @@
         margin: 0;
         padding: 12px 14px;
         min-height: 150px;
-        max-height: 42vh;
+        max-height: calc(42vh / var(--vu, 1));
         overflow-y: auto;
         font: 12.5px/1.65 "Courier New", monospace;
         color: var(--bone);
@@ -5497,7 +5493,7 @@
     .demo-game .dg-os-shell .os-win-body .ps  { color: var(--blood); display: inline; }
     .demo-game .dg-os-shell .os-win-body .cmd { color: var(--cyan); display: inline; }
     .demo-game .dg-os-shell .os-win-body .ai  { color: var(--plum); }
-    .demo-game .dg-os-shell .os-win-body .sys { color: var(--ash); }
+    .demo-game .dg-os-shell .os-win-body .sys { color: rgba(246, 236, 236, 0.66); }
 
     /* ---------- phones: bigger type, thumb-sized controls ---------- */
     @media (max-width: 820px) {
@@ -5512,7 +5508,7 @@
             transform: translateX(-50%) translateY(6px);
             bottom: 218px;
             text-align: center;
-            max-width: 88vw;
+            max-width: calc(88vw / var(--vu, 1));
             font-size: 10px;
         }
         .demo-game .dg-void-help.on { transform: translateX(-50%) translateY(0); }
@@ -5536,15 +5532,15 @@
         }
         .demo-game .dg-void-look { width: 50%; height: 78%; top: 8%; }
 
-        .demo-game .dg-os-post   { padding: 8vh 6vw; font-size: 11px; line-height: 1.7; }
-        .demo-game .dg-os-kernel { padding: 6vh 4vw; font-size: 9.5px; line-height: 1.6; }
+        .demo-game .dg-os-post   { padding: calc(8vh / var(--vu, 1)) calc(6vw / var(--vu, 1)); font-size: 11px; line-height: 1.7; }
+        .demo-game .dg-os-kernel { padding: calc(6vh / var(--vu, 1)) calc(4vw / var(--vu, 1)); font-size: 9.5px; line-height: 1.6; }
         .demo-game .dg-os-splash .os-mark { width: 84px; height: 98px; }
         .demo-game .dg-os-splash .os-word { font-size: 20px; letter-spacing: 0.3em; }
-        .demo-game .dg-os-splash .os-tagline { font-size: 9px; max-width: 84vw; }
+        .demo-game .dg-os-splash .os-tagline { font-size: 9px; max-width: calc(84vw / var(--vu, 1)); }
         .demo-game .dg-os-shell .os-dock { display: none; }
         .demo-game .dg-os-shell .os-widgets { display: none; }
         .demo-game .dg-os-shell .os-win { width: calc(100% - 24px); top: 50%; }
-        .demo-game .dg-os-shell .os-win-body { font-size: 11.5px; min-height: 120px; max-height: 50vh; }
+        .demo-game .dg-os-shell .os-win-body { font-size: 11.5px; min-height: 120px; max-height: calc(50vh / var(--vu, 1)); }
         .demo-game .dg-os-shell .os-panel { font-size: 8.5px; letter-spacing: 0.10em; }
     }
 
@@ -5552,8 +5548,12 @@
     @media (max-width: 900px) and (max-height: 480px) and (orientation: landscape) {
         .demo-game .dg-void-sub  { bottom: auto; top: 10px; font-size: 11px; }
         .demo-game .dg-void-help { bottom: 8px; font-size: 9px; }
+        .demo-game.touch .dg-void-help { left: 108px; }                               /* clear of the stick */
         .demo-game .dg-void-compass { bottom: 8px; left: auto; right: 130px; transform: none; }
-        .demo-game .dg-void-use { bottom: 54px; }
+        .demo-game .dg-void-use { top: auto; bottom: 54px; }
+        .demo-game .dg-void-use.on { transform: translate(-50%, 0) scale(1); }
+        .demo-game .dg-void-sub.on ~ .dg-void-help { opacity: 0; }
+        .demo-game .dg-void-sub.on ~ .dg-void-use { opacity: 0; pointer-events: none; }   /* his words first, then the button */
         .demo-game .dg-void-stick { width: 78px; height: 78px; bottom: 10px; }
     }
 
@@ -5599,24 +5599,35 @@
     /* --- top panel --- */
     .demo-game .dg-desk > .os-panel {
         position: absolute; top: 0; left: 0; right: 0;
-        height: 34px;
+        height: 44px;
         display: flex; align-items: center; justify-content: space-between;
-        gap: 10px; padding: 0 12px;
-        background: rgba(3, 8, 14, 0.9);
+        gap: 12px; padding: 0 14px;
+        background: rgba(3, 8, 14, 0.94);
         border-bottom: 1px solid rgba(91, 231, 255, 0.20);
-        font: 10px/1 "Courier New", monospace;
-        letter-spacing: 0.16em; text-transform: uppercase;
+        font: 13px/1 "Courier New", monospace;
         color: var(--cyan);
         z-index: 40;
     }
-    .demo-game .dg-desk .os-tray { display: inline-flex; gap: 8px; align-items: center; }
+    .demo-game .dg-desk .os-tray { display: inline-flex; gap: 8px; align-items: center; min-width: 0; }
+    .demo-game .dg-desk .os-panel-mid { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ui-narrow .demo-game .dg-desk :is(.os-panel-mid, #dgDeskVolumeChip) { display: none; }
+    .ui-narrow .demo-game:not(.touch) .dg-desk :is(.os-menu, #dgDeskClock) { display: none; }      /* 150% on a laptop: the way out has to fit */
+    .ui-narrow .demo-game:not(.touch) .dg-desk .os-tray { flex: 1 1 auto; justify-content: space-between; }
+    /* the interface size: − 100% + */
+    .demo-game .ui-scale, .demo-game .ui-code { display: inline-flex; align-items: center; border: 1px solid rgba(91, 231, 255, 0.35); white-space: nowrap; }
+    .demo-game :is(.ui-scale, .ui-code) button {
+        min-width: 30px; height: 28px; padding: 0 8px; cursor: pointer;
+        font: 700 14px/1 "Courier New", monospace; color: var(--cyan); background: transparent; border: 0;
+    }
+    .demo-game :is(.ui-scale, .ui-code) button:is(:hover, :focus-visible) { color: #04070a; background: var(--cyan); outline: none; }
+    .demo-game :is(.ui-scale, .ui-code) b { padding: 0 6px; font: 13px/1 "Courier New", monospace; color: var(--bone); min-width: 2.2em; text-align: center; }
     .demo-game .dg-desk .os-chip {
         border: 1px solid rgba(91, 231, 255, 0.28);
-        padding: 4px 8px;
-        color: rgba(246, 236, 236, 0.8);
+        padding: 7px 9px;
+        color: rgba(246, 236, 236, 0.85);
         white-space: nowrap;
     }
-    .demo-game .dg-desk .os-chip b { color: var(--ash); font-weight: 400; }
+    .demo-game .dg-desk .os-chip b { color: rgba(246, 236, 236, 0.66); font-weight: 400; }
     .demo-game .dg-desk .os-chip i { font-style: normal; }
     .demo-game .dg-desk .os-chip i.ok   { color: var(--good); }
     .demo-game .dg-desk .os-chip i.warn { color: var(--amber); }
@@ -5625,15 +5636,15 @@
         background: transparent;
         border: 1px solid var(--ash);
         color: var(--bone);
-        padding: 5px 10px;
-        font: inherit; letter-spacing: 0.14em;
+        padding: 7px 11px;
+        font: inherit;
         cursor: pointer; white-space: nowrap;
     }
     .demo-game .os-standup:hover { border-color: var(--blood); color: var(--blood); }
 
     /* --- dock --- */
     .demo-game .dg-desk > .os-dock {
-        position: absolute; left: 10px; top: 50%;
+        position: absolute; left: 8px; top: 50%;
         transform: translateY(-50%);
         display: grid; gap: 8px;
         list-style: none; margin: 0; padding: 8px 6px;
@@ -5644,8 +5655,8 @@
     }
     .demo-game .dg-desk .os-dock li { margin: 0; }
     .demo-game .dg-desk .os-ico {
-        width: 58px; min-height: 46px;
-        display: grid; place-items: center; align-content: center; gap: 3px;
+        width: 84px; min-height: 58px;
+        display: grid; place-items: center; align-content: center; gap: 6px;
         padding: 4px 2px;
         border: 1px solid rgba(91, 231, 255, 0.18);
         border-radius: 5px;
@@ -5663,12 +5674,11 @@
         box-shadow: 0 0 14px rgba(91, 231, 255, 0.3);
     }
     .demo-game .dg-desk .os-ico.alice.active { color: var(--blood); border-color: var(--blood); box-shadow: 0 0 14px rgba(255,51,51,0.35); }
-    .demo-game .dg-desk .os-gly { font-size: 15px; line-height: 1; }
+    .demo-game .dg-desk .os-gly { font-size: 20px; line-height: 1; }
     .demo-game .dg-desk .os-lbl {
-        font: 8.5px/1 "Courier New", monospace;
-        letter-spacing: 0.04em; text-transform: uppercase;
-        color: rgba(246, 236, 236, 0.62);
-        max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font: 12px/1.1 "Courier New", monospace;
+        color: rgba(246, 236, 236, 0.8);
+        max-width: 80px; overflow: hidden; text-align: center;
     }
     .demo-game .dg-desk .os-ico.active .os-lbl,
     .demo-game .dg-desk .os-ico:hover .os-lbl { color: var(--bone); }
@@ -5690,13 +5700,14 @@
        its own bottom-right corner is "skip boot" (.dg-os-skip). */
 
     /* --- window layer --- */
-    .demo-game .os-winlayer { position: absolute; inset: 34px 0 0 80px; z-index: 30; }
+    /* the hint line has its own strip at the bottom: a window never covers it */
+    .demo-game .os-winlayer { position: absolute; inset: 44px 0 64px 116px; z-index: 30; }
     .demo-game .os-window {
         position: absolute;
-        width: min(620px, 76%);
-        height: min(430px, 74%);
+        width: 62%; height: 76%;           /* 06-demo.js WM sets the real size */
+        min-width: 300px; min-height: 200px;
         display: flex; flex-direction: column;
-        background: rgba(4, 9, 14, 0.96);
+        background: #04090e;               /* solid: another window's text must not show through this one's */
         border: 1px solid rgba(91, 231, 255, 0.34);
         border-radius: 5px;
         box-shadow: 0 20px 54px rgba(0,0,0,0.72);
@@ -5708,27 +5719,50 @@
         border-color: rgba(91, 231, 255, 0.7);
         box-shadow: 0 22px 60px rgba(0,0,0,0.78), 0 0 26px rgba(91,231,255,0.16);
     }
+    .demo-game .os-window.settled { animation: none; }           /* once: without it the window popped again after every drag */
     .demo-game .os-window.dragging { animation: none; opacity: 0.94; }
     .demo-game .os-window .os-win-bar {
         flex: 0 0 auto;
         display: flex; align-items: center; gap: 10px;
-        padding: 8px 10px;
+        padding: 6px 8px 6px 12px; min-height: 40px; box-sizing: border-box;
         background: rgba(91, 231, 255, 0.07);
         border-bottom: 1px solid rgba(91, 231, 255, 0.22);
-        font: 10px/1 "Courier New", monospace;
-        letter-spacing: 0.14em; color: var(--cyan);
+        font: 14px/1 "Courier New", monospace;
+        color: var(--cyan);
         cursor: grab; user-select: none;
         touch-action: none;
     }
     .demo-game .os-window.dragging .os-win-bar { cursor: grabbing; }
-    .demo-game .os-window .os-win-title { flex: 1 1 auto; }
-    .demo-game .os-window .win-close {
-        background: transparent; border: 0;
-        color: rgba(246,236,236,0.55);
-        font: 11px/1 "Courier New", monospace;
-        cursor: pointer; padding: 3px 5px;
+    .demo-game .os-window .os-win-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .demo-game .os-window :is(.win-close, .win-max) {
+        display: grid; place-items: center; width: 32px; height: 28px; padding: 0;
+        background: transparent; border: 1px solid transparent;
+        color: rgba(246,236,236,0.75);
+        font: 15px/1 "Courier New", monospace;
+        cursor: pointer;
     }
-    .demo-game .os-window .win-close:hover { color: var(--blood); }
+    .demo-game .os-window .win-max:is(:hover, :focus-visible) { color: var(--cyan); border-color: var(--cyan); outline: none; }
+    .demo-game .os-window .win-close:is(:hover, :focus-visible) { color: var(--blood); border-color: var(--blood); outline: none; }
+    /* square with one corner when it can grow, two squares when it can go back */
+    .demo-game .win-max::before { content: ""; width: 11px; height: 9px; border: 1.5px solid currentColor; border-top-width: 3px; }
+    .demo-game .os-window.max .win-max::before { width: 8px; height: 6px; box-shadow: 3px -3px 0 -1px #0a1016, 3px -3px 0 0.5px currentColor; }
+    .demo-game .os-window.max { border-radius: 0; }
+    /* eight places to take hold of: four sides, four corners */
+    .demo-game .os-window .rz { position: absolute; z-index: 3; touch-action: none; }
+    .demo-game .os-window.max .rz { display: none; }
+    .demo-game .rz.n { left: 10px; right: 10px; top: 0; height: 5px; cursor: ns-resize; }
+    .demo-game .rz.s { left: 10px; right: 10px; bottom: 0; height: 7px; cursor: ns-resize; }
+    .demo-game .rz.w { top: 10px; bottom: 10px; left: 0; width: 6px; cursor: ew-resize; }
+    .demo-game .rz.e { top: 10px; bottom: 10px; right: 0; width: 7px; cursor: ew-resize; }
+    .demo-game .rz.nw { left: 0; top: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+    .demo-game .rz.ne { right: 0; top: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+    .demo-game .rz.sw { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .demo-game .rz.se { right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; }
+    .demo-game .rz.se::after {
+        content: ""; position: absolute; right: 3px; bottom: 3px; width: 11px; height: 11px;
+        background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(91, 231, 255, 0.75) 3px 4px);
+        clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    }
     .demo-game .os-window .os-win-body {
         flex: 1 1 auto; min-height: 0;
         display: flex; flex-direction: column;
@@ -5739,13 +5773,13 @@
     .demo-game .app-terminal .desk-out {
         flex: 1 1 auto; min-height: 0; overflow-y: auto;
         padding: 10px 12px;
-        font: 12.5px/1.55 "Courier New", monospace;
+        font: calc(var(--code) * 0.95)/1.55 "Courier New", monospace;
         color: var(--bone);
         overflow-wrap: anywhere;
     }
     .demo-game .app-terminal .desk-out .tl { display: block; white-space: pre-wrap; }
     .demo-game .app-terminal .desk-out .tl.echo { color: var(--cyan); }
-    .demo-game .app-terminal .desk-out .tl.sys  { color: var(--ash); }
+    .demo-game .app-terminal .desk-out .tl.sys  { color: rgba(246, 236, 236, 0.66); }
     .demo-game .app-terminal .desk-out .tl.warn { color: var(--amber); }
     .demo-game .app-terminal .desk-out .tl.bad  { color: var(--blood); }
     .demo-game .app-terminal .desk-out .tl.ai   { color: var(--plum); font-style: italic; }
@@ -5755,7 +5789,7 @@
         border-top: 1px solid rgba(91, 231, 255, 0.22);
         background: rgba(91, 231, 255, 0.03);
     }
-    .demo-game .app-terminal .desk-in .ps { color: var(--blood); font: 12px/1 "Courier New", monospace; white-space: nowrap; }
+    .demo-game .app-terminal .desk-in .ps { color: var(--blood); font: calc(var(--code) * 0.95)/1.2 "Courier New", monospace; white-space: nowrap; }
     .demo-game .app-terminal .desk-in { position: relative; }
     .demo-game .app-terminal .desk-layout {
         display: none;
@@ -5763,72 +5797,72 @@
         padding: 4px 8px;
         border: 1px solid var(--amber); background: rgba(20, 12, 2, 0.92);
         color: var(--amber);
-        font: 10.5px/1.2 "Courier New", monospace; letter-spacing: 0.04em;
+        font: 13px/1.2 "Courier New", monospace;
         pointer-events: none;
     }
     .demo-game .app-terminal .desk-layout.on { display: block; }
     .demo-game .app-terminal .desk-input {
         flex: 1 1 auto; min-width: 0;
         background: transparent; border: 0; outline: 0;
-        color: var(--bone); font: 13px/1.4 "Courier New", monospace;
+        color: var(--bone); font: calc(var(--code) * 0.95)/1.4 "Courier New", monospace;
         caret-color: var(--cyan);
     }
 
     /* --- app :: files --- */
     .demo-game .app-files .fm-bar {
         flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-        padding: 7px 10px; border-bottom: 1px solid rgba(91,231,255,0.16);
-        font: 10.5px/1 "Courier New", monospace; color: var(--ash);
+        padding: 8px 12px; border-bottom: 1px solid rgba(91,231,255,0.16);
+        font: 14px/1.2 "Courier New", monospace; color: rgba(246, 236, 236, 0.66);
     }
     .demo-game .app-files .fm-up {
         background: transparent; border: 1px solid rgba(91,231,255,0.3);
-        color: var(--cyan); cursor: pointer; padding: 3px 8px; font: inherit;
+        color: var(--cyan); cursor: pointer; padding: 4px 11px; font: inherit;
     }
-    .demo-game .app-files .fm-path { color: var(--bone); letter-spacing: 0.06em; }
+    .demo-game .app-files .fm-path { color: var(--bone); }
     .demo-game .app-files .fm-list {
         flex: 1 1 auto; min-height: 0; overflow-y: auto;
         list-style: none; margin: 0; padding: 4px 0;
-        font: 12px/1.5 "Courier New", monospace;
+        font: var(--code)/1.45 "Courier New", monospace;
     }
     .demo-game .app-files .fm-row {
-        display: grid; grid-template-columns: 20px 1fr auto;
+        display: grid; grid-template-columns: 24px 1fr auto;
         align-items: center; gap: 8px;
-        padding: 5px 12px; cursor: pointer;
+        padding: 7px 14px; cursor: pointer;
     }
     .demo-game .app-files .fm-row:hover { background: rgba(91,231,255,0.08); }
     .demo-game .app-files .fm-row .ic { color: var(--cyan); }
     .demo-game .app-files .fm-row .nm { color: var(--bone); }
-    .demo-game .app-files .fm-row .mt { color: var(--ash); font-size: 10px; }
+    .demo-game .app-files .fm-row .mt { color: rgba(246, 236, 236, 0.6); font-size: 13px; }
     .demo-game .app-files .fm-row.dir .nm { color: var(--cyan); }
     .demo-game .app-files .fm-row.dev .ic { color: var(--plum); }
     .demo-game .app-files .fm-row.broken .nm,
     .demo-game .app-files .fm-row.broken .mt { color: var(--blood); }
-    .demo-game .app-files .fm-empty { padding: 10px 12px; color: var(--ash); font-size: 11px; }
+    .demo-game .app-files .fm-empty { padding: 10px 12px; color: rgba(246, 236, 236, 0.66); font-size: 14px; }
 
     /* --- app :: notepad --- */
     .demo-game .app-editor .np-bar {
-        flex: 0 0 auto; padding: 7px 10px;
+        flex: 0 0 auto; padding: 9px 14px;
         border-bottom: 1px solid rgba(91,231,255,0.16);
-        font: 10.5px/1 "Courier New", monospace; color: var(--bone);
+        font: 14px/1.2 "Courier New", monospace; color: var(--bone);
     }
     .demo-game .app-editor .np-area {
         flex: 1 1 auto; min-height: 0;
         background: #04070a; border: 0; outline: 0; resize: none;
-        color: var(--slime); padding: 10px 12px;
-        font: 12.5px/1.6 "Courier New", monospace;
+        color: var(--slime); padding: 14px 18px;
+        font: var(--code)/1.6 "Courier New", monospace;
         white-space: pre-wrap;
     }
-    .demo-game .app-editor .np-area[readonly] { color: rgba(246,236,236,0.78); }
+    .demo-game .app-editor .np-area[readonly] { color: rgba(246,236,236,0.92); }
     .demo-game .app-editor .np-foot {
         flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
-        gap: 8px; padding: 7px 10px;
+        gap: 8px; padding: 8px 14px;
         border-top: 1px solid rgba(91,231,255,0.16);
-        font: 10px/1 "Courier New", monospace; color: var(--ash);
+        font: 13px/1.2 "Courier New", monospace; color: rgba(246, 236, 236, 0.6);
     }
     .demo-game .app-editor .np-save {
         background: rgba(91,231,255,0.1); border: 1px solid var(--cyan);
-        color: var(--cyan); padding: 6px 12px; font: inherit;
-        letter-spacing: 0.14em; cursor: pointer;
+        color: var(--cyan); padding: 7px 14px; font: inherit;
+        cursor: pointer;
     }
     .demo-game .app-editor .np-save:hover { background: var(--cyan); color: #04070a; }
 
@@ -5836,33 +5870,32 @@
     .demo-game .app-system .os-win-body { overflow-y: auto; padding: 10px; gap: 10px; }
     .demo-game .sys-block {
         border: 1px solid rgba(91,231,255,0.16);
-        border-radius: 3px; padding: 8px 10px; margin-bottom: 9px;
+        padding: 11px 14px; margin-bottom: 11px;
         background: rgba(4,10,14,0.6);
     }
     .demo-game .sys-block .ttl {
-        display: block; font: 9px/1 "Courier New", monospace;
-        letter-spacing: 0.2em; text-transform: uppercase;
-        color: var(--ash); margin-bottom: 8px;
+        display: block; font: 13px/1.2 "Courier New", monospace;
+        color: rgba(246, 236, 236, 0.6); margin-bottom: 8px;
     }
     .demo-game .sys-row {
-        display: grid; grid-template-columns: 62px 1fr auto;
+        display: grid; grid-template-columns: 74px 1fr auto;
         align-items: center; gap: 8px;
         padding: 4px 0; border-bottom: 1px dotted rgba(91,231,255,0.10);
-        font: 11px/1.4 "Courier New", monospace;
+        font: calc(var(--code) * 0.95)/1.4 "Courier New", monospace;
     }
     .demo-game .sys-row b { font-weight: 400; color: rgba(246,236,236,0.85); }
-    .demo-game .sys-row i { font-style: normal; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .demo-game .sys-row i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .demo-game .sys-row i.up   { color: var(--good); }
-    .demo-game .sys-row i.down { color: var(--ash); }
+    .demo-game .sys-row i.down { color: rgba(246, 236, 236, 0.66); }
     .demo-game .sys-row i.loop { color: var(--blood); animation: desk-loop 1.4s steps(2) infinite; }
     .demo-game .sys-row button {
         background: transparent; border: 1px solid rgba(91,231,255,0.35);
-        color: var(--cyan); padding: 4px 9px; font: inherit;
-        letter-spacing: 0.1em; cursor: pointer; white-space: nowrap;
+        color: var(--cyan); padding: 6px 12px; font: 14px/1.2 "Courier New", monospace;
+        cursor: pointer; white-space: nowrap;
     }
     .demo-game .sys-row button:hover { background: var(--cyan); color: #04070a; }
     .demo-game .sys-slider { width: calc(100% - 62px); vertical-align: middle; accent-color: #5be7ff; }
-    .demo-game .sys-val { font: 11px/1 "Courier New", monospace; color: var(--bone); margin-left: 8px; }
+    .demo-game .sys-val { font: 14px/1 "Courier New", monospace; color: var(--bone); margin-left: 8px; }
     .demo-game .sys-meter {
         height: 6px; background: rgba(255,51,51,0.12);
         border: 1px solid var(--blood-soft); overflow: hidden; margin-bottom: 6px;
@@ -5870,21 +5903,12 @@
     .demo-game .sys-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--amber), var(--blood)); }
 
     /* --- app :: logs --- */
-    .demo-game .app-logs .os-win-body { overflow-y: auto; padding: 10px; }
-    .demo-game .log-block { margin-bottom: 12px; }
-    .demo-game .log-block .ttl {
-        display: block; font: 9.5px/1 "Courier New", monospace;
-        letter-spacing: 0.16em; color: var(--cyan); margin-bottom: 5px;
-    }
-    .demo-game .log-block pre {
-        margin: 0; padding: 8px 10px;
-        background: rgba(0,0,0,0.35); border-left: 2px solid rgba(91,231,255,0.25);
-        font: 11px/1.5 "Courier New", monospace; color: rgba(246,236,236,0.8);
-        white-space: pre-wrap; overflow-wrap: anywhere;
-    }
+    .demo-game .app-logs .os-win-body { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 14px; padding: 12px; }
+    .demo-game .app-logs .lg-list { overflow-y: auto; }
+    @media (max-width: 700px) { .demo-game .app-logs .os-win-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .demo-game .app-logs .lg-list { max-height: 34vh; } }
 
     /* --- app :: alice --- */
-    .demo-game .alice-app { padding: 16px; font: 12.5px/1.7 "Courier New", monospace; }
+    .demo-game .alice-app { padding: 18px; font: var(--code)/1.7 "Courier New", monospace; }
     .demo-game .alice-app .err { color: var(--blood); letter-spacing: 0.12em; }
     .demo-game .alice-app .ok  { color: var(--good); letter-spacing: 0.12em; }
     .demo-game .alice-app .sub { color: var(--ash); }
@@ -5892,26 +5916,26 @@
 
     /* --- the one hint line, bottom-left --- */
     .demo-game .os-hintbar {
-        position: absolute; left: 62px; bottom: 12px; right: 12px;
+        position: absolute; left: 116px; bottom: 0; right: 0; height: 64px;
         z-index: 35; pointer-events: none;
-        max-width: 560px;
-        padding: 8px 12px;
-        background: rgba(2, 8, 12, 0.72);
-        border-left: 2px solid var(--cyan-dim);
+        display: flex; flex-direction: column; justify-content: center; gap: 5px;
+        padding: 0 16px; box-sizing: border-box;
+        background: rgba(2, 8, 12, 0.88);
+        border-top: 1px solid rgba(91, 231, 255, 0.2);
     }
     .demo-game .os-hintbar .ttl {
-        display: block; font: 9px/1 "Courier New", monospace;
-        letter-spacing: 0.2em; text-transform: uppercase; color: var(--ash);
-        margin-bottom: 4px;
+        display: block; font: 12.5px/1 "Courier New", monospace;
+        color: var(--cyan);
     }
     .demo-game .os-hintbar p {
-        margin: 0; font: 11.5px/1.55 "Courier New", monospace;
-        color: rgba(246, 236, 236, 0.82);
+        margin: 0; font: 15px/1.3 "Courier New", monospace;
+        color: rgba(246, 236, 236, 0.94);
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
 
     /* the repair pane still slides over everything */
     .demo-game .dg-desk .dg-editor {
-        left: 0; right: 0; bottom: 0; top: 34px;
+        left: 0; right: 0; bottom: 0; top: 44px;
         width: auto; max-height: none;
         transform: translateY(101%);
         border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0;
@@ -5924,7 +5948,7 @@
         .demo-game .dg-desk > .os-panel {
             height: auto; flex-wrap: wrap; gap: 5px 8px;
             padding: calc(6px + var(--safe-t)) 8px 6px;
-            font-size: 8.5px; letter-spacing: 0.06em;
+            font-size: 11px;
         }
         .demo-game .dg-desk .os-menu { flex: 1 1 100%; }
         .demo-game .dg-desk .os-panel-mid { display: none; }
@@ -5945,24 +5969,28 @@
             grid-auto-flow: column; gap: 6px;
             padding: 6px;
         }
-        .demo-game .dg-desk .os-ico { width: 50px; min-height: 44px; }
-        .demo-game .dg-desk .os-lbl { font-size: 7.5px; max-width: 48px; }
+        .demo-game .dg-desk .os-ico { width: 52px; min-height: 46px; gap: 3px; }
+        .demo-game .dg-desk .os-gly { font-size: 16px; }
+        .demo-game .dg-desk .os-lbl { font-size: 9.5px; max-width: 50px; }
+        .demo-game .dg-desk .ui-scale { display: none; }
         .demo-game.touch[data-stage="desk"] .dg-pause-btn { top: calc(40px + var(--safe-t)); }
         .demo-game .dg-desk .os-ico:hover { transform: none; }
 
         /* one window at a time, filling the space between panel and dock */
-        .demo-game .os-winlayer { inset: 62px 0 64px 0; }
+        .demo-game .os-winlayer { inset: calc(84px + var(--safe-t)) 0 calc(112px + var(--safe-b)) 0; }
         .demo-game .os-window {
             left: 0 !important; top: 0 !important;
-            width: 100%; height: 100%;
+            width: 100% !important; height: 100% !important;
             border-left: 0; border-right: 0; border-radius: 0;
         }
         .demo-game .os-window .os-win-bar { cursor: default; padding: 10px; }
-        .demo-game .os-window .win-close { padding: 6px 10px; font-size: 13px; }
+        .demo-game .os-window :is(.win-max, .rz) { display: none; }
+        .demo-game .os-window .win-close { width: 40px; height: 34px; }
         .demo-game .app-terminal .desk-input { font-size: 16px; }
         .demo-game .app-terminal .desk-in { padding: 8px 10px; }
-        .demo-game .os-hintbar { left: 8px; right: 8px; bottom: 60px; max-width: none; }
-        .demo-game .os-hintbar p { font-size: 10.5px; }
+        .demo-game .os-hintbar { left: 0; right: 0; bottom: calc(66px + var(--safe-b)); height: 46px; padding: 0 10px; }
+        .demo-game .os-hintbar p { font-size: 12.5px; }
+        .demo-game .os-hintbar .ttl { display: none; }
         .demo-game .dg-desk .dg-editor { top: 0; }
         .demo-game .sys-row { grid-template-columns: 54px 1fr; grid-auto-rows: auto; }
         .demo-game .sys-row button { grid-column: 1 / -1; min-height: 38px; }
@@ -5977,9 +6005,9 @@
         bottom: calc(8% + 34px);
         transform: translateX(-50%) translateY(4px);
         z-index: 40;
-        max-width: min(620px, 88vw);
+        max-width: min(620px, calc(88vw / var(--vu, 1)));
         text-align: center;
-        font: 12px/1.5 "Courier New", monospace;
+        font: 15px/1.45 "Courier New", monospace;
         letter-spacing: 0.04em;
         color: rgba(246, 236, 236, 0.9);
         text-shadow: 0 0 10px rgba(0, 0, 0, 0.95);
@@ -5997,7 +6025,7 @@
         border-left: 2px solid var(--cyan-dim);
         padding: 12px 16px;
         font-size: 13px;
-        max-width: min(560px, 90vw);
+        max-width: min(560px, calc(90vw / var(--vu, 1)));
     }
     /* The objective line and the WASD help sat on top of the plate, right
        over the number the plate exists to show. While a plate is up it is
@@ -6086,21 +6114,25 @@
        of enamel, with what it was read off. Phase B (.own) is a person. */
     .demo-game .dg-record {
         position: absolute; left: 50%; bottom: 24%; transform: translate(-50%, 10px); z-index: 42;
-        width: min(640px, 88vw); padding: 12px 20px 14px;
+        width: min(640px, calc(88vw / var(--vu, 1))); padding: 12px 20px 14px;
         color: #17150f; background: linear-gradient(160deg, #c3bca9, #9c9583);
         border: 2px solid #2c2a23; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
         opacity: 0; pointer-events: none;
         transition: opacity 0.3s ease, transform 0.3s ease;
     }
     .demo-game .dg-record.on { opacity: 1; transform: translate(-50%, 0); }
-    .demo-game .dg-record.on.past { opacity: 0.30; transition-duration: 0.5s; }
+    /* phase B: the strip goes up out of the way of his words and stays legible */
+    .demo-game .dg-record.on.past { opacity: 0.8; transform: translate(-50%, calc(var(--rec-up, -47vh) / var(--vu, 1))); transition-duration: 0.5s; }
+    /* a soft dark patch under the words: the desk behind them is almost white */
+    .demo-game :is(.dg-void-objective, .dg-void-sub:not(.plate)) { padding: 10px 34px; box-sizing: border-box; background: radial-gradient(closest-side, rgba(2, 5, 8, 0.72), rgba(2, 5, 8, 0.5) 60%, transparent); }
+    .demo-game .dg-void-sub.on ~ .dg-void-objective { opacity: 0; transition: opacity 0.15s; }      /* one text at a time down there */
     .demo-game .dg-record .rec-src { display: block; margin-bottom: 6px; font: 700 11px "Courier New", monospace; letter-spacing: 0.16em; color: #4b4638; }
     .demo-game .dg-record p { margin: 0; font: italic 18px/1.5 "Courier New", monospace; }
     .demo-game .dg-record .rec-tag { font-style: normal; font-weight: 700; }
     .demo-game .dg-record q { quotes: "«" "»"; }
     html[lang="en"] .demo-game .dg-record q { quotes: "“" "”"; }
     .demo-game .dg-void-sub.pro-neikon.own {
-        bottom: 9%; max-width: min(740px, 90vw);
+        bottom: 9%; max-width: min(740px, calc(90vw / var(--vu, 1)));
         font: 400 19px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
         letter-spacing: 0.01em; color: #ffe2b8;
     }
@@ -6109,7 +6141,7 @@
     /* --- the airlock eating the floor (06-demo.js, endTalk) --- */
     .demo-game .dg-lock-hud {
         position: absolute; left: 50%; top: 8%; transform: translateX(-50%); z-index: 41;
-        width: min(460px, 86vw); padding: 10px 14px;
+        width: min(460px, calc(86vw / var(--vu, 1))); padding: 10px 14px;
         font: 13px "Courier New", monospace; letter-spacing: 0.08em; color: #ffb3a6;
         background: rgba(20, 3, 2, 0.62); border: 1px solid rgba(255, 90, 70, 0.55); pointer-events: none;
     }
@@ -6130,10 +6162,10 @@
         .demo-game .dg-void-sub.pro-neikon.own { top: auto; bottom: 14px; font-size: 14px; }
     }
     @media (max-width: 560px) {
-        .demo-game .dg-record { bottom: 34%; }
+        .demo-game .dg-record { bottom: 34%; --rec-up: -36vh; }
         .demo-game .dg-record p { font-size: 15px; }
         .demo-game .dg-void-sub.pro-neikon.own { bottom: 15%; font-size: 16px; }
-        .demo-game .dg-pro-hint { white-space: normal; width: 86vw; text-align: center; font-size: 12px; }
+        .demo-game .dg-pro-hint { white-space: normal; width: calc(86vw / var(--vu, 1)); text-align: center; font-size: 12px; }
     }
 
     /* one voice coming down two circuits */
@@ -6195,6 +6227,7 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     opacity: 0; pointer-events: none; transition: opacity 0.25s;
 }
 .demo-game .dg-read-sub.on { opacity: 1; }
+.demo-game.at-desk .dg-read-sub { bottom: 74px; }
 .demo-game.has-read-sub .dg-void-sub.plate { transform: translate(-50%, -150px); }
 .demo-game .dg-glitch-flash {
     position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;
@@ -6233,3 +6266,204 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
 .boot-crystal svg { filter: drop-shadow(0 0 14px rgba(150, 240, 230, 0.45)); }
 .boot-rain span:nth-child(n+25) { display: none; }
 .demo-game .app-terminal .desk-out .tl.who { margin-top: 8px; font-style: normal; letter-spacing: 0.12em; font-weight: bold; }
+
+    /* ============================================================
+       ON FOOT: what the hands can do right now
+       ============================================================ */
+    .demo-game .dg-look-hint {
+        position: absolute; left: 50%; top: 50%; z-index: 24;
+        transform: translate(-50%, 34px);
+        padding: 9px 16px;
+        font: 600 14px/1.3 var(--mono, monospace);
+        letter-spacing: 0.04em;
+        color: var(--bone, #e6f0f2);
+        background: rgba(4, 8, 10, 0.78);
+        border: 1px solid rgba(91, 231, 255, 0.45);
+        opacity: 0; transition: opacity 0.25s;
+        pointer-events: none;
+    }
+    .demo-game[data-stage="void"]:not(.paused):not(.in-cutscene) .dg-look-hint.on { opacity: 1; }
+    .demo-game :is(.dg-intro-skip, .dg-voice-stop) {
+        position: absolute; right: 18px; z-index: 40;
+        display: flex; align-items: center; gap: 10px;
+        padding: 9px 12px 9px 14px;
+        font: 600 13px/1.2 var(--mono, monospace);
+        letter-spacing: 0.03em;
+        color: var(--bone, #e6f0f2);
+        background: rgba(4, 8, 10, 0.72);
+        border: 1px solid rgba(230, 240, 242, 0.28);
+        cursor: pointer; overflow: hidden;
+    }
+    .demo-game :is(.dg-intro-skip, .dg-voice-stop)[hidden] { display: none; }
+    .demo-game :is(.dg-intro-skip, .dg-voice-stop):is(:hover, :focus-visible) { border-color: var(--cyan, #5be7ff); color: #fff; outline: none; }
+    .demo-game .dg-intro-skip { top: 18px; }
+    .demo-game .dg-intro-skip > i {                         /* fills while Enter is held */
+        position: absolute; inset: 0; background: rgba(91, 231, 255, 0.28);
+        transform-origin: left; transform: scaleX(var(--hold, 0));
+    }
+    .demo-game :is(.dg-intro-skip, .dg-voice-stop) > :is(span, kbd) { position: relative; }
+    .demo-game :is(.dg-intro-skip, .dg-voice-stop) kbd {
+        font: 700 11px/1 var(--mono, monospace); color: var(--cyan, #5be7ff);
+        padding: 4px 6px; border: 1px solid rgba(91, 231, 255, 0.4);
+    }
+    .demo-game .dg-voice-stop { bottom: 18px; }
+    .demo-game.at-desk .dg-voice-stop { bottom: 11px; }
+    .demo-game.at-desk:has(.dg-editor.open) .dg-voice-stop { bottom: 72px; }      /* over its button row */
+    .demo-game.at-desk:has(.dg-voice-stop:not([hidden])) .dg-editor .ed-side { padding-bottom: 64px; }
+    .demo-game .dg-voice-stop > i { width: 9px; height: 9px; background: var(--blood, #ff4d4d); }
+    .demo-game.touch :is(.dg-intro-skip, .dg-voice-stop) kbd { display: none; }
+    .demo-game.touch .dg-intro-skip { top: calc(14px + var(--safe-t, 0px)); right: 66px; }
+    .demo-game.touch .dg-voice-stop { bottom: auto; top: calc(62px + var(--safe-t, 0px)); }
+    .demo-game.paused :is(.dg-intro-skip, .dg-voice-stop) { visibility: hidden; }
+
+/* ############################################################
+   #   THE JOURNAL (05d-journal.js, 06-demo.js)               #
+   #   A squared notebook over whatever he was looking at:    #
+   #   paper and a book face, so it is never taken for one    #
+   #   of the station's logs. The hidden file's first memory  #
+   #   is shown on the same page.                             #
+   ############################################################ */
+    .demo-game .dg-journal {
+        position: absolute; inset: 0; z-index: 180;
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px;
+        background: rgba(2, 5, 7, 0.66);
+    }
+    .demo-game .dg-journal[hidden] { display: none; }
+    .demo-game .jr-card {
+        --paper: #e8e4d6; --ink: #22262c; --line: rgba(70, 110, 140, 0.16); --red: #a8372c;
+        position: relative;
+        display: grid; grid-template-rows: auto minmax(0, 1fr);
+        width: min(940px, 100%); max-height: 100%;
+        color: var(--ink);
+        background: linear-gradient(var(--line) 1px, transparent 1px) 0 -1px / 100% 24px,
+                    linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / 24px 100%, var(--paper);
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
+    }
+    .demo-game .jr-card::before { content: ""; position: absolute; left: 47px; top: 0; bottom: 0; width: 1px; background: rgba(168, 55, 44, 0.45); }
+    .demo-game .jr-head { display: flex; align-items: center; gap: 16px; padding: 20px 24px 10px 72px; }
+    .demo-game .jr-head h2 { flex: 1; margin: 0; font: 700 26px/1.2 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--ink); text-shadow: none; }
+    .demo-game .jr-x {
+        padding: 9px 12px; font: 600 15px/1.2 Georgia, "Times New Roman", serif;
+        color: var(--ink); background: transparent; border: 1px solid rgba(34, 38, 44, 0.5); cursor: pointer;
+    }
+    .demo-game .jr-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--paper); outline: none; }
+    .demo-game :is(.jr-x, .dg-void-journal, .os-journal, .dg-jr-toast) kbd { display: inline-block; padding: 2px 6px; font: 700 12px/1.2 "Courier New", monospace; color: inherit; background: none; border: 1px solid currentColor; box-shadow: none; }
+    .demo-game .jr-body { overflow: auto; padding: 4px 28px 28px 72px; font: 17px/1.5 Georgia, "Times New Roman", serif; outline: none; scrollbar-color: rgba(34, 38, 44, 0.5) transparent; }
+    .demo-game .jr-lead { margin: 0 0 16px; font-size: 15px; color: rgba(34, 38, 44, 0.75); }
+    .demo-game .jr-body h3 { margin: 0 0 8px; font: 700 18px/1.3 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--red); text-shadow: none; }
+    .demo-game .jr-goal { margin: 0 0 22px; padding: 12px 16px 13px; background: rgba(255, 252, 240, 0.85); border: 1px solid rgba(34, 38, 44, 0.35); }
+    .demo-game .jr-goal h3 { color: var(--ink); margin-bottom: 4px; }
+    .demo-game .jr-goal p { margin: 0; font-size: 18px; }
+    .demo-game .jr-sec { margin: 0 0 20px; }
+    .demo-game .jr-sec ul { margin: 0; padding: 0; list-style: none; }
+    .demo-game .jr-sec li { position: relative; margin: 0 0 11px; padding-left: 18px; max-width: 74ch; }
+    .demo-game .jr-sec li::before { content: ""; position: absolute; left: 1px; top: 0.66em; width: 8px; height: 1px; background: currentColor; }
+    .demo-game .jr-sec li i { margin-right: 8px; padding: 1px 7px 2px; font: 700 12px/1.3 "Courier New", monospace; color: var(--paper); background: var(--red); }
+    .demo-game .jr-more { display: block; margin-top: 7px; padding: 6px 11px; font: 600 15px/1.2 Georgia, "Times New Roman", serif; color: var(--ink); background: transparent; border: 1px solid rgba(34, 38, 44, 0.5); cursor: pointer; }
+    .demo-game .jr-more:is(:hover, :focus-visible) { background: var(--ink); color: var(--paper); outline: none; }
+    .demo-game .dg-journal.lore .jr-card { width: min(680px, 100%); }
+    .demo-game .jr-lore { margin: 0 0 14px; font-size: 19px; line-height: 1.55; }
+    /* the way in: the room's corner, the shell's top panel */
+    .demo-game .jr-new { padding: 2px 6px; font: 700 13px/1.1 "Courier New", monospace; color: #04070a; background: var(--amber, #ffc46b); }
+    .demo-game .jr-new[hidden] { display: none; }
+    .demo-game .dg-void-journal {
+        position: absolute; left: 18px; top: 18px; z-index: 41;
+        display: none; align-items: center; gap: 9px; padding: 8px 11px;
+        font: 600 13px/1.2 "Courier New", monospace; letter-spacing: 0.03em;
+        color: var(--bone, #e6f0f2); background: rgba(4, 8, 10, 0.62); border: 1px solid rgba(230, 240, 242, 0.28); cursor: pointer;
+    }
+    .demo-game[data-stage="void"]:not(.in-ending) .dg-void-objective.on ~ .dg-void-journal { display: flex; }
+    .demo-game .dg-void-journal:is(:hover, :focus-visible) { border-color: var(--cyan, #5be7ff); outline: none; }
+    .demo-game.in-cutscene .dg-void-journal { visibility: hidden; }
+    .demo-game.touch :is(.dg-void-journal, .jr-x) kbd { display: none; }
+    .demo-game.touch .dg-void-journal { top: calc(14px + var(--safe-t, 0px)); left: calc(14px + var(--safe-l, 0px)); min-height: 42px; }
+    .demo-game .dg-desk .os-journal {
+        display: inline-flex; align-items: center; gap: 8px; padding: 4px 9px;
+        font: 700 13px/1.2 "Courier New", monospace; color: #04070a; background: #e8e4d6; border: 0; cursor: pointer; white-space: nowrap;
+    }
+    .demo-game .dg-desk .os-journal:is(:hover, :focus-visible) { background: #fff; outline: none; }
+    .demo-game .dg-desk .os-journal .jr-new { background: #a8372c; color: #fff; }
+    .demo-game .dg-desk .os-journal.ping { animation: jrPing 0.5s 3; }
+    @keyframes jrPing { 50% { background: #ffc46b; box-shadow: 0 0 0 4px rgba(255, 196, 107, 0.35); } }
+    @media (prefers-reduced-motion: reduce) { .demo-game .dg-desk .os-journal.ping { animation: none; } }
+    .demo-game .dg-desk .os-journal .short { display: none; }
+    .ui-mid .demo-game .dg-desk .os-journal .long { display: none; }
+    .ui-mid .demo-game .dg-desk .os-journal .short { display: inline; }
+    .ui-mid .demo-game .dg-desk :is(.os-panel-mid, #dgDeskVolumeChip) { display: none; }
+    /* his retelling of a file, on request */
+    .demo-game .say-btn { justify-self: start; padding: 6px 11px; font: 700 13px/1.2 "Courier New", monospace; color: var(--amber); background: transparent; border: 1px solid rgba(255, 196, 107, 0.5); cursor: pointer; white-space: nowrap; }
+    .demo-game .say-btn:is(:hover, :focus-visible) { color: #04070a; background: var(--amber); outline: none; }
+    .demo-game .np-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .demo-game .lg-pane .say-btn { margin: 0 0 10px; }
+    .demo-game .desk-out .say-btn { display: block; margin: 8px 0 4px; }
+    .demo-game .dg-editor .ed-paper .say-btn { margin: 9px 11px 0; }
+    .demo-game .dg-jr-toast {
+        position: absolute; left: 50%; top: 58px; z-index: 170;
+        transform: translate(-50%, -8px);
+        display: flex; align-items: center; gap: 10px; padding: 10px 15px;
+        font: 600 16px/1.3 Georgia, "Times New Roman", serif; color: #22262c; background: #e8e4d6;
+        opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+    }
+    .demo-game .dg-jr-toast.on { opacity: 1; transform: translate(-50%, 0); }
+    .demo-game .dg-jr-toast b { color: #a8372c; font: 700 16px/1 "Courier New", monospace; }
+    .demo-game.touch .dg-jr-toast kbd { display: none; }
+    .demo-game:is(.paused, .in-cutscene, .in-ending, .room-beat) .dg-jr-toast { opacity: 0; }
+    @media (max-width: 700px) {
+        .demo-game .dg-journal { padding: 8px; }
+        .demo-game .jr-card::before { left: 13px; }
+        .demo-game .jr-head { padding: 14px 14px 8px 26px; }
+        .demo-game .jr-head h2 { font-size: 21px; }
+        .demo-game .jr-body { padding: 4px 16px 20px 26px; }
+    }
+
+    /* the hidden file's lock, in the Notepad window */
+    .demo-game .np-lock { display: grid; gap: 12px; align-content: center; justify-items: start; flex: 1; min-height: 0; padding: 26px 30px; font: var(--code)/1.5 "Courier New", monospace; color: var(--bone); }
+    .demo-game .np-lock b { font-size: 1.15em; color: var(--amber); }
+    .demo-game .np-lock code { color: var(--cyan); }
+    .demo-game .np-lock p { margin: 0; max-width: 52ch; }
+    .demo-game .np-lock .row { display: flex; gap: 8px; width: min(420px, 100%); }
+    .demo-game .np-lock input { flex: 1; min-width: 0; padding: 10px 12px; font: 700 1.1em/1.2 "Courier New", monospace; letter-spacing: 0.12em; color: #fff; background: #02070a; border: 1px solid var(--cyan-dim); outline: none; }
+    .demo-game .np-lock input:focus { border-color: var(--cyan); }
+    .demo-game .np-lock button { padding: 10px 18px; font: 700 1em/1.2 "Courier New", monospace; color: #04070a; background: var(--cyan); border: 0; cursor: pointer; }
+    .demo-game .np-lock i { min-height: 1.5em; font-style: normal; color: var(--blood); }
+    .demo-game .np-lock.no .row { animation: npNo 0.3s; }
+    @keyframes npNo { 25% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
+    .demo-game .app-files .fm-row.locked :is(.nm, .ic, .mt) { color: var(--amber); }
+
+    /* System logs: what is in /var/log, and the one that is open */
+    .demo-game .lg-list { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+    .demo-game .lg-list .ttl { margin-bottom: 7px; font: 13px/1.4 "Courier New", monospace; color: rgba(246, 236, 236, 0.65); }
+    .demo-game .lg-row { padding: 8px 10px; text-align: left; font: 15px/1.2 "Courier New", monospace; color: var(--bone); background: transparent; border: 1px solid transparent; cursor: pointer; }
+    .demo-game .lg-row:is(:hover, :focus-visible) { background: rgba(91, 231, 255, 0.1); outline: none; }
+    .demo-game .lg-row.cur { color: var(--cyan); border-color: var(--cyan-dim); }
+    .demo-game .lg-row.unread::after { content: "*"; margin-left: 6px; color: var(--amber); }
+    .demo-game .lg-pane { min-width: 0; min-height: 0; overflow: auto; }
+    .demo-game .lg-pane .ttl { display: block; margin-bottom: 8px; font: 700 14px/1.3 "Courier New", monospace; color: var(--cyan); }
+    .demo-game .lg-pane pre { margin: 0; font: var(--code)/1.55 "Courier New", monospace; color: rgba(246, 236, 236, 0.94); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ############################################################
+   #   INTERFACE SCALE (js/core/11b-ui-scale.js)              #
+   #   Every layer is drawn through zoom: var(--ui); the 3D   #
+   #   picture cancels it, so its resolution and the mouse    #
+   #   stay as they are. --vu is what a viewport unit has to  #
+   #   be divided by inside a zoomed layer.                   #
+   ############################################################ */
+:root { --ui: 1; --ui-inv: 1; --ui-vu: 1; --vu: 1; --code: 16px; }
+.demo-game, .bootscreen > *, .bs-fab { zoom: var(--ui); --vu: var(--ui-vu); }
+.demo-game .dg-void-canvas { zoom: var(--ui-inv); }
+.ui-toast {
+    position: fixed; left: 50%; top: 22px; z-index: 100000;
+    transform: translateX(-50%) translateY(-8px);
+    padding: 11px 18px;
+    font: 700 16px/1.2 "Courier New", monospace; color: #04070a; background: #5be7ff;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s;
+}
+.ui-toast.on { opacity: 1; transform: translateX(-50%); }
+.demo-game .dg-pause-box .pz-scale { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font: 14px/1.3 "Courier New", monospace; color: rgba(230, 240, 242, 0.85); }
+.demo-game .dg-pause-box .pz-scale > span:last-child { display: inline-flex; }
+.demo-game .dg-pause-box .pz-scale button { display: inline-block; width: auto; min-height: 0; margin: 0; padding: 7px 10px; font: 13px/1.2 "Courier New", monospace; text-align: center; }
+.demo-game .dg-pause-box .pz-scale button + button { border-left: 0; }
+.demo-game .dg-pause-box .pz-scale button.on { color: #04070a; background: var(--cyan); }
+.demo-game.touch .pz-scale { display: none; }
+.demo-game .dg-pause-ask p { margin-top: 0; }

@@ -22,6 +22,7 @@
         vignette:     "on",   // on | off
         glitch:       "on",   // on | off
         contrast:     100,    // 60..140
+        uiScale:      "auto", // auto | 1 | 1.25 | 1.5 — kept by 11b-ui-scale.js
         // ИГРА
         difficulty:   "cpp",  // python | cpp | c
         hints:        "rare", // off | rare | full
@@ -202,6 +203,10 @@
             </div>`;
         } else if (_settingsActiveTab === "video") {
             pane = `<div class="settings-pane active">
+                ${pickRow(t("ui.scale"), "uiScale", [
+                    { l: t("ui.scale.auto"), v: "auto" },
+                    { l: "100%", v: "1" }, { l: "125%", v: "1.25" }, { l: "150%", v: "1.5" }
+                ])}
                 ${pickRow(t("settings.video.crt"), "crt", [
                     { l: t("settings.video.crt.on"),  v: "on"  },
                     { l: t("settings.video.crt.dim"), v: "dim" },
@@ -293,6 +298,7 @@
                 if (v === "true")  v = true;
                 if (v === "false") v = false;
                 settingsState[k] = v;
+                if (k === "uiScale" && typeof UIScale !== "undefined") UIScale.set(v);
                 if (k === "juryIntro" || k === "locale")
                     try { localStorage.setItem(k === "locale" ? "ts.locale" : "ts.juryIntro", v); } catch (e) {}
                 applySettings();
@@ -321,6 +327,7 @@
             Object.keys(settingsState).forEach(k => { delete settingsState[k]; });
             Object.assign(settingsState, SETTINGS_DEFAULTS);
             try { localStorage.removeItem("ts.juryIntro"); localStorage.removeItem("ts.locale"); } catch (e) {}
+            if (typeof UIScale !== "undefined") UIScale.set("auto");
             applySettings();
             renderSettingsPopup();
         });

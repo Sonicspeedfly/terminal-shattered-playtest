@@ -132,17 +132,20 @@
             amb.gain.setTargetAtTime(ducks > 0 ? DUCK : 1, now(), ducks > 0 ? 0.06 : 0.25);
         }
         /* The end of the corridor: sound stops dead. restore() brings it back. */
-        function cut() {
+        /* keepVoice: the world goes silent, and whoever is speaking finishes over the black */
+        let voiceCut = false;
+        function cut(keepVoice) {
             if (!ready()) return;
             const t = now();
-            [sfxIn, voiceIn].forEach(function (g) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0, t); });
+            voiceCut = !keepVoice;
+            (keepVoice ? [sfxIn] : [sfxIn, voiceIn]).forEach(function (g) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0, t); });
             stopCorridor(0);
             heart(0);
         }
         function restore(sec) {
             if (!ready()) return;
             const t = now();
-            [sfxIn, voiceIn].forEach(function (g) {
+            (voiceCut ? [sfxIn, voiceIn] : [sfxIn]).forEach(function (g) {
                 g.gain.cancelScheduledValues(t);
                 g.gain.setValueAtTime(0.0001, t);
                 g.gain.exponentialRampToValueAtTime(1, t + (sec || 0.4));
@@ -354,6 +357,18 @@
             const t = now(), root = [196, 174.6, 220][n % 3];
             [1, 1.5, 2].forEach(function (k, i) { tone("sine", root * k, root * k, t + i * 0.05, 0.030 / (1 + i * 0.6), 0.35, 1.2); });
             hiss(t, 1.3, "lowpass", 520, 0.6, 0.035, 0.4);
+        }
+        /* a name coming apart in front of him: a dry, quiet digital crackle —
+           a few clipped bits, a stutter, and it is over in half a second */
+        function crackle() {
+            if (!ready()) return;
+            const t = now();
+            for (let i = 0; i < 16; i++) {
+                const at = t + Math.pow(Math.random(), 0.8) * 0.55;
+                hiss(at, rnd(0.006, 0.018), "highpass", rnd(3200, 7600), 1.4, rnd(0.018, 0.045), 0.001);
+                if (i % 4 === 0) tone("square", rnd(500, 1900), rnd(180, 700), at, 0.009, 0.001, rnd(0.02, 0.05));
+            }
+            tone("sine", 210, 96, t + 0.42, 0.03, 0.01, 0.35);
         }
         /* wood and steel giving way under a step: the floor's first warning */
         function creak() {
@@ -860,7 +875,7 @@
             buzz: buzz, arc: arc, breaker: breaker, fans: fans, thud: thud, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,
-            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth,
+            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle,
             get ducked() { return ducks > 0; }
         };
     })();

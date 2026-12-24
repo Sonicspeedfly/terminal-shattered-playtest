@@ -205,18 +205,52 @@
 <div class="demo-game" id="demoGame" role="dialog" aria-modal="true" aria-hidden="true" aria-label="TERMINAL: SHATTERED — playable demo">
     <div class="dg-scanlines" aria-hidden="true"></div>
     <div class="dg-vignette" aria-hidden="true"></div>
+    <!-- The investigation journal (05d-journal.js, 06-demo.js «THE JOURNAL»):
+         J anywhere, or the button in the shell's top panel. The same card
+         shows the first memory once the hidden file is repaired. -->
+    <div class="dg-journal" id="dgJournal" role="dialog" aria-modal="true" aria-labelledby="dgJrTitle" hidden>
+        <div class="jr-card">
+            <header class="jr-head">
+                <h2 id="dgJrTitle"></h2>
+                <button type="button" class="jr-x" data-journal-close><span></span> <kbd>J</kbd></button>
+            </header>
+            <div class="jr-body" id="dgJrBody" tabindex="0"></div>
+        </div>
+    </div>
+    <div class="dg-jr-toast" id="dgJrToast" aria-live="polite"></div>
     <!-- The way out is the pause menu (06-demo.js, THE PAUSE MENU): Escape or M
          on foot. The button is for touch screens only, which have no keys. -->
     <button type="button" class="dg-pause-btn" id="dgPauseBtn" aria-label="пауза" data-i18n-aria="demo.pause.title"><i></i><i></i></button>
     <div class="dg-pause" id="dgPause" role="dialog" aria-modal="true" aria-labelledby="dgPauseT" aria-describedby="dgPauseNote" hidden>
-        <div class="dg-pause-box">
+        <div class="dg-pause-box" id="dgPauseMain">
             <h2 id="dgPauseT" data-i18n="demo.pause.title">ПАУЗА</h2>
             <button type="button" id="dgPauseGo"><span data-i18n="demo.pause.go">Продолжить игру</span><kbd>Esc</kbd></button>
+            <button type="button" id="dgPauseSkip" hidden><span data-i18n="demo.intro.skip">Пропустить вступление</span></button>
             <button type="button" id="dgPauseMenu"><span data-i18n="demo.pause.menu">Выйти в меню</span></button>
+            <div class="pz-scale">
+                <span data-i18n="ui.scale">масштаб интерфейса</span>
+                <span role="group">
+                    <button type="button" data-ui-scale="auto" data-i18n="ui.scale.auto">авто</button>
+                    <button type="button" data-ui-scale="1">100%</button>
+                    <button type="button" data-ui-scale="1.25">125%</button>
+                    <button type="button" data-ui-scale="1.5">150%</button>
+                </span>
+            </div>
             <p id="dgPauseNote"></p>
+        </div>
+        <div class="dg-pause-box dg-pause-ask" id="dgPauseAsk" role="alertdialog" aria-labelledby="dgPauseAskT" hidden>
+            <h2 id="dgPauseAskT" data-i18n="demo.pause.ask">ВЫЙТИ В МЕНЮ?</h2>
+            <p id="dgPauseAskNote"></p>
+            <button type="button" id="dgPauseStay"><span data-i18n="demo.pause.stay">Остаться в игре</span></button>
+            <button type="button" id="dgPauseLeave"><span data-i18n="demo.pause.leave">Да, выйти в меню</span></button>
         </div>
     </div>
 
+
+    <!-- The way in and the line that is being said: both can be cut short.
+         The mouse is the player's head on foot, so each button names its key. -->
+    <button type="button" class="dg-intro-skip" id="dgIntroSkip" hidden><i aria-hidden="true"></i><span data-i18n="demo.intro.skip">Пропустить вступление</span><kbd data-i18n="demo.intro.key">удерживай Enter</kbd></button>
+    <button type="button" class="dg-voice-stop" id="dgVoiceStop" hidden><i aria-hidden="true"></i><span data-i18n="demo.voice.stop">Прервать реплику</span><kbd>X</kbd></button>
 
     <!-- 1. BOOT -->
     <div class="dg-stage dg-boot on" data-stage="boot">
@@ -329,6 +363,9 @@
             <span class="key">E</span>
             <span data-i18n="demo.void.use">ВКЛЮЧИТЬ ТЕРМИНАЛ</span>
         </button>
+
+        <!-- the journal, from the room -->
+        <button type="button" class="dg-void-journal" data-journal><kbd>J</kbd> <span data-i18n="demo.journal.short">ЖУРНАЛ</span><b class="jr-new" data-journal-new hidden></b></button>
 
         <!-- touch layer: left thumb walks, right thumb looks -->
         <div class="dg-void-touch" id="dgVoidTouch" aria-hidden="true">
@@ -453,6 +490,12 @@
             <span class="os-menu">◈ crystal-shell</span>
             <span class="os-panel-mid">core0@void</span>
             <span class="os-tray">
+                <button type="button" class="os-journal" data-journal data-i18n-title="demo.journal.title"><span class="long" data-i18n="demo.journal.btn">[ ДНЕВНИК ЗАЦЕПОК ]</span><span class="short" data-i18n="demo.journal.short">ЖУРНАЛ</span><kbd>J</kbd><b class="jr-new" data-journal-new hidden></b></button>
+                <span class="ui-scale" role="group" data-i18n-aria="ui.scale" aria-label="масштаб интерфейса">
+                    <button type="button" data-ui-step="-1" data-i18n-title="ui.scale.less">−</button>
+                    <b data-ui-scale="now">100%</b>
+                    <button type="button" data-ui-step="1" data-i18n-title="ui.scale.more">+</button>
+                </span>
                 <span class="os-chip" id="dgDeskAnomalyChip">
                     <b data-i18n="demo.desk.anomaly">АНОМАЛИИ</b>&nbsp;<i id="dgMeterAnomalyVal">0 / 45</i>
                 </span>
@@ -486,40 +529,63 @@
 
 
         <!-- Inline code editor (opens via `edit` / `tasks` command) -->
+        <!-- Three rows, no layer over another: title bar / work / buttons.
+             The work row is the code on the left and, beside it, what
+             explains it: Alice, the sensors, the engineer's memo. -->
         <div class="dg-editor" id="dgEditor" aria-hidden="true">
             <div class="ed-bar">
-                <span><span id="dgEdLang">EDITOR</span> :: <span class="ed-file" id="dgEdFile">/tmp/scratch.txt</span></span>
+                <span class="ed-name"><span id="dgEdLang">EDITOR</span> :: <span class="ed-file" id="dgEdFile">/tmp/scratch.txt</span></span>
+                <span class="ui-code" role="group" data-i18n-aria="ui.code" aria-label="размер шрифта">
+                    <button type="button" data-ui-code="-1" data-i18n-title="ui.code.less">A−</button>
+                    <b data-ui-code="now">16</b>
+                    <button type="button" data-ui-code="1" data-i18n-title="ui.code.more">A+</button>
+                </span>
                 <button type="button" class="ed-x" id="dgEdClose" data-i18n="demo.ed.close">esc · close</button>
             </div>
-            <div class="ed-prompt" id="dgEdPrompt">
-                <span class="ed-tag" id="dgEdTag" data-i18n="demo.ed.tag">task</span>
-                <span id="dgEdTitle" data-i18n="demo.ed.notask">— pick a task with the `edit` command</span>
+            <div class="ed-main">
+                <section class="ed-left">
+                    <div class="ed-prompt" id="dgEdPrompt">
+                        <span class="ed-tag" id="dgEdTag" data-i18n="demo.ed.tag">task</span>
+                        <span id="dgEdTitle" data-i18n="demo.ed.notask">— pick a task with the `edit` command</span>
+                        <!-- the "tokens" assist: choose in the line, or type -->
+                        <span class="ed-modes" id="dgEdModes" role="group" hidden>
+                            <button type="button" data-ed-mode="slots" data-i18n="demo.slot.mode">выбор в строке</button>
+                            <button type="button" data-ed-mode="hand" data-i18n="demo.slot.hand">вписать руками</button>
+                        </span>
+                    </div>
+                    <div class="ed-code">
+                        <div class="ed-gutter" id="dgEdGutter"></div>
+                        <textarea class="ed-area" id="dgEdArea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+                        <!-- the same code with the doubtful places as buttons -->
+                        <div class="ed-view" id="dgEdView" hidden></div>
+                    </div>
+                    <!-- Build output. Everything printed here is machine vocabulary
+                         and stays untranslated; only the header label is localized,
+                         and the body must never get a data-i18n attribute or
+                         applyLocale would overwrite the diagnostic with a key. -->
+                    <div class="ed-out-head" id="dgEdOutHead">
+                        <span data-i18n="demo.ed.diag.head">build output</span>
+                        <span class="ed-out-cmd" id="dgEdOutCmd"></span>
+                    </div>
+                    <div class="ed-out" id="dgEdOut" aria-live="polite"></div>
+                </section>
+                <aside class="ed-side">
+                    <div class="ed-hint" id="dgEdHint"></div>
+                    <div class="ed-memo" id="dgEdMemo" hidden></div>
+                </aside>
             </div>
-            <div class="ed-hint" id="dgEdHint"></div>
-            <div class="ed-code">
-                <div class="ed-gutter" id="dgEdGutter"></div>
-                <textarea class="ed-area" id="dgEdArea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-            </div>
-            <!-- ready tokens to click into the code (the "tokens" assist) -->
-            <div class="ed-patch" id="dgEdPatch" hidden></div>
-            <!-- Build output. Everything printed here is machine vocabulary
-                 and stays untranslated; only the header label is localized,
-                 and the body must never get a data-i18n attribute or
-                 applyLocale would overwrite the diagnostic with a key. -->
-            <div class="ed-out-head" id="dgEdOutHead">
-                <span data-i18n="demo.ed.diag.head">build output</span>
-                <span class="ed-out-cmd" id="dgEdOutCmd"></span>
-            </div>
-            <div class="ed-out" id="dgEdOut" aria-live="polite"></div>
             <div class="ed-foot">
                 <span class="ed-status" id="dgEdStatus" data-i18n="demo.ed.statusIdle">// edit the code · then COMPILE &amp; RUN</span>
                 <span class="ed-actions">
                     <button type="button" id="dgEdReset" data-i18n="demo.ed.reset">↺ reset</button>
+                    <button type="button" id="dgEdMemoBtn" data-i18n="demo.memo.btn">[ ПОЧЕМУ ТАК ]</button>
                     <button type="button" id="dgEdHintBtn" title="техническая подсказка" data-i18n="demo.ed.hint" data-i18n-title="demo.ed.hint.title">? hint</button>
                     <button type="button" id="dgEdHintNoobBtn" class="ed-diag" title="живые показания датчиков комнаты" data-i18n="demo.ed.hintNoob" data-i18n-title="demo.ed.hintNoob.title">[ ДИАГНОСТИКА КОНТУРА ]</button>
                     <button type="button" class="primary" id="dgEdRun" data-i18n="demo.ed.run">▶ compile &amp; run</button>
                 </span>
             </div>
+            <!-- opens at the slot that was clicked -->
+            <div class="ed-pop" id="dgEdPop" role="listbox" hidden></div>
         </div>
     </div>
 
@@ -581,6 +647,8 @@
 <script src="js/demo/05-void-os.js" defer></script>
 <script src="js/demo/05b-assist.js" defer></script>
 <script src="js/demo/05c-session.js" defer></script>
+<script src="js/demo/05d-journal.js" defer></script>
+<script src="js/demo/05e-secret.js" defer></script>
 <script src="js/demo/06-demo.js" defer></script>
 <script src="js/presentation/07-deck.js" defer></script>
 <script src="js/presentation/08-alice-lines.js" defer></script>
@@ -588,7 +656,9 @@
 <script src="js/core/10-i18n.js" defer></script>
 <script src="js/core/10b-script-ru.js" defer></script>
 <script src="js/core/10c-script-intl.js" defer></script>
+<script src="js/core/10d-ui-strings.js" defer></script>
 <script src="js/core/11-settings.js" defer></script>
+<script src="js/core/11b-ui-scale.js" defer></script>
 <script src="js/demo/12-jury.js" defer></script>
 <script src="js/core/13-mobile.js" defer></script>
 <!-- Generated by `node voice/cues.js` from voice/scripts/<locale>.txt:

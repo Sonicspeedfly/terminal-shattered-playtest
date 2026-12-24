@@ -6,6 +6,14 @@
 en: {
 "cor.stand": "…The walls are still standing. So I can stand too.",
 "cor.floor": "Slowly. This is the second floor, everything here runs on emergency power… Walk towards my voice.",
+"pro.m1": "Look… the code really is alive. The circuit answers to your hands…",
+"pro.m2": "One more step… Just don't close your eyes. Hold the bus until the backup reset…",
+"pro.m3": "Get away from the airlock! The floors under us are crumbling — I can't hold the sector alone!",
+"pro.m4": "Hold on… Wake up.",
+"sec.notch": "Four notches… Someone left himself a number.",
+"sec.open": "Don't open it… It is older than my name.",
+"sec.done": "The lamp… I remember who left it on.",
+"sec.post": "And one more thing… Thank you for the lamp. I'll keep it on.",
 "cor.anyone": "Behind these doors… is anyone there?",
 "cor.locked": "Locked from the inside. I keep calling them through every sensor… Nothing.",
 "cor.burnt": "The name on this one is burnt off…",
@@ -75,6 +83,14 @@ en: {
 tj: {
 "cor.stand": "…Деворҳо истодаанд. Пас, ман ҳам мехезам.",
 "cor.floor": "Оҳиста. Ин ошёнаи дуюм аст, ин ҷо ҳама чиз бо барқи садамавӣ… Ба сӯи овози ман биё.",
+"pro.m1": "Бин… код дар ҳақиқат зинда аст. Контур ба дастҳои ту ҷавоб медиҳад…",
+"pro.m2": "Боз як қадам… Танҳо чашмонро набандам. Шинаро то бозсозии эҳтиётӣ нигоҳ дорам…",
+"pro.m3": "Аз шлюз дур шав! Фаршҳои зери мо фурӯ мерезанд — ман секторро танҳо нигоҳ дошта наметавонам!",
+"pro.m4": "Тоб овар… Ба ҳуш ой.",
+"sec.notch": "Чор хат… Касе барои худ рақам гузоштааст.",
+"sec.open": "Накушо… Ин аз номи ман кӯҳнатар аст.",
+"sec.done": "Чароғ… Дар ёд дорам, ки кӣ онро гузошт.",
+"sec.post": "Ва боз… Барои чароғ раҳмат. Ман онро хомӯш намекунам.",
 "cor.anyone": "Паси ин дарҳо… касе ҳаст?",
 "cor.locked": "Аз дарун баста. Ман онҳоро бо ҳамаи датчикҳо ҷеғ мезанам… Хомӯшӣ.",
 "cor.burnt": "Ин ҷо ном сӯхтааст…",
@@ -144,6 +160,14 @@ tj: {
     };
     /* spoken Tajik: the literary lines, with these said the everyday way */
     VO_INTL.tj_col = Object.assign({}, VO_INTL.tj, {
+"pro.m1": "Бин… код ростӣ зинда будаст. Контур ба дастои ту ҷавоб медиҳад…",
+"pro.m2": "Боз як қадам… Фақат чашмоямро напӯшам. Шинаро то бозсозии эҳтиётӣ дошта истам…",
+"pro.m3": "Аз шлюз дур шав! Фарши таги моён рехта истодааст — ман секторро танҳо дошта наметонам!",
+"pro.m4": "Тоб биёр… Бедор шав.",
+"sec.notch": "Чорта хат… Касе барои худаш рақам мондагӣ.",
+"sec.open": "Накушо… Ин аз номи ман кӯҳнатарай.",
+"sec.done": "Чароғ… Ёдам ҳаст, ки кӣ монда буд.",
+"sec.post": "Ва боз… Барои чароғ раҳмат. Ман вайро хомӯш намекунам.",
 "wake.01_floor": "…Кҳҳ… Пушти сарам мисли ки сурб рехта бошанд… Бетон ях барин. Ман дар куҷоям?.. Калаам тамом сӯхтагӣ — на ном, на ягон чиз.",
 "wake.02_look_room": "Анa дар торикӣ як чиз бо ҷаранги оҳан зада истодааст… Шлюзи банд мондагӣ барин. Ғурришаш ба дандонам мезанад.",
 "wake.03_look_crt": "Истед… Тарафи рост дар торикӣ экрани сабз милт-милт карда истодааст. Дроссел ғӯнғос мезанад — яъне миз ҳоло барқ дорад. Наздик равам.",
@@ -174,7 +198,7 @@ tj: {
 
     Object.keys(VO_INTL).forEach(function (loc) {
         Object.keys(VO_INTL[loc]).forEach(function (id) {
-            if (!/^(read\.(?!plate\.gauge)|q\.)/.test(id) && STRINGS[loc]) STRINGS[loc][id] = VO_INTL[loc][id];
+            if (!/^(read\.(?!plate\.|world\.)|q\.)/.test(id) && STRINGS[loc]) STRINGS[loc][id] = VO_INTL[loc][id];
         });
     });
     /* the script of a language: the Russian entries with its own words */

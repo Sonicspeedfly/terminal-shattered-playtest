@@ -56,6 +56,16 @@
             return withAnchors(task[field] || "");
         }
 
+        /* the seven, and the one outside them (05e-secret.js) */
+        function taskById(id) {
+            if (id === "room-shadow") return typeof Secret !== "undefined" ? Secret.task(state.diff) : null;
+            return (state.tasks || []).filter(function (t) { return t.id === id; })[0] || null;
+        }
+        function solvedCount() {
+            const r = VoidOS.world.repaired || {};
+            return (state.tasks || []).filter(function (t) { return !!r[t.id]; }).length;
+        }
+
         /* per-difficulty knobs */
         const PROFILES = {
             /* `lang` used to name the language each difficulty played in —
@@ -1336,7 +1346,7 @@
             elEditor, elEdLang, elEdFile, elEdTag, elEdTitle, elEdHint,
             elEdArea, elEdGutter, elEdStatus, elEdRun, elEdReset, elEdHintBtn,
             elEdHintNoobBtn, elEdClose,
-            elEdPatch, elEdOut, elEdOutHead, elEdOutCmd,
+            elEdView, elEdPop, elEdMemo, elEdModes, elEdOut, elEdOutHead, elEdOutCmd,
             /* the desk: VoidOS worked from the chair */
             elDesk, elTermOut, elTermIn, elTermForm, elTermPs, elDeskLeave,
             elDock, elWinLayer, elDeskClock, elDeskNudgeText,
@@ -1394,7 +1404,10 @@
             elEdHintBtn  = document.getElementById("dgEdHintBtn");
             elEdHintNoobBtn = document.getElementById("dgEdHintNoobBtn");
             elEdClose    = document.getElementById("dgEdClose");
-            elEdPatch    = document.getElementById("dgEdPatch");
+            elEdView     = document.getElementById("dgEdView");
+            elEdPop      = document.getElementById("dgEdPop");
+            elEdMemo     = document.getElementById("dgEdMemo");
+            elEdModes    = document.getElementById("dgEdModes");
             elEdOut      = document.getElementById("dgEdOut");
             elEdOutHead  = document.getElementById("dgEdOutHead");
             elEdOutCmd   = document.getElementById("dgEdOutCmd");
@@ -1427,6 +1440,8 @@
             if (elOsSkip) elOsSkip.addEventListener("click", skipOsBoot);
 
             wirePause();
+            wireJournal();
+            wireSkips();
             if (elRestart) elRestart.addEventListener("click", function () { gotoStage("diff"); });
             if (elExitEnd) elExitEnd.addEventListener("click", close);
             const crSkip = document.getElementById("dgCrSkip");
@@ -1455,7 +1470,8 @@
                 if (state.edOpen && task) sayStageHint(task);
             });
             if (elEdHintNoobBtn) elEdHintNoobBtn.addEventListener("click", function () { showDiagnostics(true); });
-            if (elEdArea)  elEdArea.addEventListener("input", function () { refreshGutter(); renderPatch(); });
+            wireSlots();
+            if (elEdArea)  elEdArea.addEventListener("input", function () { refreshGutter(); });
             if (elEdArea)  elEdArea.addEventListener("scroll", function () {
                 if (elEdGutter) elEdGutter.scrollTop = elEdArea.scrollTop;
             });
@@ -1496,10 +1512,23 @@
                     return;
                 }
                 if (!elRoot.classList.contains("open")) return;
+                /* J: the journal, on foot and at the desk. Not in the middle of
+                   typing: an empty prompt does not count, no command starts
+                   with a j (nor with an «о», the same key). */
+                if (e.code === "KeyJ" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    const el = e.target || {};
+                    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || "") && el.type !== "checkbox" && el.type !== "range"
+                                 && !(el === elTermIn && !el.value);
+                    if (journalOn || (!typing && canJournal())) {
+                        e.preventDefault();
+                        if (journalOn) closeJournal(); else openJournal();
+                        return;
+                    }
+                }
                 /* M does the same on foot: a browser may keep Escape for itself
                    (full screen, a captured mouse) */
                 if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey
-                    && (pauseOn || state.stage === "void" || state.stage === "osboot")
+                    && !journalOn && (pauseOn || state.stage === "void" || state.stage === "osboot")
                     && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {
                     e.preventDefault();
                     if (pauseOn) closePause(); else openPause();
@@ -1512,8 +1541,9 @@
                     if (!e.repeat && performance.now() - pauseAt > 350) closePause();
                     return;
                 }
+                if (journalOn) { e.preventDefault(); if (!e.repeat) closeJournal(); return; }
                 if (state.credits) { e.preventDefault(); if (!e.repeat) skipCredits(); return; }
-                if (state.edOpen) { e.preventDefault(); closeEditor(); return; }
+                if (state.edOpen) { e.preventDefault(); if (!closeSlot()) closeEditor(); return; }
                 if (state.stage === "desk") {
                     e.preventDefault();
                     // a focused window closes first, then the player stands up
@@ -1541,6 +1571,7 @@
         }
         function openPause() {
             if (!elPause || !canPause()) return;
+            closeJournal();
             saveNow();
             pauseOn = true;
             pauseAt = performance.now();
@@ -1553,6 +1584,11 @@
             elRoot.classList.add("paused");
             const note = document.getElementById("dgPauseNote");
             if (note) note.textContent = pauseNote();
+            const over = document.getElementById("dgPauseSkip");
+            if (over) over.hidden = !introOn();
+            const main = document.getElementById("dgPauseMain"), q = document.getElementById("dgPauseAsk");
+            if (main) main.hidden = false;
+            if (q) q.hidden = true;
             elPause.hidden = false;
             const go = document.getElementById("dgPauseGo");
             if (go) go.focus();
@@ -1588,14 +1624,28 @@
         function wirePause() {
             const on = function (id, fn) { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
             on("dgPauseGo", closePause);
-            on("dgPauseMenu", function () { closePause(); close(); });
+            /* leaving is asked twice: what is kept is said before the answer */
+            const ask = function (yes) {
+                const main = document.getElementById("dgPauseMain"), q = document.getElementById("dgPauseAsk");
+                if (!main || !q) return;
+                main.hidden = yes; q.hidden = !yes;
+                const f = document.getElementById(yes ? "dgPauseStay" : "dgPauseMenu");
+                if (f) f.focus();
+            };
+            on("dgPauseMenu", function () {
+                const n = document.getElementById("dgPauseAskNote");
+                if (n) n.textContent = pauseNote();
+                ask(true);
+            });
+            on("dgPauseStay", function () { ask(false); });
+            on("dgPauseLeave", function () { closePause(); close(); });
             on("dgPauseBtn", openPause);                   // touch: there is no key to press
             on("dgDiffMenu", close);                        // nothing has begun yet
             if (elPause) elPause.addEventListener("keydown", function (e) {
                 /* the two buttons are the whole world while it is open */
                 if (!/^(Tab|ArrowUp|ArrowDown)$/.test(e.key)) return;
                 e.preventDefault();
-                const b = Array.prototype.slice.call(elPause.querySelectorAll("button"));
+                const b = Array.prototype.slice.call(elPause.querySelectorAll("button")).filter(function (x) { return !x.hidden && x.offsetParent; });
                 const at = b.indexOf(document.activeElement), back = e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey);
                 b[(at + (back ? b.length - 1 : 1)) % b.length].focus();
             });
@@ -1606,6 +1656,160 @@
                 if (window.__demoActive && (state.stage === "void" || state.stage === "osboot")) openPause();
             });
             window.addEventListener("pagehide", saveNow);
+        }
+
+        /* ============================================================
+           THE JOURNAL
+           ------------------------------------------------------------
+           What he has found out, in his own plain words (05d-journal.js):
+           not the station's logs. Written by itself after everything the
+           player does; [+1] on the two buttons until it is opened. On foot
+           the room stands still under it and the mouse comes back with the
+           key that closes it.
+           ============================================================ */
+        let journalOn = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [];
+        const elJournal = document.getElementById("dgJournal");
+        const elJrBody = document.getElementById("dgJrBody");
+        const elJrTitle = document.getElementById("dgJrTitle");
+        function canJournal() {
+            return !!elJournal && !pauseOn && !journalOn && !!state.roomReached && !state.ended && !state.endingPlayed
+                && !state.credits && !cut && !scene && !(state.beats > 0) && /^(void|desk)$/.test(state.stage);
+        }
+        /* whatever has come true since: into the journal, onto the badge */
+        function journalSync() {
+            if (typeof Journal === "undefined" || !VoidOS.world || !VoidOS.world.visited) return;
+            const w = VoidOS.world, fresh = Journal.sync(w);
+            const n = journalOn ? 0 : Journal.unread(w);
+            document.querySelectorAll("[data-journal-new]").forEach(function (b) {
+                b.hidden = !n;
+                b.textContent = "+" + n;
+            });
+            if (!fresh.length) return;
+            saveSoon();
+            if (state.roomReached && !journalOn) { toastWait = toastWait.concat(fresh); journalToast(); }
+        }
+        /* one line at the top: the first of the new entries, not the text */
+        function journalToast() {
+            const el = document.getElementById("dgJrToast");
+            if (!el || !toastWait.length) return;
+            clearTimeout(toastTimer);
+            /* not over a reading, a beat or the pause: a moment later */
+            if (scene || cut || pauseOn || state.beats > 0) { toastTimer = setTimeout(journalToast, 900); return; }
+            if (state.endingPlayed || state.ended || !/^(void|desk)$/.test(state.stage)) { toastWait = []; return; }
+            const n = toastWait.length;
+            toastWait = [];
+            if (state.stage === "desk") {
+                const b = elRoot.querySelector(".os-journal");
+                if (b) { b.classList.remove("ping"); void b.offsetWidth; b.classList.add("ping"); }
+                try { Audio.playClick(); } catch (e) {}
+                return;
+            }
+            el.innerHTML = "<b></b> <span></span> <kbd>J</kbd>";
+            el.firstChild.textContent = "[+" + n + "]";
+            el.children[1].textContent = tx("demo.journal.toast");
+            el.classList.add("on");
+            try { Audio.playClick(); } catch (e) {}
+            toastTimer = setTimeout(function () { el.classList.remove("on"); }, 4200);
+        }
+        function toastOff() {
+            clearTimeout(toastTimer);
+            toastWait = [];
+            const el = document.getElementById("dgJrToast");
+            if (el) el.classList.remove("on");
+        }
+        function jrEl(tag, cls, text) {
+            const el = document.createElement(tag);
+            if (cls) el.className = cls;
+            if (text != null) el.textContent = text;
+            return el;
+        }
+        function goalText() {
+            const key = "demo.goal." + VoidOS.questId(), text = tx(key);
+            return text && text !== key ? text : VoidOS.questObjective();
+        }
+        function renderJournal() {
+            const w = VoidOS.world;
+            elJrBody.innerHTML = "";
+            elJrBody.appendChild(jrEl("p", "jr-lead", tx("demo.journal.lead")));
+            const goal = jrEl("section", "jr-goal");
+            goal.appendChild(jrEl("h3", "", tx("demo.journal.goal")));
+            goal.appendChild(jrEl("p", "", goalText()));
+            elJrBody.appendChild(goal);
+            Journal.list(w, tx).forEach(function (block) {
+                const sec = jrEl("section", "jr-sec jr-" + block.sec);
+                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + block.sec)));
+                const ul = jrEl("ul");
+                block.items.forEach(function (it) {
+                    const li = jrEl("li", it.fresh ? "fresh" : "");
+                    if (it.fresh) li.appendChild(jrEl("i", "", tx("demo.journal.new")));
+                    li.appendChild(document.createTextNode(it.text));
+                    if (it.id === "light") {
+                        const b = jrEl("button", "jr-more", tx("demo.secret.lore"));
+                        b.type = "button";
+                        b.addEventListener("click", function () { openJournal("lore"); });
+                        li.appendChild(b);
+                    }
+                    ul.appendChild(li);
+                });
+                sec.appendChild(ul);
+                elJrBody.appendChild(sec);
+            });
+            Journal.read(w);
+        }
+        function renderLore() {
+            elJrBody.innerHTML = "";
+            Secret.lore(curLoc()).forEach(function (par) { elJrBody.appendChild(jrEl("p", "jr-lore", par)); });
+        }
+        function openJournal(mode) {
+            const lore = mode === "lore";
+            if (!elJournal || (!journalOn && !canJournal())) return;
+            if (lore) renderLore(); else renderJournal();
+            elJrTitle.textContent = tx(lore ? "demo.secret.lore" : "demo.journal.title");
+            elJournal.classList.toggle("lore", lore);
+            const x = elJournal.querySelector("[data-journal-close]");
+            x.firstChild.textContent = tx(lore ? "demo.secret.loreGo" : "demo.journal.close");
+            elJrBody.scrollTop = 0;
+            if (!journalOn) {
+                journalOn = true;
+                journalAt = performance.now();
+                journalFrom = document.activeElement;
+                toastOff();
+                if (state.stage === "void") { try { VoidScene.pause(true); } catch (e) {} }
+                elRoot.classList.add("journal-on");
+                elJournal.hidden = false;
+                try { Audio.playOpen(); } catch (e) {}
+                emitJury("journal", { on: true });
+            }
+            elJrBody.focus({ preventScroll: true });
+            journalSync();
+            saveSoon();
+        }
+        function closeJournal() {
+            if (!journalOn) return;
+            journalOn = false;
+            elJournal.hidden = true;
+            elRoot.classList.remove("journal-on");
+            if (state.stage === "void" && voidActive) { try { VoidScene.pause(false); } catch (e) {} }
+            if (journalFrom && journalFrom.focus && journalFrom !== document.body && document.contains(journalFrom)) {
+                try { journalFrom.focus({ preventScroll: true }); } catch (e) {}
+            }
+            journalFrom = null;
+            try { Audio.playClose(); } catch (e) {}
+            journalSync();
+        }
+        function wireJournal() {
+            if (!elJournal) return;
+            document.querySelectorAll("[data-journal]").forEach(function (b) {
+                b.addEventListener("click", function (e) { e.stopPropagation(); if (journalOn) closeJournal(); else openJournal(); });
+            });
+            elJournal.querySelector("[data-journal-close]").addEventListener("click", closeJournal);
+            elJournal.addEventListener("click", function (e) { if (e.target === elJournal && performance.now() - journalAt > 300) closeJournal(); });
+            elJournal.addEventListener("keydown", function (e) {
+                if (e.key !== "Tab") return;                  // the card is the whole world while it is open
+                const b = [elJrBody].concat(Array.prototype.slice.call(elJournal.querySelectorAll("button")));
+                e.preventDefault();
+                b[(b.indexOf(document.activeElement) + (e.shiftKey ? b.length - 1 : 1) + b.length) % b.length].focus();
+            });
         }
 
         /* ---- the saved run (05c-session.js): written by itself ---------- */
@@ -1748,6 +1952,7 @@
                point on the far side of the room. */
             if (state.stage === "void" && name !== "void"
                 && name !== "desk" && name !== "osboot") stopVoidStage();
+            if (state.stage === "void" && name !== "void") thoughtOff();      // the record card stays by the thing it was read off
             if (state.stage === "osboot" && name !== "osboot") stopOsBoot();
             /* VoidOS coming up under his hands: one line, the first time */
             if (name === "osboot" && !state.saidBoot) {
@@ -1864,7 +2069,9 @@
             state.historyIdx = -1;
             state.ended    = false;
             // load tasks for this difficulty
-            state.anchors  = save && save.anchors ? save.anchors : rollAnchors();
+            state.anchors  = rollAnchors();
+            /* a run picked up from its save is graded against its own three names */
+            if (save && save.anchors) ANCHORS_NEED = state.anchors = save.anchors.slice();
             state.assistTouched = (picked && picked.touched) || [];
             state.assistOpened  = !!(picked && picked.opened);
             state.resumed  = !!save;       // a run picked up from its save starts on his feet
@@ -1914,7 +2121,7 @@
             VoidOS.boot(diff, state.tasks, { anchors: state.anchors });
             if (save) {
                 VoidOS.restore(save.world);
-                state.taskIdx = state.progress.tasksSolved = Object.keys(VoidOS.world.repaired).length;
+                state.taskIdx = state.progress.tasksSolved = solvedCount();
             }
             /* A replay starts from a fresh world but the scene still holds
                the last run's geometry, and boot() emits nothing to correct
@@ -2036,7 +2243,8 @@
                 /* what is written on the doors and on the two wall instruments */
                 plates:   { jack: tx("demo.plate.jack"), jason: tx("demo.plate.jason"), zoum: tx("demo.plate.zoum") },
                 labels:   { gauge1: tx("demo.label.gauge1").replace("{p}", VoidOS.world.gauges.pressure.toFixed(1)).split("|"),
-                            gauge2: tx("demo.label.gauge2").replace("{v}", VoidOS.world.gauges.vent.toFixed(1)).split("|") },
+                            gauge2: tx("demo.label.gauge2").replace("{v}", VoidOS.world.gauges.vent.toFixed(1)).split("|"),
+                            fusebox: tx("demo.label.fusebox").split("|") },
                 onWake:   onVoidWake,
                 onMove:   onVoidMove,
                 onArrive: onVoidArrive,
@@ -2048,6 +2256,8 @@
                 onPose:     function (p) { if (typeof GameAudio !== "undefined") GameAudio.setListener(p); }
             });
             if (!started) { gotoStage("osboot"); return; }
+            /* «Продолжить» and the sandbox start on his feet: the click that began it also takes the mouse */
+            if (intro === "skip" && VoidScene.grab) VoidScene.grab();
 
             if (state.resumed) {
                 /* picked up from the save: the room is as he left it, and he knows it */
@@ -2068,7 +2278,7 @@
                    driven by onPrologue("rising") until he is on his feet */
                 if (elVoidLids) { elVoidLids.classList.add("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
                 if (elVoidCanvas) elVoidCanvas.style.filter = "blur(10px)";
-                risen = {}; corChain = Promise.resolve();
+                risen = {}; corChain = Promise.resolve(); corLeft = 0;
                 if (typeof GameAudio !== "undefined") { GameAudio.startCorridor(); GameAudio.heart(58); }
             }
             logEvent("sys", tx("demo.void.log_wake"));
@@ -2100,20 +2310,25 @@
             how = how || {};
             const text = tx(id);
             const who = x.who === "op" ? "neikon" : "alice";
+            /* at the desk most of these stand in a window already; `desk` asks
+               for the strip under it, taken away by the same line only */
+            const strip = function () { const el = elRoot.querySelector(".dg-read-sub"); if (el && el.textContent === text) readSub(""); };
             const show = function () {
                 if (state.stage === "void") proSub(text, x.who === "whisper" ? "whisper" : who, how.hold || 7000);
+                else if (how.desk && state.stage === "desk") { readSub(text); setTimeout(strip, how.hold || 5200); }
             };
             VoiceQueue.say({
                 tag: /^whisper\./.test(id) ? "whisper" : "",
                 text: neikonSpoken(text), who: who, fallback: "neural",
                 priority: how.priority || "story_critical",
-                onStart: show, onDrop: show, onEnd: how.onEnd
+                onStart: show, onDrop: show, onEnd: function () { strip(); if (how.onEnd) how.onEnd(); }
             });
         }
         /* his spoken hint for the region he is stuck on */
         function sayStageHint(task) {
             const n = state.tasks.indexOf(task) + 1;
-            if (n > 0) sayScript("hint.stage" + n, { priority: "inspection" });
+            /* his voice names the numbers: not before he has read them */
+            if (n > 0 && clueOf(task).ok) sayScript("hint.stage" + n, { priority: "inspection" });
         }
         /* ---- a scene: the camera is not his, the lines follow each other ----
            openScene() hides the HUD and takes the Space bar (skip). The steps
@@ -2138,6 +2353,9 @@
                 document.removeEventListener("keydown", onKey, true);
                 if (scene === me) { scene = null; elRoot.classList.remove("in-cutscene"); }
                 if (me.wake) me.wake();
+                const bye = me.onEnd;
+                me.onEnd = null;
+                if (bye) bye();
             };
             me.wait = function (ms) {
                 return new Promise(function (go) {
@@ -2164,62 +2382,69 @@
         }
         function endScene() { if (scene) scene.end(); }
 
-        /* ---- waking, as a locked shot: each look has its own line -------- */
+        /* ---- waking, as a locked shot --------------------------------------
+           The camera is the scene's only while he gets up off the floor
+           (WAKE_RISE). Then his head and his feet are his, in the middle of
+           the first line: the other two looks used to be locked shots as well,
+           half a minute in which the mouse did nothing. Now he says them
+           when he looks there himself (watchWake). */
+        const WAKE_RISE = 6.6;
         let cut = null;
         function wakeCutscene() {
             if (cut || !VoidScene.direct) return;
             const me = cut = { skipped: false };
             const alive = function () { return cut === me && voidActive; };
             const lids = function (v) { if (elVoidLids) elVoidLids.style.setProperty("--lid", v); };
+            let over = false, riseTimer = 0;
+            const done = function () {
+                if (over) return;
+                over = true;
+                clearTimeout(riseTimer);
+                document.removeEventListener("keydown", onKey, true);
+                elRoot.classList.remove("in-cutscene");
+                if (cut !== me) return;
+                cut = null;
+                if (!voidActive) return;
+                VoidScene.release();
+                lids("1");
+                if (elVoidCanvas) elVoidCanvas.style.filter = "";
+                if (typeof GameAudio !== "undefined") {
+                    GameAudio.settleRoom();
+                    GameAudio.muffle(18000, 0.5);
+                }
+                state.wakeShown = false;
+                roomTimeline(-1);
+            };
             const onKey = function (e) {
                 if (e.code !== "Space" || pauseOn) return;
                 e.preventDefault(); e.stopPropagation();
                 me.skipped = true;
                 VoiceQueue.skipStep();
+                proSub("");
+                VoidScene.direct({ y: 1.62, pitch: -0.1 }, 0);
+                done();
             };
             document.addEventListener("keydown", onKey, true);
             elRoot.classList.add("in-cutscene");
             if (elVoidLids) elVoidLids.classList.remove("wake-seq");
-            const p = VoidScene.pose();
             VoidScene.direct({ y: 0.38, pitch: 0.55 }, 0);
             lids("0");
             [[250, "0.4"], [900, "0.05"], [1300, "0.7"], [1800, "1"]].forEach(function (s) {
                 setTimeout(function () { if (alive()) lids(s[1]); }, s[0]);
             });
-            /* the camera moves when its line is heard, not when it is asked for */
-            const shot = function (id, to, dur) {
-                if (me.skipped || !alive()) return Promise.resolve();
-                const text = tx(id);
-                return VoiceQueue.playStep({
-                    id: id, subtitle: text, speaker: "neikon",
-                    onStart: function () {
-                        if (!alive() || me.skipped) return;
-                        proSub(text, "neikon");
-                        VoidScene.direct(to(), dur);
-                    }
-                });
+            const text = tx("wake.01_floor");
+            const up = function () {
+                if (over || !alive() || me.up) return;
+                me.up = true;
+                VoidScene.direct({ y: 1.62, pitch: -0.1 }, WAKE_RISE);
+                riseTimer = setTimeout(done, WAKE_RISE * 1000 + 150);
             };
-            shot("wake.01_floor", function () { return { y: 1.62, pitch: -0.1 }; }, 7)
-                .then(function () { return shot("wake.02_look_room", function () { return VoidScene.aim("door"); }, 2.2); })
-                .then(function () { return shot("wake.03_look_crt", function () { return VoidScene.aim("crt"); }, 2.2); })
-                .then(function () {
-                    document.removeEventListener("keydown", onKey, true);
-                    elRoot.classList.remove("in-cutscene");
-                    if (cut !== me) return;
-                    cut = null;
-                    if (!voidActive) return;
-                    VoidScene.direct(Object.assign({ y: 1.62 }, VoidScene.aim("crt")), 0);
-                    VoidScene.release();
-                    lids("1");
-                    if (elVoidCanvas) elVoidCanvas.style.filter = "";
-                    proSub("");
-                    if (typeof GameAudio !== "undefined") {
-                        GameAudio.settleRoom();
-                        GameAudio.muffle(18000, 0.5);
-                    }
-                    state.wakeShown = true;
-                    roomTimeline(-1);
-                });
+            /* he gets up when the line is heard — or without it, if it is late */
+            setTimeout(up, 3500);
+            VoiceQueue.playStep({
+                id: "wake.01_floor", subtitle: text, speaker: "neikon",
+                onStart: function () { if (!alive() || me.skipped) return; proSub(text, "neikon"); up(); }
+            }).then(function () { if (elVoidSub && elVoidSub.textContent === text) proSub(""); if (!over && me.skipped) done(); });
         }
         /* a plain subtitle at the bottom for what he says over a file or plate */
         function readSub(text) {
@@ -2319,16 +2544,20 @@
         }
 
         /* ---- the second floor ------------------------------------------- */
-        const COR_LINES = ["cor.stand", "cor.floor", "cor.anyone", "cor.locked", "cor.burnt", "cor.yours", "cor.where", "cor.desk"];
-        let risen = {}, corChain = Promise.resolve();
-        /* said while he walks: one after another, and he slows down to listen */
-        function corSay(id, who, pace) {
+        const COR_LINES = ["cor.stand", "cor.floor", "pro.m1", "pro.m2", "pro.m3", "pro.m4", "cor.anyone", "cor.locked", "cor.burnt", "cor.yours", "cor.where", "cor.desk"];
+        let risen = {}, corChain = Promise.resolve(), corLeft = 0;
+        /* Said while he walks: one after another, and he slows down to listen.
+           The scene is told while anything is left to say (setTalk): the next
+           memory waits a few steps for the line before it. */
+        function corSay(id, who, pace, opts) {
             const gen = proGen;
+            corLeft++;
+            VoidScene.setTalk(true);
             corChain = corChain.then(function () {
                 if (gen !== proGen || !voidActive) return null;
                 const text = tx(id);
                 return VoiceQueue.playStep({
-                    id: id, subtitle: text, speaker: who,
+                    id: id, subtitle: text, speaker: who, opts: opts,
                     onStart: function () {
                         if (gen !== proGen || !voidActive) return;
                         proSub(text, who);
@@ -2339,8 +2568,99 @@
                     proSub("");
                     VoidScene.setPace(1);
                 });
+            }).then(function () {
+                if (gen !== proGen) return;
+                corLeft = Math.max(0, corLeft - 1);
+                if (!corLeft) VoidScene.setTalk(false);
             });
         }
+        /* where a memory is heard from: the first comes over the radio, ahead
+           and to the left; the second is his own, close; the third is behind
+           his shoulder and through a wall — it is a memory of a raised voice,
+           not a raised voice */
+        function proMemoryVoice(n, pose) {
+            const sy = Math.sin(pose.yaw), cy = Math.cos(pose.yaw);
+            const at = function (right, up, fwd) {        // a point relative to the head
+                return [pose.x + cy * right - sy * fwd, pose.y + up, pose.z - sy * right - cy * fwd];
+            };
+            if (n === 1) return { pos: at(-1.3, 0.1, 2.6), reverb: 0.55, radio: true };
+            if (n === 2) return { reverb: 0.25, gain: 0.9 };
+            return { pos: at(0.9, 0.15, -1.6), reverb: 0.6, radio: true, gain: 0.72 };
+        }
+
+        /* ---- skipping: the way in, and one line of it --------------------
+           The way in is skipped by the button, by holding Enter (the mouse is
+           his head in there, so a button alone could not be reached), or from
+           the pause menu. One line: X, or the button that is up while
+           somebody is speaking. */
+        const SKIP_HOLD = 750;                  // ms Enter is held
+        let skipFrom = 0;
+        function introOn() {
+            return voidActive && state.stage === "void" && !state.roomReached && !state.endingPlayed;
+        }
+        function skipIntro() {
+            if (!introOn()) return;
+            proGen++;
+            corLeft = 0; corChain = Promise.resolve();
+            endScene();
+            const wasCut = cut;
+            cut = null;
+            if (wasCut) wasCut.skipped = true;
+            VoiceQueue.stop(120);
+            VoiceQueue.skipStep();
+            voidClearTimers();
+            elRoot.classList.remove("in-cutscene", "pro-blink");
+            proSub(""); proHint("");
+            if (elVoidLids) { elVoidLids.classList.remove("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (GA) { GA.stopCorridor(0.3); GA.restore(0.3); GA.heart(0); GA.tinnitus(0); }
+            logEvent("sys", tx("demo.intro.skipped"));
+            emitJury("intro_skip", {});
+            state.wakeShown = false;
+            state.roomReached = true;                    // introOn() is false from here: the button goes
+            setTimeout(function () {
+                if (!voidActive) return;
+                VoidScene.skipIntro();
+                if (elVoidCanvas) elVoidCanvas.style.filter = "";
+                if (elVoidLids) elVoidLids.style.setProperty("--lid", "1");
+                roomSoundOn();
+                if (GA) GA.settleRoom();
+                roomTimeline(1200);
+            }, 260);
+        }
+        /* the line that is sounding stops now; whatever waits behind it goes on */
+        function hushLine() {
+            if (!VoiceQueue.speaking()) return;
+            VoiceQueue.purge(["read"], 90);
+            if (!VoiceQueue.skipStep()) VoiceQueue.fade(90);
+            proSub(""); readSub("");
+            if (elVoidSub) elVoidSub.classList.remove("on", "plate");
+        }
+        function wireSkips() {
+            const skip = document.getElementById("dgIntroSkip"), hush = document.getElementById("dgVoiceStop"),
+                  pause = document.getElementById("dgPauseSkip");
+            if (skip) skip.addEventListener("click", skipIntro);
+            if (hush) hush.addEventListener("click", hushLine);
+            if (pause) pause.addEventListener("click", function () { closePause(); skipIntro(); });
+            document.addEventListener("keydown", function (e) {
+                if (!elRoot.classList.contains("open") || pauseOn || e.ctrlKey || e.metaKey || e.altKey) return;
+                if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) return;
+                if (e.code === "KeyX" && !e.repeat) { e.preventDefault(); hushLine(); return; }
+                if (e.code === "Enter" && introOn() && e.target !== skip) { e.preventDefault(); if (!skipFrom) skipFrom = performance.now(); }
+            });
+            document.addEventListener("keyup", function (e) { if (e.code === "Enter") skipFrom = 0; });
+            window.addEventListener("blur", function () { skipFrom = 0; });
+            setInterval(function () {
+                if (!window.__demoActive) return;
+                const on = introOn();
+                if (!on || pauseOn) skipFrom = 0;
+                const k = skipFrom ? Math.min(1, (performance.now() - skipFrom) / SKIP_HOLD) : 0;
+                if (skip) { skip.hidden = !on; skip.style.setProperty("--hold", k.toFixed(2)); }
+                if (hush) hush.hidden = pauseOn || !!state.credits || !VoiceQueue.speaking() || !/^(void|desk|osboot)$/.test(state.stage);
+                if (k >= 1) { skipFrom = 0; skipIntro(); }
+            }, 60);
+        }
+
         /* coming to against the wall: lids, focus, breath, on the scene's clock */
         function onRising(t) {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
@@ -2403,15 +2723,23 @@
             if (name === "moving") { proHint(tx(isTouchDevice() ? "demo.pro.hint_touch" : "demo.pro.hint"), 2600); return; }
             /* steps go quiet under a voice */
             if (name === "step") { if (GA) GA.step(d.side, (0.55 + 0.45 * (d.weight || 1)) * (GA.ducked ? 0.45 : 1)); return; }
-            /* A door that used to open. The memory itself is silent; only past
-               the second one does he ask — and the third passes without a word. */
+            if (name === "compile") { if (GA && proRation("compile", 1200)) GA.compile(); return; }
+            if (name === "shatter") { if (GA && d.near && proRation("shatter", 800)) GA.shatter((d.walls ? 0.7 : 0.8) * (GA.ducked ? 0.5 : 1)); return; }
+            /* a memory hits, and its line follows as soon as the one before is out */
+            if (name === "memory") {
+                if (GA) { GA.memoryFlash(); GA.heart(62 + d.n * 9); }
+                corSay("pro.m" + d.n, d.n === 2 ? "neikon" : "alice", d.n === 3 ? 0.55 : 0.45, proMemoryVoice(d.n, d.pose));
+                return;
+            }
+            /* a name coming apart while he looks at it; the doorway behind it follows */
+            if (name === "name") {
+                if (GA) { GA.crackle(); setTimeout(function () { if (voidActive) GA.warmth(d.n - 1); }, 520); }
+                return;
+            }
+            /* past a door that used to open: after the second one he asks */
             if (name === "door") {
-                if (GA) { GA.warmth(d.n - 1); GA.heart(66 + d.n * 5); }
-                if (d.n === 2) setTimeout(function () {
-                    if (!voidActive) return;
-                    corSay("cor.anyone", "neikon", 0.6);
-                    corSay("cor.locked", "alice", 0.5);
-                }, 1500);
+                if (GA) GA.heart(66 + d.n * 5);
+                if (d.n === 2) { corSay("cor.anyone", "neikon", 0.6); corSay("cor.locked", "alice", 0.5); }
                 return;
             }
             if (name === "own-door") {
@@ -2420,10 +2748,18 @@
                 corChain.then(function () { if (voidActive && VoidScene.stage() === "corridor") ownDoorScene(); });
                 return;
             }
-            if (name === "fall") { proGen++; endScene(); proSub(""); if (GA) { GA.fall(); GA.heart(150); } return; }
+            if (name === "fall") {
+                proGen++; endScene(); proSub("");
+                VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { corridor: true });     // for the journal
+                if (GA) { GA.fall(); GA.heart(150); }
+                /* the last thing he hears of that corridor: quiet, at his ear */
+                const last = tx("pro.m4");
+                VoiceQueue.playStep({ id: "pro.m4", subtitle: last, speaker: "alice", opts: { reverb: 0.35, gain: 0.95 },
+                                      onStart: function () { proSub(last, "alice", 2600); } });
+                return;
+            }
             if (name === "black") {
-                if (GA) GA.cut();
-                proSub("");
+                if (GA) GA.cut(true);
                 if (elVoidLids) { elVoidLids.classList.add("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
                 return;
             }
@@ -2496,7 +2832,7 @@
                 if (elVoidCompass) elVoidCompass.classList.add("on");
                 if (elVoidObjective) elVoidObjective.classList.add("on");
                 syncQuestGuide();
-                if (!hasScript() && first < 0 && elVoidObjective && voidActive) neikonSay(elVoidObjective.textContent);
+                if (!hasScript() && first < 0 && elVoidObjective && voidActive) neikonSay(VoidOS.questObjective());
             }, first < 0 ? 1800 : base + 4200);
             /* If nobody has moved after a while, nudge harder — the jury is
                not necessarily a gamer and should never feel stuck. */
@@ -2685,7 +3021,7 @@
            joined into prose because the files wrap mid-sentence, and a
            line break read aloud is a pause in the wrong place. Same voice
            and queue as his thoughts, so it is ElevenLabs or silence. */
-        const NEIKON_READS = /^\/(home\/operator\/(readme\.txt|notes\/[^/]+\.txt)|var\/log\/(blackbox|anchor|core)\.log)$/;
+        const NEIKON_READS = /^\/(home\/operator\/(readme\.txt|notes\/0[123]-[^/]+\.txt)|var\/log\/(blackbox|anchor|core)\.log)$/;
         const NEIKON_READ_MAX = 1100;   // serve.js takes 1200 characters a line
 
         function neikonReadable(lines) {
@@ -2719,7 +3055,12 @@
         /* A read-out answers what the player just did: whatever was playing
            fades, and the turns of this one follow each other with no TTL
            (they are one answer) — until the player does something else. */
-        function neikonRead(lines) {
+        function neikonRead(lines, only) {
+            let segs = typeof VoiceManager !== "undefined" && VoiceManager.readSegments ? VoiceManager.readSegments(lines) : null;
+            if (only) {
+                segs = (segs || []).filter(function (g) { return g.who === only; });
+                if (!segs.length) return;
+            }
             playerActed();
             neikonLast = "";
             /* the first turn replaces what was being said; the rest follow it */
@@ -2733,12 +3074,25 @@
                 });
                 first = false;
             };
-            if (typeof VoiceManager !== "undefined" && VoiceManager.readSegments) {
-                VoiceManager.readSegments(lines).forEach(function (seg) { turn(seg.text, seg.who); });
-                return;
-            }
+            if (segs) { segs.forEach(function (seg) { turn(seg.text, seg.who); }); return; }
             const s = neikonReadable(lines);
             if (s) turn(s, "neikon");
+        }
+        /* A file is opened to be read. What he makes of it aloud is a retelling
+           half a minute long, in other words than the page, so it waits for
+           «▶ мысли вслух»; only what is a recording in itself plays at once —
+           her lines in core.log and in the anchor journal. */
+        function fileOpened(path, body) {
+            if (NEIKON_READS.test(path)) neikonRead(String(body).split(/\r?\n/), "alice");
+        }
+        function aloudBtn(path, body) {
+            if (!NEIKON_READS.test(path) || !hasScript()) return null;
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "say-btn";
+            b.textContent = "▶ " + tx("demo.read.aloud");
+            b.addEventListener("click", function () { neikonRead(String(body).split(/\r?\n/)); });
+            return b;
         }
         /* `cat notes/01-room.txt` from ~ -> /home/operator/notes/01-room.txt */
         function deskAbsPath(p) {
@@ -2760,7 +3114,29 @@
         function onVoidLock(on, byHim) {
             if (!on && byHim && state.stage === "void" && Date.now() - stoodUpAt > 600) openPause();
             if (elVoidHelp) elVoidHelp.classList.toggle("locked", on);
+            if (on) lookHint(false);
         }
+        /* The browser may refuse the mouse (its own Escape, no click yet).
+           Then the way to get it back is on screen, in words. */
+        let looseAt = 0;
+        function lookHint(on) {
+            if (!elRoot) return;
+            let el = elRoot.querySelector(".dg-look-hint");
+            if (!on && !el) return;
+            if (!el) { el = document.createElement("div"); el.className = "dg-look-hint"; elRoot.appendChild(el); }
+            if (on) el.textContent = tx("demo.look.hint");
+            el.classList.toggle("on", !!on);
+        }
+        setInterval(function () {
+            if (!window.__demoActive || !elRoot) return;
+            /* a shot whose scene is gone gives the camera back, whatever ended it */
+            if (voidActive && !scene && !cut && !pauseOn && VoidScene.directed && VoidScene.directed()) VoidScene.release();
+            const loose = voidActive && state.stage === "void" && !pauseOn && !journalOn && !isTouchDevice()
+                && VoidScene.owns && VoidScene.owns() && !VoidScene.locked();
+            if (!loose) { looseAt = 0; lookHint(false); return; }
+            if (!looseAt) looseAt = Date.now();
+            else if (Date.now() - looseAt > 900) lookHint(true);
+        }, 200);
 
         function onVoidWake(t, wake) {
             if (!elVoidCanvas) return;
@@ -2773,6 +3149,10 @@
             /* called every frame on foot: only a real step counts as activity */
             if (Math.abs(dist - hintLastDist) > 0.05) { hintLastDist = dist; hintActivity(); }
             voidBestDist = Math.min(voidBestDist, dist);
+            if (thoughtAt) {
+                const p = VoidScene.pose();
+                if (Math.hypot(p.x - thoughtAt.x, p.z - thoughtAt.z) > 1.6) { thoughtAt = null; recordShow(null); }
+            }
             if (elVoidDist) elVoidDist.textContent = dist.toFixed(1) + " m";
             /* АВТО-ВХОД В КОРИДОР: если шлюз открыт и игрок подошёл к порогу ближе 2.8 м — запускаем финал! */
             if (target && target.id === "door" && (VoidOS.world.door === "open" || VoidOS.world.unlocked)) {
@@ -2792,7 +3172,7 @@
             if (elVoidUse && near) {
                 const key = near.id === "terminal"
                     ? (state.osBooted ? "demo.void.sit" : "demo.void.use")
-                    : ("demo.void.examine." + (/^(door|gauge1|gauge2|pylon3)$/.test(near.id) ? near.id : "pylon"));
+                    : ("demo.void.examine." + (/^(door|gauge1|gauge2|pylon3|fusebox)$/.test(near.id) ? near.id : "pylon"));
                 const lbl = elVoidUse.querySelector("[data-i18n]");
                 if (lbl && lbl.getAttribute("data-i18n") !== key) {
                     lbl.setAttribute("data-i18n", key);
@@ -2840,14 +3220,14 @@
                 return;
             }
             if (scene) return;                       // already reading
-            const gauge = /^gauge[12]$/.test(id);
-            plateNow = gauge;
+            plateNow = !!hasScript();
             const res = VoidOS.examine(id);
             plateNow = false;
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
-            /* a legible instrument is read in two steps, with the camera on it */
-            if (gauge && res.cls === "out" && hasScript()) { readPlate(id, res.lines); return; }
+            /* anything legible is read in two steps, with the camera on it;
+               a dark plate or a fogged dial is one line and no camera */
+            if (hasScript() && res.cls !== "sys" && res.lines && res.lines.length > 1) { readThing(id, res); return; }
             if (res.lines && res.lines.length) {
                 showVoidText(res.lines);
                 deskPrint(res.cls || "out", ["", "// " + id, ""].concat(res.lines));
@@ -2856,14 +3236,15 @@
             syncQuestGuide();
         }
 
-        /* ---- the two wall instruments: what it says, then what it means ----
-           Phase A: the camera steps up to the plate, and the words on it are
-           put up as a quotation from it — «[ЗАПИСЬ]: …», mono italic on a
-           plate — while he reads them out flat. A silence of 0.8 s. Phase B:
-           an ordinary line of his own, in the other type, about what that
-           means for the script. Space or [E] skips; then he has his feet back. */
+        /* ---- things in the room: what is on them, then what he makes of it ---
+           Phase A is the thing: the camera steps up to it and the words on it
+           are put up as a quotation, «[НА ТАБЛИЧКЕ]: …», mono italic on a
+           plate; the two instruments he also reads out, flat. A silence of
+           0.8 s. Phase B is him: the head and the feet are the player's again,
+           and an ordinary line in the other type says what it means. Space or
+           [E] skips phase A. Walking off takes the card away, not his voice. */
         let plateNow = false;
-        function recordShow(src, text) {
+        function recordShow(src, text, tag) {
             if (!elRoot) return;
             let el = elRoot.querySelector(".dg-record");
             if (!src) { if (el) el.classList.remove("on", "past"); return; }
@@ -2875,49 +3256,89 @@
                 elRoot.appendChild(el);
             }
             el.querySelector(".rec-src").textContent = src;
-            el.querySelector(".rec-tag").textContent = tx("demo.record.tag");
+            el.querySelector(".rec-tag").textContent = tx(tag || "demo.record.tag");
             el.querySelector("q").textContent = text;
             el.classList.remove("past");
             el.classList.add("on");
         }
-        function readPlate(id, lines) {
-            const src = lines[0], words = lines.slice(1).join(" ").replace(/([а-яёa-zҷӣӯҳқғ])\s+(?=[А-ЯЁA-ZҶҲҚҒ])/g, "$1. ");
-            const thought = tx("read.plate." + id + ".b");
+        /* whose words are on it, and which line of his answers it */
+        const THINGS = {
+            gauge1:  { a: "read.plate.gauge1.a", b: "read.plate.gauge1.b" },
+            gauge2:  { a: "read.plate.gauge2.a", b: "read.plate.gauge2.b" },
+            pylon1:  { b: "read.plate.pylon1.0" },
+            pylon2:  { b: "read.plate.pylon2.0" },
+            pylon3:  { b: "read.plate.pylon3.0" },
+            fusebox: { b: "sec.notch" },
+            door:    { loop: "read.world.doorLook.0" }           // held, lock: thought, not said
+        };
+        function readThing(id, res) {
+            const lines = res.lines, t = THINGS[id] || {}, src = lines[0];
+            const words = lines.slice(1).map(function (l) { return l.replace(/\s*[.…]?$/, ""); }).join(". ") + (/→$/.test(lines[lines.length - 1]) ? "" : ".");
+            const voiced = t.b || t[res.state] || "";
+            const thought = tx(voiced || (res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
             playerActed();
             VoiceQueue.purge(["read", "react"], 150);
-            VoiceQueue.preload(["read.plate." + id + ".a", "read.plate." + id + ".b"]);
+            VoiceQueue.preload([t.a, voiced].filter(Boolean));
             clearTimeout(voidTextTimer);
+            thoughtOff();
             proSub("");
             const me = openScene(["Space", "KeyE", "Enter"]);
+            me.onEnd = function () { recordShow(null); VoidScene.release(); };   // however it ends, he has his head back
             VoidScene.focus(id, 0.75);
             deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
             deskPrint("ai", "// " + thought);
             me.wait(650)
                 .then(function () {
                     if (!me.alive() || me.skipped) return null;
-                    recordShow(src, words);
-                    return me.line("read.plate." + id + ".a", "neikon", function () { proSub(""); });
+                    recordShow(src, words, t.a ? "" : "demo.record.obj");
+                    return t.a ? me.line(t.a, "neikon", function () { proSub(""); })
+                               : me.wait(Math.min(5200, 1500 + words.length * 38));
                 })
                 .then(function () { return me.wait(800); })
                 .then(function () {
+                    const on = me.alive();
+                    me.onEnd = null;
+                    me.end();
+                    if (!on) { recordShow(null); VoidScene.release(); return; }
+                    VoidScene.release();
                     const el = elRoot.querySelector(".dg-record");
                     if (el) el.classList.add("past");
-                    return me.line("read.plate." + id + ".b", "neikon", function (played, text) {
-                        proSub("— " + text, "neikon");
-                        elVoidSub.classList.add("own");
-                    });
-                })
-                .then(function () { return me.wait(350); })
-                .then(function () {
-                    const on = me.alive();
-                    me.end();
-                    recordShow(null);
-                    if (!on) return;
-                    proSub("");
-                    VoidScene.release();
+                    ownThought(thought, voiced);
                     syncQuestGuide();
                     saveSoon();
                 });
+        }
+        /* Phase B. The recording if there is one, and the words on screen until
+           it ends or until there was time to read them. */
+        let thoughtRun = 0, thoughtTimer = 0, thoughtAt = null;
+        function thoughtOff() {
+            thoughtRun++;
+            clearTimeout(thoughtTimer);
+            thoughtAt = null;
+            recordShow(null);
+            if (elVoidSub && elVoidSub.classList.contains("own")) proSub("");
+        }
+        function ownThought(text, id) {
+            const run = ++thoughtRun;
+            let heard = false;
+            const mine = function () { return run === thoughtRun; };
+            const show = function () {
+                if (!mine() || state.stage !== "void") return;
+                clearTimeout(voidTextTimer);
+                proSub("— " + text, "neikon");
+                elVoidSub.classList.add("own");
+            };
+            const over = function () { if (mine()) thoughtOff(); };
+            const hold = function () { show(); clearTimeout(thoughtTimer); thoughtTimer = setTimeout(over, Math.max(2600, text.length * 60)); };
+            thoughtAt = VoidScene.pose ? VoidScene.pose() : null;
+            if (!id || state.aliceTalking) { hold(); return; }
+            neikonLast = "";
+            VoiceQueue.say({
+                id: id, text: text, who: "neikon", fallback: "neural", priority: "inspection", interrupt: true, tag: "read",
+                onStart: function (played) { heard = played === true; if (heard) show(); else hold(); },
+                onEnd: function () { if (heard) { thoughtTimer = setTimeout(over, 500); } else hold(); },
+                onDrop: hold
+            });
         }
 
         /* A longer read-out in the void: the subtitle line can only hold a
@@ -2945,15 +3366,18 @@
                    dial answers "too dark to read" — that line is what sends
                    him back to the terminal for light, so it has to be said,
                    not hidden behind a missing prompt. */
-                ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door"].forEach(function (id) {
+                ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door", "fusebox"].forEach(function (id) {
                     VoidScene.setInteractable(id, !/^pylon/.test(id) || VoidOS.pylonsAwake());
                 });
             } catch (e) {}
             if (elVoidObjective) {
-                elVoidObjective.textContent = VoidOS.questObjective();
-                /* said once it is on screen, and then only at a natural moment (hintOffer) */
-                if (state.stage === "void" && elVoidObjective.classList.contains("on")) hintOffer(elVoidObjective.textContent);
+                /* on screen: what to do, plainly. Said aloud: the same step as he
+                   would think it (the recorded q.* lines), and only once the
+                   line is on screen and at a natural moment (hintOffer). */
+                elVoidObjective.textContent = goalText();
+                if (state.stage === "void" && elVoidObjective.classList.contains("on")) hintOffer(VoidOS.questObjective());
             }
+            journalSync();
         }
 
         function stopVoidStage() {
@@ -3283,14 +3707,18 @@
            window; a programmer can type `svc start lamp1`. Both go
            through the same VoidOS calls, so the room answers identically.
 
-           Windows drag by their title bar, raise on click, close on ✕ or
-           Escape. On a phone they tile full-screen instead — dragging a
+           Windows drag by their title bar, stretch by any side or corner,
+           fill the desk on □ or a double click on the bar, raise on click,
+           close on ✕ or Escape; each app keeps the size it was given for as
+           long as the page is open. On a phone they tile full-screen instead — dragging a
            400 px window around a 375 px screen helps nobody.
            ============================================================ */
         const WM = (function () {
             const open = {};           // app id -> { el, body }
             let zTop = 10;
             let layer = null;
+            /* the apps that are mostly text have the reader's A− / A+ */
+            const READING = /^(terminal|editor|logs|files|journal|system|alice)$/;
 
             function isPhone() {
                 try { return window.matchMedia("(max-width: 820px)").matches; }
@@ -3324,7 +3752,7 @@
                     const z = parseInt(open[k].el.style.zIndex || "0", 10);
                     if (z > bz) { bz = z; best = k; }
                 });
-                if (!best) return false;
+                if (!best || best === "terminal") return false;       // the shell itself: Escape stands him up
                 close(best);
                 return true;
             }
@@ -3336,37 +3764,103 @@
                 });
             }
 
-            function drag(win, handle) {
-                let sx = 0, sy = 0, ox = 0, oy = 0, on = false;
+            /* A pointer moves in window pixels, a style is written in the
+               interface's own (CSS zoom, 11b-ui-scale.js). */
+            function scale() { return typeof UIScale !== "undefined" ? UIScale.get() : 1; }
+            const MIN_W = 340, MIN_H = 220;
+            const kept = {};                    // app id -> { x, y, w, h, max }
+
+            function room() { return { w: layer.offsetWidth, h: layer.offsetHeight }; }
+            function place(win, g) {
+                const r = room();
+                g.w = Math.max(Math.min(MIN_W, r.w), Math.min(r.w, g.w));
+                g.h = Math.max(Math.min(MIN_H, r.h), Math.min(r.h, g.h));
+                g.x = Math.max(120 - g.w, Math.min(r.w - 120, g.x));   // a strip of the title bar stays reachable
+                g.y = Math.max(0, Math.min(r.h - 40, g.y));
+                win.style.width = g.w + "px"; win.style.height = g.h + "px";
+                win.style.left = g.x + "px";  win.style.top = g.y + "px";
+            }
+            function geo(win) { return { x: win.offsetLeft, y: win.offsetTop, w: win.offsetWidth, h: win.offsetHeight }; }
+            /* most of the desk, and a cascade so that a second window never
+               lands exactly on the first */
+            function firstGeo(id) {
+                const r = room(), n = Object.keys(open).length;
+                const wide = { terminal: 0.72, editor: 0.66, logs: 0.70, files: 0.52, system: 0.50, alice: 0.44, journal: 0.70 }[id] || 0.6;
+                const w = Math.min(r.w - 24, Math.max(520, Math.min(1180, r.w * wide)));
+                const h = Math.min(r.h - 20, Math.max(360, r.h * (id === "alice" ? 0.5 : 0.82)));
+                const slack = { x: Math.max(0, r.w - w - 24), y: Math.max(0, r.h - h - 12) };
+                return { x: 12 + (n * 46) % (slack.x + 1), y: 10 + (n * 34) % (slack.y + 1), w: w, h: h };
+            }
+            function setMax(id, on) {
+                const w = open[id];
+                if (!w || isPhone()) return;
+                const win = w.el, was = win.classList.contains("max");
+                if (on === was) return;
+                if (on) {
+                    w.back = geo(win);
+                    win.classList.add("max");
+                    const r = room();
+                    win.style.left = "0px"; win.style.top = "0px";
+                    win.style.width = r.w + "px"; win.style.height = r.h + "px";
+                } else {
+                    win.classList.remove("max");
+                    place(win, w.back || firstGeo(id));
+                }
+                const b = win.querySelector(".win-max");
+                if (b) { b.title = tx(on ? "demo.win.restore" : "demo.win.max"); b.setAttribute("aria-label", b.title); }
+            }
+
+            /* one pointer, one job: move the window, or pull a side or corner
+               (dir: some of "nsew"; "" = move) */
+            function hold(id, handle, dir) {
+                let on = null;
                 handle.addEventListener("pointerdown", function (e) {
-                    if (isPhone()) return;
-                    if (e.target.closest(".win-close")) return;
-                    on = true;
-                    sx = e.clientX; sy = e.clientY;
-                    ox = win.offsetLeft; oy = win.offsetTop;
+                    const w = open[id];
+                    if (!w || isPhone() || e.button || e.target.closest("button")) return;
+                    if (w.el.classList.contains("max")) return;
+                    on = { px: e.clientX, py: e.clientY, g: geo(w.el), k: 1 / scale() };
                     handle.setPointerCapture(e.pointerId);
-                    win.classList.add("dragging");
+                    w.el.classList.add("dragging", "settled");
+                    e.preventDefault();
+                    raise(id);
                 });
                 handle.addEventListener("pointermove", function (e) {
-                    if (!on) return;
-                    const r = layer.getBoundingClientRect();
-                    let nx = ox + (e.clientX - sx);
-                    let ny = oy + (e.clientY - sy);
-                    // keep at least a strip of the title bar reachable
-                    nx = Math.max(-win.offsetWidth + 90, Math.min(r.width - 90, nx));
-                    ny = Math.max(0, Math.min(r.height - 34, ny));
-                    win.style.left = nx + "px";
-                    win.style.top  = ny + "px";
+                    if (!on || !open[id]) return;
+                    const dx = (e.clientX - on.px) * on.k, dy = (e.clientY - on.py) * on.k, r = room();
+                    const g = Object.assign({}, on.g);
+                    if (!dir) { g.x += dx; g.y += dy; }
+                    if (dir.indexOf("e") >= 0) g.w = Math.min(r.w - g.x, g.w + dx);
+                    if (dir.indexOf("s") >= 0) g.h = Math.min(r.h - g.y, g.h + dy);
+                    if (dir.indexOf("w") >= 0) { const d = Math.max(-g.x, Math.min(g.w - MIN_W, dx)); g.x += d; g.w -= d; }
+                    if (dir.indexOf("n") >= 0) { const d = Math.max(-g.y, Math.min(g.h - MIN_H, dy)); g.y += d; g.h -= d; }
+                    place(open[id].el, g);
                 });
                 const end = function (e) {
                     if (!on) return;
-                    on = false;
-                    win.classList.remove("dragging");
+                    on = null;
+                    if (open[id]) { open[id].el.classList.remove("dragging"); kept[id] = geo(open[id].el); }
                     try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
                 };
                 handle.addEventListener("pointerup", end);
                 handle.addEventListener("pointercancel", end);
             }
+            /* the browser window or the interface scale changed under them */
+            function refit() {
+                if (!layer || isPhone()) return;
+                const r = room();
+                if (!r.w || !r.h) return;
+                Object.keys(open).forEach(function (id) {
+                    const win = open[id].el;
+                    if (win.classList.contains("max")) { win.style.width = r.w + "px"; win.style.height = r.h + "px"; }
+                    else {
+                        const g = geo(win);                 // whole on the screen again, not just its title bar
+                        g.x = Math.max(0, Math.min(g.x, r.w - Math.min(g.w, r.w)));
+                        g.y = Math.max(0, Math.min(g.y, r.h - Math.min(g.h, r.h)));
+                        place(win, g);
+                    }
+                });
+            }
+            window.addEventListener("resize", function () { setTimeout(refit, 0); });
 
             function spawn(id, title, cls) {
                 layer = layer || document.getElementById("dgWinLayer");
@@ -3376,19 +3870,27 @@
                 const win = document.createElement("div");
                 win.className = "os-window " + (cls || "");
                 win.setAttribute("data-app", id);
+                win.addEventListener("animationend", function (e) { if (e.target === win) win.classList.add("settled"); });
 
                 const bar = document.createElement("div");
                 bar.className = "os-win-bar";
-                bar.innerHTML = '<span class="os-dots"><i></i><i></i><i></i></span>'
-                              + '<span class="os-win-title"></span>';
+                bar.innerHTML = '<span class="os-win-title"></span>'
+                              + (READING.test(id) ? '<span class="ui-code" role="group"><button type="button" data-ui-code="-1">A−</button>'
+                                                  + '<b data-ui-code="now"></b><button type="button" data-ui-code="1">A+</button></span>' : "")
+                              + '<button type="button" class="win-max"></button><button type="button" class="win-close">✕</button>';
                 bar.querySelector(".os-win-title").textContent = title;
-                const x = document.createElement("button");
-                x.type = "button";
-                x.className = "win-close";
-                x.setAttribute("aria-label", "close");
-                x.textContent = "✕";
+                const size = bar.querySelector(".ui-code");
+                if (size) {
+                    size.setAttribute("aria-label", tx("ui.code"));
+                    size.querySelector("b").textContent = typeof UIScale !== "undefined" ? UIScale.code() : "";
+                    size.firstChild.title = tx("ui.code.less"); size.lastChild.title = tx("ui.code.more");
+                }
+                const mx = bar.querySelector(".win-max"), x = bar.querySelector(".win-close");
+                mx.title = tx("demo.win.max"); mx.setAttribute("aria-label", mx.title);
+                x.title = tx("demo.win.close"); x.setAttribute("aria-label", x.title);
+                mx.addEventListener("click", function () { setMax(id, !win.classList.contains("max")); });
                 x.addEventListener("click", function () { close(id); });
-                bar.appendChild(x);
+                bar.addEventListener("dblclick", function (e) { if (!e.target.closest("button")) setMax(id, !win.classList.contains("max")); });
 
                 const body = document.createElement("div");
                 body.className = "os-win-body";
@@ -3397,14 +3899,16 @@
                 win.appendChild(body);
                 layer.appendChild(win);
 
-                if (!isPhone()) {
-                    // cascade so a second window never lands exactly on the first
-                    const n = Object.keys(open).length;
-                    win.style.left = (60 + n * 34) + "px";
-                    win.style.top  = (56 + n * 28) + "px";
-                }
+                hold(id, bar, "");
+                ["n", "s", "e", "w", "nw", "ne", "sw", "se"].forEach(function (dir) {
+                    const h = document.createElement("i");
+                    h.className = "rz " + dir;
+                    h.setAttribute("aria-hidden", "true");
+                    win.appendChild(h);
+                    hold(id, h, dir);
+                });
+                if (!isPhone()) place(win, kept[id] ? Object.assign({}, kept[id]) : firstGeo(id));
                 win.addEventListener("pointerdown", function () { raise(id); });
-                drag(win, bar);
 
                 open[id] = { el: win, body: body };
                 raise(id);
@@ -3419,7 +3923,8 @@
             function get(id) { return open[id]; }
 
             return { spawn: spawn, close: close, closeTop: closeTop,
-                     closeAll: closeAll, raise: raise, get: get, syncDock: syncDock };
+                     closeAll: closeAll, raise: raise, get: get, syncDock: syncDock,
+                     maximize: setMax, refit: refit };
         })();
 
         /* ---------- apps ------------------------------------------- */
@@ -3462,22 +3967,22 @@
             lay.textContent = tx("demo.desk.layoutRu");
             elTermForm.appendChild(lay);
             elTermIn.addEventListener("input", function () {
-                lay.classList.toggle("on", /[А-Яа-яЁё]/.test(elTermIn.value));
+                lay.classList.toggle("on", /[А-Яа-яЁё]/.test(elTermIn.value) && !/^\s*unlock\s/i.test(elTermIn.value));      // a password may be Russian
             });
             updateDeskPrompt();
             deskPrint("sys", [tx("demo.desk.term.hello")]);
                         const bootHint = {
                 ru: [
-                    "[ recovery ] сводка на диске:  cat readme.txt   | файлы:  ls   | команды:  help",
-                    "[ crystal-ui ] иконки «Файлы», «Система» и «Журналы» в доке также открываются мышью"
+                    "[ recovery ] записка на диске:  cat readme.txt   | файлы:  ls   | команды:  help",
+                    "[ crystal-ui ] то же самое мышью: значки «Файлы», «Система», «Системные логи» слева"
                 ],
                 en: [
                     "[ recovery ] summary on disk:  cat readme.txt   | files:  ls   | commands:  help",
-                    "[ crystal-ui ] Dock icons (Files, System, Logs) can also be opened with the mouse"
+                    "[ crystal-ui ] the same with the mouse: the icons Files, System, System logs on the left"
                 ],
                 tj: [
                     "[ recovery ] маълумотнома дар диск:  cat readme.txt   | файлҳо:  ls   | фармонҳо:  help",
-                    "[ crystal-ui ] тугмаҳои «Файлҳо», «Система» ва «Журналҳо» бо мушак низ кушода мешаванд"
+                    "[ crystal-ui ] ҳамин бо муш: нишонаҳои «Файлҳо», «Система», «Логҳои система» дар чап"
                 ],
                 tj_col: [
                     "[ recovery ] маълумотнома дар диск:  cat readme.txt   | файлҳо:  ls   | фармонҳо:  help",
@@ -3485,7 +3990,7 @@
                 ]
             }[curLoc()] || [
                 "[ recovery ] summary on disk:  cat readme.txt   | files:  ls   | commands:  help",
-                "[ crystal-ui ] Dock icons (Files, System, Logs) can also be opened with the mouse"
+                "[ crystal-ui ] the same with the mouse: the icons Files, System, System logs on the left"
             ];
             deskPrint("warn", [bootHint[0]]);
             deskPrint("sys",  [bootHint[1]]);
@@ -3523,16 +4028,16 @@
             list.className = "fm-list";
             (listing || []).forEach(function (row) {
                 const li = document.createElement("li");
-                li.className = "fm-row " + row.kind + (row.broken ? " broken" : "");
-                li.innerHTML = '<span class="ic">' + (row.kind === "dir" ? "▸" : (row.kind === "dev" ? "◈" : "▤")) + '</span>'
+                li.className = "fm-row " + row.kind + (row.broken ? " broken" : "") + (row.locked ? " locked" : "");
+                li.innerHTML = '<span class="ic">' + (row.kind === "dir" ? "▸" : (row.kind === "dev" ? "◈" : (row.locked ? "■" : "▤"))) + '</span>'
                              + '<span class="nm"></span>'
-                             + '<span class="mt">' + (row.broken ? "CORRUPT" : row.meta) + '</span>';
+                             + '<span class="mt">' + (row.broken && !row.locked ? "CORRUPT" : row.meta) + '</span>';
                 li.querySelector(".nm").textContent = row.name;
                 li.addEventListener("click", function () {
                     if (row.kind === "dir") {
                         filesCwd = row.path;
                         renderFiles(body);
-                    } else if (row.taskId) {
+                    } else if (row.taskId && !row.locked) {
                         osDo("edit " + row.path);
                     } else {
                         openEditorApp(row.path);
@@ -3555,17 +4060,19 @@
             if (!w) return;
             if (path) playerActed();
             let file = path ? VoidOS.openFile(path) : null;
+            if (file && file.locked) { renderLock(w.body, file.path); refreshDeskPanels(); return; }
             /* a region the story has not reached stays shut here too */
             if (file && file.taskId && !VoidOS.taskUnlocked(file.taskId)) file = null;
             w.body.innerHTML = "";
-            /* the same as `cat`: his own notes and logs he reads aloud */
-            if (file && NEIKON_READS.test(file.path)) neikonRead(file.body.split(/\r?\n/));
+            if (file) fileOpened(file.path, file.body);
             if (file) { refreshDeskPanels(); syncQuestGuide(); }
 
             const head = document.createElement("div");
             head.className = "np-bar";
             head.innerHTML = '<span class="np-path"></span>';
             head.querySelector(".np-path").textContent = path || tx("demo.app.editor.empty");
+            const aloud = file && aloudBtn(file.path, file.body);
+            if (aloud) head.appendChild(aloud);
             w.body.appendChild(head);
 
             const ta = document.createElement("textarea");
@@ -3594,6 +4101,37 @@
                 foot.appendChild(save);
             }
             w.body.appendChild(foot);
+        }
+
+        /* /etc/shadow_core.* asks for a word (05e-secret.js). The word opens it
+           as a repair like the others. */
+        function renderLock(body, path) {
+            body.innerHTML = "";
+            const box = document.createElement("form");
+            box.className = "np-lock";
+            box.innerHTML = '<b></b><code></code><p></p><span class="row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"><button type="submit"></button></span><i aria-live="polite"></i>';
+            box.querySelector("b").textContent = tx("demo.secret.title");
+            box.querySelector("code").textContent = path;
+            box.querySelector("p").textContent = tx("demo.secret.lead");
+            const inp = box.querySelector("input"), say = box.querySelector("i");
+            inp.placeholder = tx("demo.secret.input");
+            inp.setAttribute("aria-label", tx("demo.secret.input"));
+            box.querySelector("button").textContent = tx("demo.secret.go");
+            box.addEventListener("submit", function (e) {
+                e.preventDefault();
+                if (!inp.value.trim()) return;
+                playerActed();
+                if (!VoidOS.unlock(inp.value)) {
+                    say.textContent = tx("demo.secret.no");
+                    box.classList.remove("no"); void box.offsetWidth; box.classList.add("no");
+                    try { Audio.playGlitch(0.4); } catch (err) {}
+                    inp.select();
+                    return;
+                }
+                WM.close("editor");
+            });
+            body.appendChild(box);
+            if (!(typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus())) setTimeout(function () { inp.focus(); }, 60);
         }
 
         /* --- Система :: the room, as controls -------------------------
@@ -3719,19 +4257,47 @@
             if (!w) return;
             renderLogs(w.body);
         }
+        /* the station's own records, raw: a list of what is in /var/log and the
+           one that is open. Opening one here is `cat`: read, and read aloud. */
+        let logsCur = "/var/log/kern.log";
+        function openLog(path) {
+            const f = VoidOS.openFile(path);
+            if (!f) return;
+            logsCur = f.path;
+            playerActed();
+            fileOpened(f.path, f.body);
+            refreshDeskPanels();
+            syncQuestGuide();
+        }
         function renderLogs(body) {
+            const rows = (VoidOS.list("/var/log") || []).filter(function (r) { return r.kind !== "dir"; });
+            const f = rows.some(function (r) { return r.path === logsCur; }) ? VoidOS.readFile(logsCur) : null;
+            /* the desk refreshes often: what is being read stays where it is */
+            const mark = rows.map(function (r) { return r.name + (VoidOS.world.visited[r.path] ? "" : "*"); }).join() + "|" + logsCur + "|" + (f ? f.body.length : 0) + curLoc();
+            if (body.getAttribute("data-mark") === mark) return;
+            body.setAttribute("data-mark", mark);
             body.innerHTML = "";
-            ["/var/log/kern.log", "/var/log/core.log", "/var/log/anomaly.log"].forEach(function (p) {
-                const f = VoidOS.readFile(p);
-                const block = document.createElement("div");
-                block.className = "log-block";
-                const h = document.createElement("span");
-                h.className = "ttl"; h.textContent = p;
-                const pre = document.createElement("pre");
-                pre.textContent = f ? f.body : "(missing)";
-                block.appendChild(h); block.appendChild(pre);
-                body.appendChild(block);
+            const nav = document.createElement("div");
+            nav.className = "lg-list";
+            nav.innerHTML = '<span class="ttl"></span>';
+            nav.firstChild.textContent = tx("demo.logs.lead");
+            rows.forEach(function (r) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "lg-row" + (r.path === logsCur ? " cur" : "") + (VoidOS.world.visited[r.path] ? "" : " unread");
+                b.textContent = r.name;
+                b.addEventListener("click", function () { openLog(r.path); });
+                nav.appendChild(b);
             });
+            const pane = document.createElement("div");
+            pane.className = "lg-pane";
+            pane.innerHTML = '<span class="ttl"></span><pre></pre>';
+            pane.firstChild.textContent = f ? f.path : "/var/log";
+            pane.lastChild.textContent = f ? f.body : "";
+            const aloud = f && aloudBtn(f.path, f.body);
+            if (aloud) pane.insertBefore(aloud, pane.lastChild);
+            body.appendChild(nav);
+            body.appendChild(pane);
         }
 
         /* --- ALICE ---------------------------------------------------- */
@@ -3811,7 +4377,7 @@
             if (lay) lay.classList.remove("on");
             if (!raw.trim()) return;
             /* typed on a RU layout: say what the same keys spell on EN */
-            if (/[А-Яа-яЁё]/.test(raw)) {
+            if (/[А-Яа-яЁё]/.test(raw) && !/^\s*unlock\s/i.test(raw)) {
                 const latin = ruToLatin(raw);
                 if (latin !== raw && /^[ -~]+$/.test(latin)) {
                     deskEcho(raw);
@@ -3830,10 +4396,11 @@
             if (res.signal === "look")  { standUp(); return; }
             if (res.lines && res.lines.length) deskPrint(res.cls, res.lines);
             else paintMonitor();
-            /* his own files he reads out loud (see neikonRead) */
             const catArg = raw.trim().match(/^cat\s+(\S+)\s*$/);
-            if (catArg && res.cls !== "bad" && NEIKON_READS.test(deskAbsPath(catArg[1]))) {
-                neikonRead(res.lines);
+            if (catArg && res.cls !== "bad") {
+                const path = deskAbsPath(catArg[1]), body = res.lines.join("\n"), aloud = aloudBtn(path, body);
+                fileOpened(path, body);
+                if (aloud && elTermOut) { elTermOut.appendChild(aloud); elTermOut.scrollTop = elTermOut.scrollHeight; }
             }
             updateDeskPrompt();
             refreshDeskPanels();
@@ -3890,7 +4457,7 @@
                    here. */
                 e.preventDefault();
                 e.stopPropagation();
-                standUp();
+                if (!WM.closeTop()) standUp();
                 return;
             }
 
@@ -3959,11 +4526,12 @@
                                             : (w.corruption > 20 ? "warn" : "ok");
             }
             if (elDeskNudgeText) {
-                elDeskNudgeText.textContent = deskNudge();
+                elDeskNudgeText.textContent = goalText();
                 /* this also runs while a run is being set up, before the void;
                    the voice waits for a natural moment (hintOffer) */
-                if (state.stage === "desk") hintOffer(elDeskNudgeText.textContent);
+                if (state.stage === "desk") hintOffer(deskNudge());
             }
+            journalSync();
             if (elDeskClock) {
                 const d = new Date();
                 elDeskClock.textContent =
@@ -3972,8 +4540,8 @@
             refreshApps();
         }
 
-        /* A single sentence of orientation that follows the player's real
-           progress. It never names the solution — it points at the tool. */
+        /* The same step in his own words, for the voice. What is written on the
+           desk is goalText(): where to click, what to open. */
         function deskNudge() {
             const wy = VoidOS.world;
             if (wy && wy.visited && !wy.visited["/home/operator/readme.txt"]
@@ -4084,6 +4652,8 @@
             if (state.stage !== "desk" || state.beats > 0) return;
             stoodUpAt = Date.now();
             gotoStage("void");
+            /* on his feet with the mouse already in hand: no click needed */
+            try { VoidScene.stand(); } catch (e) {}
         }
 
         /* ---- the room reacting, on camera ------------------------------
@@ -4113,7 +4683,7 @@
             state.beats = (state.beats || 0) + 1;
             VoiceQueue.purge(["read"], 150);    // file narration does not talk over the room
             const ok = voidActive && VoidScene.roomBeat && VoidScene.roomBeat({
-                kind: spec.kind, target: spec.target, fromFog: spec.fromFog, wait: spec.wait, stay: spec.stay,
+                kind: spec.kind, target: spec.target, fromFog: spec.fromFog, fromH: spec.fromH, wait: spec.wait, stay: spec.stay,
                 onPhase: function (name, info) {
                     if (name === "out") { dim(true); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
                     sound(name, info);
@@ -4147,7 +4717,10 @@
             "room-sessions":  { kind: "alert", target: "pylon1",
                                 sound: function (GA, n) { if (n === "act") GA.arc(); } },
             "room-override":  { kind: "override", target: "door", stay: true,
-                                sound: function (GA, n) { if (n === "act") GA.thud(); if (n === "slide") GA.slam(); } }
+                                sound: function (GA, n) { if (n === "act") GA.thud(); if (n === "slide") GA.slam(); } },
+            /* the one outside the seven: the light warms, the ceiling goes up */
+            "room-shadow":    { kind: "shadow", target: [0, 3.0, -16],
+                                sound: function (GA, n) { if (n === "act") GA.memoryFlash(); } }
         };
 
         /* --- VoidOS → world, sound, panels --- */
@@ -4162,7 +4735,7 @@
             VoidScene.setWorld({
                 fog: w.fog, corruption: w.corruption, door: w.door,
                 lamps: w.lamps, alice: w.aliceState === "alive",
-                glitches: w.glitches, room: w.room,
+                glitches: w.glitches, room: w.room, warm: w.warm,
                 anchors: !!(w.repaired && w.repaired["room-anchors"]),
                 fault: VoidOS.pylonsAwake() && !(w.repaired && w.repaired["room-anchors"])
             });
@@ -4215,6 +4788,13 @@
                         logEvent("warn", "door0 -> " + data.state);
                     } else if (data.what === "alice") {
                         try { Audio.playOpen(); } catch (e) {}
+                    } else if (data.what === "secretOpen") {
+                        /* the word fitted: she would rather it had not */
+                        const path = Secret.task(state.diff).file;
+                        logEvent("warn", path + " :: unlocked");
+                        try { GameAudio.memoryFlash(); } catch (e) {}
+                        sayScript("sec.open", { desk: true });
+                        setTimeout(function () { if (state.stage === "desk" && !state.edOpen) osDo("edit " + path); }, 700);
                     }
                 }
                 try { Audio.setAmbientIntensity(w.corruption / 100); } catch (e) {}
@@ -4237,12 +4817,11 @@
                 if (kind === "quest") {
                     syncQuestGuide();
                     markSystemFresh();
-                    if (elVoidObjective) elVoidObjective.textContent = data.objective;
                     try { Audio.playOpen(); } catch (e) {}
                     logEvent("ok", "objective :: " + data.next);
                 }
-                if (kind === "remember" && !plateNow) {
-                    showVoidText([data.line]);
+                if (kind === "remember") {
+                    if (!plateNow) showVoidText([data.line]);        // else the plate itself is being read
                     deskPrint("ai", [data.line]);
                 }
                 if (kind === "doorOpen") {
@@ -4250,7 +4829,7 @@
                     playEnding();
                 }
                 if (kind === "edit") {
-                    const task = (state.tasks || []).filter(function (t) { return t.id === data.taskId; })[0];
+                    const task = taskById(data.taskId);
                     if (task) openEditor(task);
                 }
                 if (kind === "recover") {
@@ -4279,6 +4858,7 @@
                        (Assist.count(state.assist) ? "  (" + Assist.list(state.assist) + ")" : ""));
             beats.push(tx("demo.report.steps")  + paces);
             beats.push(tx("demo.report.tasks")  + state.taskIdx + " / " + state.tasks.length);
+            beats.push(tx("demo.report.secret") + tx("demo.report." + (VoidOS.world.repaired["room-shadow"] ? "secretYes" : (VoidOS.world.secretOpen ? "secretOpen" : "secretNo"))));
             beats.push(tx("demo.report.sanity") + Math.round(state.sanity));
             beats.push(tx("demo.report.fear")   + Math.round(state.fear));
             beats.push(tx("demo.report.cmds")   + deskHistory.length);
@@ -4539,24 +5119,31 @@
             if (!sec || !txt) { finishCredits(); return; }
             emitJury("secret", { id: meta || "cycle42" });
             sec.classList.add("on");
-            const line = tx(meta || "demo.cr.secret");
-            let n = 0;
-            const type = function () {
-                if (!credits) return;
-                txt.textContent = line.slice(0, ++n) + (n < line.length ? "▌" : "");
-                if (n < line.length) credits.timer = setTimeout(type, 38);
-            };
-            txt.textContent = "";
-            credits.timer = setTimeout(type, 700);
+            const lines = [tx(meta || "demo.cr.secret")];
+            if (hasScript() && VoidOS.world.repaired && VoidOS.world.repaired["room-shadow"]) lines.push(tx("sec.post"));
             try { if (typeof GameAudio !== "undefined") GameAudio.stopTheme(1.2); } catch (e) {}
             if (credits.music) { try { credits.music.pause(); } catch (e) {} }
-            let left = 2;                                  // the voice and the reading time
-            const one = function () { if (--left <= 0) setTimeout(function () { if (credits === run) finishCredits(); }, 1600); };
-            setTimeout(one, 900 + line.length * 38 + 3000);
-            setTimeout(function () {
+            const say = function (at) {
                 if (credits !== run) return;
-                try { speakAsAlice(line, { pitch: 0.9, rate: 0.85, onEnd: one }); } catch (e) { one(); }
-            }, 900);
+                if (at >= lines.length) { finishCredits(); return; }
+                const line = lines[at];
+                let n = 0;
+                const type = function () {
+                    if (credits !== run) return;
+                    txt.textContent = line.slice(0, ++n) + (n < line.length ? "▌" : "");
+                    if (n < line.length) credits.timer = setTimeout(type, 38);
+                };
+                txt.textContent = "";
+                credits.timer = setTimeout(type, 700);
+                let left = 2;                                  // the voice and the reading time
+                const one = function () { if (--left === 0) setTimeout(function () { say(at + 1); }, 1600); };
+                setTimeout(one, 900 + line.length * 38 + 3000);
+                setTimeout(function () {
+                    if (credits !== run) return;
+                    try { speakAsAlice(line, { pitch: 0.9, rate: 0.85, onEnd: one }); } catch (e) { one(); }
+                }, 900);
+            };
+            say(0);
         }
         function finishCredits() {
             if (!credits) return;
@@ -4602,13 +5189,15 @@
             state.edTask = task;
             state.edHintShown = false;
             state.edDiag = false;
+            state.edFile = null;
+            renderClueFile();
             if (elEdLang)   elEdLang.textContent = task.lang;
             if (elEdFile)   elEdFile.textContent = task.file;
-            if (elEdTag)    elEdTag.textContent  = "task " +
-                (Math.max(0, state.tasks.indexOf(task)) + 1) + "/" + state.tasks.length;
+            if (elEdTag)    elEdTag.textContent  = task.secret ? tx("demo.secret.tag")
+                : tx("demo.ed.tagWord") + " " + (Math.max(0, state.tasks.indexOf(task)) + 1) + "/" + state.tasks.length;
             if (elEdTitle)  elEdTitle.textContent = taskField(task, "title");
             assistButtons();
-            if (elEdHint)   elEdHint.innerHTML = '<span style="opacity:0.7">' + editorPrompt() + "</span>";
+            if (elEdHint)   elEdHint.innerHTML = '<span class="ed-how">' + editorPrompt() + "</span>";
             /* Alice first nudges; the full explanation is one press or one
                failed build away (showEditorHint) */
             if (assistOn("alice")) showEditorHint("", "short");
@@ -4620,8 +5209,9 @@
                 elEdStatus.textContent = tx("demo.ed.statusIdle");
             }
             clearDiagnostics();
+            state.edMemo = false;
+            renderMemo();
             refreshGutter();
-            renderPatch();
             edGlitchArm();
             elEditor.classList.add("open");
             elEditor.classList.remove("solved", "failed");
@@ -4629,7 +5219,11 @@
             // Same reasoning as the desk prompt: on touch, let the player
             // read the task + hint before the keyboard covers half the sheet.
             if (!(typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus())) {
-                setTimeout(function () { if (elEdArea) elEdArea.focus(); }, 320);
+                setTimeout(function () {
+                    if (!state.edOpen) return;
+                    const chip = elEdView && !elEdView.hidden && elEdView.querySelector(".ed-chip");
+                    if (chip) chip.focus({ preventScroll: true }); else if (elEdArea) elEdArea.focus();
+                }, 320);
             }
             deskPrint("sys", tx("demo.ed.openLine") + task.file + "  // " + taskField(task, "title"));
         }
@@ -4640,6 +5234,7 @@
                 state.drafts[state.edTask.id] = elEdArea.value;
             }
             saveSoon();
+            closeSlot();
             state.edOpen = false;
             state.edTask = null;
             elEditor.classList.remove("open", "solved");
@@ -4661,8 +5256,8 @@
                 elEdStatus.textContent = tx("demo.ed.statusReset");
             }
             clearDiagnostics();
+            closeSlot();
             refreshGutter();
-            renderPatch();
         }
 
         /* ---- the assists in the editor (05b-assist.js) ------------------ */
@@ -4679,7 +5274,7 @@
             if (assistOn("diagnostics")) parts.push(tx("demo.ed.prompt.diag"));
             if (!parts.length)           parts.push(tx("demo.ed.prompt.bare"));
             parts.push(tx("demo.ed.prompt.run"));
-            return "// " + parts.join(" · ");
+            return parts.join("<br>");
         }
         /* what he has read so far: the panel offers a number or a name from
            the room only after he has seen it there */
@@ -4688,72 +5283,284 @@
             return {
                 pressure: w.gauges.pressure, vent: w.gauges.vent, anchors: ANCHORS_NEED.slice(),
                 seen: { pressure: !!w.examined.gauge1, vent: !!w.examined.gauge2,
+                        warmth: !!w.visited["/etc/core/personality.cfg"],
                         anchors: [1, 2, 3].map(function (n) { return log || !!w.examined["pylon" + n]; }) }
             };
         }
-        /* [ ПАТЧ ]: under the code, one row for each place that can be wrong,
-           with ready tokens. A click writes the token into the code; the
-           build still decides whether it was the right one. */
-        function renderPatch() {
-            if (!elEdPatch) return;
-            const task = state.edTask;
-            const list = assistOn("tokens") && task ? Assist.slots(task.id, elEdArea.value, patchContext()) : [];
-            elEdPatch.hidden = !list.length;
-            elEdPatch.innerHTML = "";
-            if (!list.length) return;
-            const head = document.createElement("div");
-            head.className = "patch-head";
-            head.textContent = tx("demo.patch.head");
-            elEdPatch.appendChild(head);
-            list.forEach(function (sl) {
-                const row = document.createElement("div");
-                row.className = "patch-row";
-                const name = document.createElement("span");
-                name.className = "patch-name";
-                const line = Assist.lineOf(elEdArea.value, sl.at);
-                name.textContent = (line ? tx("demo.patch.line").replace("{n}", line) + " · " : "") + tx(sl.label);
-                row.appendChild(name);
-                const box = document.createElement("span");
-                box.className = "patch-tokens";
-                if (sl.at < 0) {
-                    const gone = document.createElement("i");
-                    gone.textContent = tx("demo.patch.gone");
-                    box.appendChild(gone);
-                } else sl.opts.forEach(function (o) {
-                    const b = document.createElement("button");
-                    b.type = "button";
-                    if (o.locked) {
-                        b.className = "tok locked";
-                        b.disabled = true;
-                        b.textContent = "?? " + tx(o.locked);
-                    } else {
-                        const on = sl.multi ? sl.on.indexOf(o.v) >= 0 : sl.cur === o.v;
-                        b.className = "tok" + (on ? " on" : "");
-                        b.setAttribute("aria-pressed", on ? "true" : "false");
-                        b.textContent = o.v;
-                        b.addEventListener("click", function () { applyToken(task, sl, o.v); });
-                    }
-                    box.appendChild(b);
+        /* What this task needs from the room or from a file, and whether he
+           has it (Assist.clue). Until he does, a hint only shows the way. */
+        function clueOf(task) { return task ? Assist.clue(task.id, VoidOS.world) : { ok: true }; }
+        function clueHtml(c, noText) {
+            const f = c.file ? c.file.split("/").pop() : "";
+            return '<span class="ed-clue">' + (noText ? "" : tx(c.key) + "<br>") +
+                (c.file ? '<button type="button" data-clue="file">' + tx("demo.clue.openFile").replace("{f}", f) + "</button> " : "") +
+                (c.walk ? '<button type="button" data-clue="walk">' + tx("demo.clue.stand") + "</button>" : "") + "</span>";
+        }
+        /* the file is read right here, beside the code: the same reading as
+           `cat` or Notepad (it counts for the journal and is read aloud) */
+        function readClue(path) {
+            const f = VoidOS.openFile(path);
+            if (!f) return;
+            playerActed();
+            fileOpened(f.path, f.body);
+            state.edFile = f.path;
+            refreshDeskPanels();
+            syncQuestGuide();
+            closeSlot();
+            if (assistOn("alice")) showEditorHint("", "short"); else renderClueFile();
+            refreshGutter();
+        }
+        function renderClueFile() {
+            const side = elEdHint && elEdHint.parentNode;
+            if (!side) return;
+            let card = side.querySelector(".ed-paper");
+            const f = state.edFile ? VoidOS.readFile(state.edFile) : null;
+            if (!f) { if (card) card.remove(); return; }
+            if (!card) { card = document.createElement("div"); card.className = "ed-paper"; side.insertBefore(card, elEdHint); }
+            card.innerHTML = '<b></b><pre></pre>';
+            card.firstChild.textContent = f.path;
+            card.lastChild.textContent = f.body.replace(/\s+$/, "");
+            const aloud = aloudBtn(f.path, f.body);
+            if (aloud) card.insertBefore(aloud, card.lastChild);
+        }
+        /* ---- the "tokens" assist: the choice is made in the line itself ----
+           With it on, the pane shows the code as text with every doubtful
+           place a button standing in its line: [ density + 0.03 ▾ ]. A click
+           opens the ways to fill it right there, each written out as the
+           whole line it would make; pointing at one shows it in the code at
+           once, a click puts it in. «Вписать руками» is the same code in the
+           plain text area — both edit one string, elEdArea.value, and the
+           build judges only that. */
+        let slotOpen = null;               // { id, chip } of the open popup
+        function slotsOn() { return assistOn("tokens") && !!state.edTask && !state.edHand; }
+        function slotList(code) {
+            return assistOn("tokens") && state.edTask ? Assist.slots(state.edTask.id, code, patchContext()) : [];
+        }
+        function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+        function commentAt(line) {
+            const m = /(^|\s)(#|\/\/|\/\*)/.exec(line);
+            return m ? m.index + m[1].length : line.length;
+        }
+        /* the code as rows; `tried` = { id, code } while an option is pointed at */
+        function renderSlots(tried) {
+            if (!elEdView) return;
+            const hasSlots = state.edOpen && assistOn("tokens") && !!state.edTask;
+            if (elEdModes) {
+                elEdModes.hidden = !hasSlots;
+                elEdModes.querySelectorAll("button").forEach(function (b) {
+                    const on = (b.getAttribute("data-ed-mode") === "hand") === !!state.edHand;
+                    b.classList.toggle("on", on);
+                    b.setAttribute("aria-pressed", on ? "true" : "false");
                 });
-                row.appendChild(box);
-                elEdPatch.appendChild(row);
+            }
+            const on = hasSlots && !state.edHand;
+            elEdView.hidden = !on;
+            if (elEdArea) elEdArea.hidden = on;
+            if (elEdGutter) elEdGutter.hidden = on;
+            if (!on) return;
+            const code = tried ? tried.code : elEdArea.value;
+            const marks = assistOn("highlight") ? edMarks(state.edTask, elEdArea.value) || {} : {};
+            const list = slotList(code).filter(function (x) { return x.at >= 0; }).sort(function (a, b) { return a.at - b.at; });
+            const keep = { top: elEdView.scrollTop, left: elEdView.scrollLeft, focus: document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-slot") };
+            let at = 0, html = "";
+            code.split("\n").forEach(function (line, i) {
+                const n = i + 1, end = at + line.length;
+                let row = "", from = at;
+                const cm = at + commentAt(line);
+                const text = function (a, b) {
+                    if (a >= b) return "";
+                    if (b <= cm) return esc(code.slice(a, b));
+                    if (a >= cm) return '<span class="cm">' + esc(code.slice(a, b)) + "</span>";
+                    return esc(code.slice(a, cm)) + '<span class="cm">' + esc(code.slice(cm, b)) + "</span>";
+                };
+                list.forEach(function (sl) {
+                    if (sl.at < at || sl.at > end) return;
+                    row += text(from, sl.at);
+                    row += '<button type="button" class="ed-chip' + (marks[n] ? " bad" : "") + (slotOpen && slotOpen.id === sl.id ? " open" : "") +
+                           (tried && tried.id === sl.id ? " try" : "") + '" data-slot="' + sl.id + '" aria-haspopup="listbox" title="' + esc(tx(sl.label)) + '">' +
+                           "<i>[ </i><b>" + (esc(code.slice(sl.at, sl.at + sl.len)) || "…") + "</b><i> ▾ ]</i></button>";
+                    from = sl.at + sl.len;
+                });
+                row += text(from, end);
+                html += '<div class="ln' + (marks[n] ? " mk" : "") + '"><span class="no">' + (n < 10 ? "0" + n : n) + '</span><span class="tx">' + row + "</span></div>";
+                at = end + 1;
             });
+            /* a place he has rewritten by hand into something with no slot */
+            if (!tried && slotList(code).some(function (x) { return x.at < 0; }))
+                html += '<div class="ln"><span class="no"></span><span class="tx"><span class="cm">' + esc(tx("demo.patch.gone")) + "</span></span></div>";
+            elEdView.innerHTML = html;
+            elEdView.scrollTop = keep.top; elEdView.scrollLeft = keep.left;
+            if (slotOpen) slotOpen.chip = elEdView.querySelector('[data-slot="' + slotOpen.id + '"]');
+            else if (keep.focus) { const c = elEdView.querySelector('[data-slot="' + keep.focus + '"]'); if (c) c.focus({ preventScroll: true }); }
+        }
+        function openSlot(id) {
+            const task = state.edTask;
+            const sl = task && slotList(elEdArea.value).filter(function (x) { return x.id === id; })[0];
+            if (!sl || sl.at < 0 || !elEdPop) return;
+            slotOpen = { id: id, chip: null };
+            renderSlots();
+            const code = elEdArea.value, n = Assist.lineOf(code, sl.at);
+            elEdPop.innerHTML = "";
+            const head = document.createElement("p");
+            head.className = "pp-head";
+            head.textContent = tx("demo.patch.line").replace("{n}", n) + ": " + tx(sl.label);
+            elEdPop.appendChild(head);
+            /* what the choice rests on is not found yet: the way to it instead */
+            const c = clueOf(task), closed = !c.ok && task.id !== "room-interlock" && task.id !== "room-anchors";
+            if (closed) {
+                const p = document.createElement("div");
+                p.innerHTML = '<p class="pp-wait">' + esc(tx("demo.clue.lock")) + "</p>" + clueHtml(c);
+                elEdPop.appendChild(p);
+            } else sl.opts.forEach(function (o) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "pp-opt";
+                b.setAttribute("role", "option");
+                if (o.locked) {
+                    b.classList.add("locked");
+                    b.setAttribute("aria-disabled", "true");
+                    b.innerHTML = '<span class="pp-line">🔒 ' + esc(tx(o.locked)) + "</span>";
+                    elEdPop.appendChild(b);
+                    return;
+                }
+                const on = sl.multi ? sl.on.indexOf(o.v) >= 0 : sl.cur === o.v;
+                const next = Assist.patch(code, sl, o.v);
+                /* the whole line as it would read */
+                const a = next.lastIndexOf("\n", sl.at - 1) + 1, z = next.indexOf("\n", sl.at);
+                const len = sl.len + next.length - code.length, end = z < 0 ? next.length : z;
+                b.classList.toggle("on", on);
+                b.setAttribute("aria-selected", on ? "true" : "false");
+                b.setAttribute("data-v", o.v);
+                b.setAttribute("data-now", tx(sl.multi ? "demo.slot.in" : "demo.slot.now"));
+                b.innerHTML = '<span class="pp-line">' + esc(next.slice(a, sl.at).replace(/^\s+/, "")) + "<u>" + esc(next.slice(sl.at, sl.at + len) || " ") + "</u>" +
+                              esc(next.slice(sl.at + len, end)) + "</span>" + (o.say ? "<small>" + esc(tx(o.say)) + "</small>" : "");
+                if (sl.multi) b.insertAdjacentHTML("afterbegin", '<span class="pp-line">' + (on ? "☑ " : "☐ ") + "<b>" + esc(o.v) + "</b></span>");
+                const tryIt = function () { if (slotOpen && !sl.multi) renderSlots({ id: id, code: next }); };
+                b.addEventListener("mouseenter", tryIt);
+                b.addEventListener("focus", tryIt);
+                b.addEventListener("click", function () { applyToken(task, sl, o.v); });
+                elEdPop.appendChild(b);
+            });
+            if (!closed && !c.ok) elEdPop.insertAdjacentHTML("beforeend", clueHtml(c, true));
+            const foot = document.createElement("div");
+            foot.className = "pp-foot";
+            foot.innerHTML = '<button type="button" data-act="hand"></button><button type="button" data-act="close"></button>';
+            foot.firstChild.textContent = tx("demo.slot.hand");
+            foot.lastChild.textContent = tx(sl.multi ? "demo.slot.done" : "demo.slot.keep");
+            foot.firstChild.addEventListener("click", function () { edHand(true, sl.at, sl.len); });
+            foot.lastChild.addEventListener("click", closeSlot);
+            elEdPop.appendChild(foot);
+            elEdPop.hidden = false;
+            placePop();
+            const first = elEdPop.querySelector(".pp-opt.on") || elEdPop.querySelector(".pp-opt:not(.locked)") || foot.lastChild;
+            first.focus({ preventScroll: true });
+            renderSlots();
+        }
+        /* under the slot; over it when there is no room under */
+        function placePop() {
+            const chip = slotOpen && slotOpen.chip;
+            if (!chip || !elEdPop) return;
+            const box = elEditor.getBoundingClientRect(), k = box.width / (elEditor.offsetWidth || 1) || 1;
+            const c = chip.getBoundingClientRect(), W = elEditor.offsetWidth, H = elEditor.offsetHeight;
+            const x = (c.left - box.left) / k, top = (c.top - box.top) / k, bottom = (c.bottom - box.top) / k;
+            const w = elEdPop.offsetWidth;
+            const below = H - bottom - 18, above = top - 18;
+            const h0 = Math.min(elEdPop.scrollHeight + 2, 460);
+            const down = below >= h0 || below >= above;
+            elEdPop.style.maxHeight = Math.max(140, Math.min(460, down ? below : above)) + "px";
+            const h = elEdPop.offsetHeight;
+            elEdPop.style.left = Math.max(12, Math.min(W - w - 12, x)) + "px";
+            elEdPop.style.top = (down ? bottom + 6 : Math.max(8, top - 6 - h)) + "px";
+        }
+        function closeSlot() {
+            if (!slotOpen) return false;
+            const id = slotOpen.id;
+            slotOpen = null;
+            if (elEdPop) { elEdPop.hidden = true; elEdPop.innerHTML = ""; }
+            renderSlots();
+            const c = elEdView && elEdView.querySelector('[data-slot="' + id + '"]');
+            if (c && state.edOpen) c.focus({ preventScroll: true });
+            return true;
+        }
+        /* the keyboard: the same code in the text area, the caret where the slot was */
+        function edHand(on, at, len) {
+            closeSlot();
+            state.edHand = on;
+            refreshGutter();
+            if (!on || !elEdArea) return;
+            elEdArea.focus();
+            if (at >= 0) elEdArea.setSelectionRange(at, at + (len || 0));
+        }
+        function wireSlots() {
+            if (elEdView) elEdView.addEventListener("click", function (e) {
+                const c = e.target.closest(".ed-chip");
+                if (!c) { closeSlot(); return; }
+                const id = c.getAttribute("data-slot");
+                if (slotOpen && slotOpen.id === id) closeSlot(); else { closeSlot(); openSlot(id); }
+            });
+            if (elEdView) elEdView.addEventListener("scroll", placePop);
+            if (elEdModes) elEdModes.addEventListener("click", function (e) {
+                const b = e.target.closest("[data-ed-mode]");
+                if (b) edHand(b.getAttribute("data-ed-mode") === "hand");
+            });
+            if (elEditor) elEditor.addEventListener("click", function (e) {
+                const b = e.target.closest("[data-clue]");
+                if (!b || !state.edTask) return;
+                const c = clueOf(state.edTask);
+                if (b.getAttribute("data-clue") === "file" && c.file) readClue(c.file);
+                else { closeEditor(); standUp(); }
+            });
+            if (elEditor) elEditor.addEventListener("pointerdown", function (e) {
+                if (slotOpen && !e.target.closest(".ed-pop") && !e.target.closest(".ed-chip")) closeSlot();
+            });
+            if (elEdPop) {
+                elEdPop.addEventListener("mouseleave", function () { if (slotOpen) renderSlots(); });
+                elEdPop.addEventListener("keydown", function (e) {
+                    if (!/^(ArrowUp|ArrowDown|Home|End)$/.test(e.key)) return;
+                    e.preventDefault();
+                    const b = Array.prototype.slice.call(elEdPop.querySelectorAll("button:not(.locked)")), at = b.indexOf(document.activeElement);
+                    const to = e.key === "Home" ? 0 : e.key === "End" ? b.length - 1 : (at + (e.key === "ArrowUp" ? b.length - 1 : 1)) % b.length;
+                    b[to].focus();
+                });
+            }
+            if (elEditor) elEditor.addEventListener("keydown", function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && e.target !== elEdArea) { e.preventDefault(); runEditor(); }
+            });
+            const memo = document.getElementById("dgEdMemoBtn");
+            if (memo) memo.addEventListener("click", function () { state.edMemo = !state.edMemo; renderMemo(); if (state.edMemo) emitJury("hint", { mode: "memo" }); });
+            window.addEventListener("ui-scale", function () { WM.refit(); if (state.edOpen) { refreshGutter(); setTimeout(placePop, 0); } });      // 11b-ui-scale.js loads after this file
         }
         function applyToken(task, sl, value) {
             if (!state.edOpen || state.edTask !== task) return;
             const next = Assist.patch(elEdArea.value, sl, value);
-            if (next == null || next === elEdArea.value) return;
-            const top = elEdArea.scrollTop;
-            elEdArea.value = next;
-            elEdArea.scrollTop = top;
-            try { Audio.playClick(); } catch (e) {}
-            emitJury("token", { taskId: task.id, slot: sl.id });
-            refreshGutter();
-            renderPatch();
-            if (elEdStatus) {
-                elEdStatus.className = "ed-status warn";
-                elEdStatus.textContent = tx("demo.patch.done").replace("{n}", Assist.lineOf(next, sl.at));
+            if (next == null) return;
+            if (next !== elEdArea.value) {
+                elEdArea.value = next;
+                try { Audio.playClick(); } catch (e) {}
+                emitJury("token", { taskId: task.id, slot: sl.id });
+                if (elEdStatus) {
+                    elEdStatus.className = "ed-status warn";
+                    elEdStatus.textContent = tx("demo.patch.done").replace("{n}", Assist.lineOf(next, sl.at));
+                }
+                saveSoon();
             }
+            if (sl.multi) { const top = elEdPop.scrollTop; openSlot(sl.id); elEdPop.scrollTop = top; const b = elEdPop.querySelector('[data-v="' + value + '"]'); if (b) b.focus({ preventScroll: true }); refreshGutter(); return; }
+            closeSlot();
+            refreshGutter();
+        }
+
+        /* [ ПОЧЕМУ ТАК ]: the engineer's memo for this file — why the machine
+           counts from 0, what one turn of the loop does, = against == — two
+           or three lines (demo.memo.*, 10d-ui-strings.js). It explains the
+           notation and never the fix, so it is there on every difficulty. */
+        function renderMemo() {
+            const btn = document.getElementById("dgEdMemoBtn"), task = state.edTask;
+            const key = task && Assist.memoKey(task.id, task.lang);
+            if (btn) { btn.hidden = !key; btn.classList.toggle("on", !!key && !!state.edMemo); btn.setAttribute("aria-pressed", state.edMemo ? "true" : "false"); }
+            if (!elEdMemo) return;
+            elEdMemo.hidden = !key || !state.edMemo;
+            if (!elEdMemo.hidden) elEdMemo.innerHTML = '<b class="mm-head">' + tx("demo.memo.head") + "</b>" +
+                tx(key).split("|").map(function (p) { return "<p>" + p + "</p>"; }).join("");
         }
         /* the faulty rows as bands behind the code; `local` attachment makes
            them scroll with the text */
@@ -4762,7 +5569,7 @@
             const rows = Object.keys(marks || {}).map(Number).filter(Boolean);
             if (!rows.length) { elEdArea.style.backgroundImage = ""; return; }
             const cs = getComputedStyle(elEdArea);
-            const lh = parseFloat(cs.lineHeight) || 18.6, pad = parseFloat(cs.paddingTop) || 8;
+            const lh = parseFloat(cs.lineHeight) || 25.6, pad = parseFloat(cs.paddingTop) || 10;
             const band = "linear-gradient(90deg, rgba(255,196,107,0.30), rgba(255,196,107,0.07))";
             elEdArea.style.backgroundImage = rows.map(function () { return band; }).join(",");
             elEdArea.style.backgroundSize = rows.map(function () { return "100% " + lh + "px"; }).join(",");
@@ -4819,12 +5626,18 @@
             if (mode) emitJury("hint", { mode: mode });
             const task = state.edTask || state.tasks[state.taskIdx];
             if (!task) return;
+            renderClueFile();
+            const c = clueOf(task);
+            state.edHintShown = true;
+            if (!c.ok) {
+                if (elEdHint) elEdHint.innerHTML = '<strong class="al-who">' + tx("demo.ed.labelAlice") + "</strong> " + tx(c.key) + clueHtml(c, true);
+                return;
+            }
             const body = depth === "short"
                 ? (taskField(task, "hint")     || taskField(task, "hintNoob") || tx("demo.ed.noHint"))
                 : (taskField(task, "hintNoob") || taskField(task, "hint")     || tx("demo.ed.noHint"));
-            state.edHintShown = true;
             if (elEdHint) elEdHint.innerHTML = '<strong class="al-who">' + tx("demo.ed.labelAlice") + "</strong> " + body +
-                (depth === "short" ? '<br><span style="opacity:0.7">' + editorPrompt() + "</span>" : "");
+                (depth === "short" ? '<span class="ed-how">' + editorPrompt() + "</span>" : "");
         }
 
         /* The highlight assist: which lines are still wrong — the line the build
@@ -4877,6 +5690,7 @@
                 g += (marks && marks[i] ? '<b class="mk">' + n + "</b>" : n) + "\n";
             }
             elEdGutter.innerHTML = g;
+            renderSlots();
             if (elEditor) elEditor.classList.toggle("marked", !!marks && Object.keys(marks).length > 0);
             paintMarks(marks);
             // keep gutter scroll in sync with textarea so numbers stay glued
@@ -4936,7 +5750,7 @@
                docs/ARCHITECTURE.md, "Проверка, которой нет в таблице". */
             let diag = null;
             if (typeof task.check === "function") {
-                try { diag = task.check(src, code) || null; }
+                try { diag = task.check(src, code, dg) || null; }
                 catch (e) {
                     diag = dg(code, /^/, "error", null, "internal compiler error", { fn: "main" });
                 }
@@ -5050,21 +5864,24 @@
             const beat = TASK_BEATS[task.id];
             if (beat) {
                 playRoomReactionBeat(Object.assign({}, beat, {
-                    wait: true, fromFog: VoidOS.world.fog,
-                    after: function () { neikonReact(task.id); }
+                    wait: true, fromFog: VoidOS.world.fog, fromH: (VoidOS.world.room || {}).h,
+                    after: task.secret ? afterSecret : function () { neikonReact(task.id); }
                 }));
             }
             VoidOS.repairDone(task.id, task.file);
             VoidOS.applyEffect(task.effect);
             const whisper = { "room-lamp": 1, "room-fog": 2, "room-interlock": 3, "room-door": 4 }[task.id];
-            if (whisper) setTimeout(function () { sayScript("whisper.stage" + whisper); }, 1100);
+            if (whisper) setTimeout(function () {
+                sayScript("whisper.stage" + whisper);
+                if (hasScript()) VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { whisper: true });
+            }, 1100);
             if (beat) {
                 setTimeout(function () {
                     if (state.edOpen) closeEditor();
                     try { VoidScene.beatGo(); } catch (e) {}
                 }, 900);
             }
-            state.progress.tasksSolved++;
+            if (!task.secret) state.progress.tasksSolved++;
             /* a fast player: what was still waiting from earlier stages is not said late */
             VoiceQueue.purge(["whisper", "react", "read"]);
             /* Count what the world says is repaired rather than blindly
@@ -5073,9 +5890,7 @@
                skips ahead — and `state.taskIdx++` would then have counted a
                task the player never touched, both in the end-of-run report
                and in the "everything is clean" check. */
-            state.taskIdx = state.tasks.filter(function (t) {
-                return !!VoidOS.world.repaired[t.id];
-            }).length;
+            state.taskIdx = solvedCount();
             // walkthrough — first successful compile = "compile", second = "compile2"
 
             emitJury("task_solved", { taskId: task.id, solved: state.progress.tasksSolved });
@@ -5085,7 +5900,9 @@
                Alice's voice belongs to the logs and to recover.sh. */
             if (!beat) setTimeout(function () { neikonReact(task.id); }, 900);
 
-            if (state.taskIdx >= state.tasks.length) {
+            if (task.secret) {
+                /* not one of the seven: nothing about what is left to fix */
+            } else if (state.taskIdx >= state.tasks.length) {
                 deskPrint("ok", tx("demo.ed.allDone"));
                 deskPrint("ok", [tx("demo.ed.allDoneHint_plain")]);
             } else {
@@ -5096,6 +5913,21 @@
             if (!beat) setTimeout(function () {
                 if (state.edOpen) closeEditor();
             }, 1200);
+        }
+
+        /* The first light is on: a word from her, then what she remembers — on
+           a card, his to close (THE JOURNAL keeps it). */
+        function afterSecret() {
+            saveNow();
+            let shown = false;
+            const card = function () {
+                if (shown) return;
+                shown = true;
+                if (voidActive && state.stage === "desk") openJournal("lore");
+            };
+            if (typeof VoiceQueue !== "undefined") VoiceQueue.stop(200);      // nothing older talks over this
+            sayScript("sec.done", { desk: true, onEnd: function () { setTimeout(card, 400); } });
+            setTimeout(card, 8000);
         }
 
         /* the answer to what the player just did: an inspection line; in the
@@ -5335,8 +6167,10 @@
                         // Re-render whichever hint variant is currently shown
                         if (state.edDiag) showDiagnostics(false);
                         else if (state.edHintShown) showEditorHint("", state.edHintDepth);
-                        else if (elEdHint) elEdHint.innerHTML = '<span style="opacity:0.7">' + editorPrompt() + "</span>";
-                        renderPatch();
+                        else if (elEdHint) elEdHint.innerHTML = '<span class="ed-how">' + editorPrompt() + "</span>";
+                        renderMemo();
+                        closeSlot();
+                        refreshGutter();
                     }
                 }
                 // If we are on the end stage, re-render the result panel in

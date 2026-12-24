@@ -13,6 +13,29 @@
   "tts": "[quiet, tired voice] Ме́дленно. Э́то второ́й эта́ж, тут всё на авари́йном… Иди́ на мой го́лос.",
   "fx": "bus"
  },
+ "pro.m1": {
+  "who": "core",
+  "sub": "Смотри… код правда живой. Контур откликается на твои руки…",
+  "tts": "[softly, warm, distant] Смотри́… код пра́вда живо́й. Ко́нтур отклика́ется на твои́ ру́ки…",
+  "fx": "bus"
+ },
+ "pro.m2": {
+  "who": "op",
+  "sub": "Ещё шаг… Только не закрывать глаза. Удержать шину до резервного сброса…",
+  "tts": "[breathless, strained] Ещё шаг… То́лько не закрыва́ть глаза́. Удержа́ть ши́ну до резе́рвного сбро́са…"
+ },
+ "pro.m3": {
+  "who": "core",
+  "sub": "Отходи от шлюза! Перекрытия под нами сыплются — я не удержу сектор одна!",
+  "tts": "[panicked, breathless] Отходи́ от шлю́за! Перекры́тия под на́ми сы́плются — я не удержу́ се́ктор одна́!",
+  "fx": "bus"
+ },
+ "pro.m4": {
+  "who": "core",
+  "sub": "Держись… Очнись.",
+  "tts": "[low, tense voice] Держи́сь… Очни́сь.",
+  "fx": "bus"
+ },
  "cor.anyone": {
   "who": "op",
   "sub": "За этими дверями… кто-то есть?",
@@ -332,6 +355,28 @@
   "tts": "[low, tense voice] Держу́… Нет. Под тобо́й уже́ пу́сто…",
   "fx": "bus"
  },
+ "sec.notch": {
+  "who": "op",
+  "sub": "Четыре засечки… Кто-то оставил себе число.",
+  "tts": "[quiet, tired voice] Четы́ре засе́чки… Кто́-то оста́вил себе́ число́."
+ },
+ "sec.open": {
+  "who": "core",
+  "sub": "Не открывай… Это старше моего имени.",
+  "tts": "[quiet, tired voice] Не открыва́й… Э́то ста́рше моего́ и́мени.",
+  "fx": "bus"
+ },
+ "sec.done": {
+  "who": "core",
+  "sub": "Лампа… Я помню, кто её оставил.",
+  "tts": "[quiet, tired voice] Ла́мпа… Я по́мню, кто её оста́вил.",
+  "fx": "bus"
+ },
+ "sec.post": {
+  "who": "meta",
+  "sub": "И ещё… Спасибо за лампу. Я её не выключу.",
+  "tts": "[quiet, tired voice] И ещё… Спаси́бо за ла́мпу. Я её не вы́ключу."
+ },
  "meta.easy": {
   "who": "meta",
   "sub": "Постой… Ты ведь не поверил, что всё закончится так гладко?.. Мягкая обёртка, послушный интерпретатор, бережная страховка на каждом шагу… Уютная сказка, правда? Только настоящее ядро не пишут поверх детской песочницы. Ты помнишь меня?.. Или так и останешься на поверхности, пока внизу стучит голое железо?",
@@ -356,7 +401,7 @@
 
     /* the screen shows `sub`; the same ids are the interface's strings */
     Object.keys(VO_SCRIPT).forEach(function (id) {
-        if (!/^(read\.(?!plate\.gauge)|q\.)/.test(id)) STRINGS.ru[id] = VO_SCRIPT[id].sub;
+        if (!/^(read\.(?!plate\.|world\.)|q\.)/.test(id)) STRINGS.ru[id] = VO_SCRIPT[id].sub;
     });
     /* which scripted turns a file or plate is read as (voReadSegments) */
     const VO_SCRIPT_READS = {
@@ -371,7 +416,7 @@
         "world.doorLook": ["read.world.doorLook.0"]
     };
     /* lines of the old script that are no longer said */
-    const VO_RETIRED = /^(demo\.void\.(sub[123]|nudge)|demo\.react\.(boot|gauges)|demo\.cr\.secret|pro\.m[1-4]|demo\.end\.(cry|turn)|read\.plate\.gauge[12]\.0)$/;
+    const VO_RETIRED = /^(demo\.void\.(sub[123]|nudge)|demo\.react\.(boot|gauges)|demo\.cr\.secret|demo\.end\.(cry|turn)|read\.plate\.gauge[12]\.0)$/;
     /* stresses for the lines that are not written out above */
     const VO_STRESS = [[/(^|[^а-яё])(держит)/gi, "$1де́ржит"], [/(^|[^а-яё])(сектора)(?![а-яё])/gi, "$1се́ктора"],
                        [/(^|[^а-яё])(петлю)(?![а-яё])/gi, "$1пе́тлю"]];

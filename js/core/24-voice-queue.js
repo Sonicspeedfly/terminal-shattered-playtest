@@ -165,7 +165,7 @@
         }
 
         return {
-            say: say, action: action, stop: stop, stopWho: stopWho, purge: purge,
+            say: say, action: action, stop: stop, stopWho: stopWho, purge: purge, fade: fadeActive,
             busy: function () { return !!active || queue.length > 0 || !!gapTimer; },
             speaking: function () { return !!active; },
             activeWho: function () { return active ? active.who : ""; },
@@ -343,7 +343,7 @@
                 });
             });
         }
-        function skipStep() { if (step) step.skip(); }
+        function skipStep() { if (!step) return false; step.skip(); return true; }
 
         /* the lines of the coming stage, fetched and decoded before their cue */
         function preload(ids) {
@@ -353,7 +353,7 @@
 
         return {
             say: say, sayAsync: sayAsync, preload: preload, playStep: playStep, skipStep: skipStep,
-            action: core.action, stop: core.stop, stopWho: core.stopWho, purge: core.purge,
+            action: core.action, stop: core.stop, stopWho: core.stopWho, purge: core.purge, fade: core.fade,
             busy: core.busy, speaking: core.speaking, activeWho: core.activeWho, pending: core.pending,
             stats: core.stats,
             PRIORITY: VOICE_PRIORITY

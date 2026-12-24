@@ -122,8 +122,8 @@
    "text": "[quietly] put the number off the vent plate into the interlock script. and check its condition against what is scratched on the plate",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.14
+   "lufs": -16,
+   "duration": 6.19
   },
   "en:neikon:q.gauges:aa0cedb7": {
    "file": "assets/audio/vo/en/neikon_q.gauges_aa0cedb7.mp3",
@@ -138,32 +138,32 @@
    "text": "[quietly] the air is thick, i cannot see past the desk. that should be fixable",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.28
+   "lufs": -16,
+   "duration": 5.33
   },
   "en:neikon:q.wake:4b62b8b5": {
    "file": "assets/audio/vo/en/neikon_q.wake_4b62b8b5.mp3",
    "text": "[quietly] look around the terminal: find out what is even here",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 3.74
+   "lufs": -16,
+   "duration": 3.79
   },
   "en:neikon:q.lamp:e11ee654": {
    "file": "assets/audio/vo/en/neikon_q.lamp_e11ee654.mp3",
    "text": "[quietly] it is dark in here. there has to be a switch somewhere — something fixable",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.94
+   "lufs": -16,
+   "duration": 4.99
   },
   "en:neikon:q.anchor:fc9dcbb6": {
    "file": "assets/audio/vo/en/neikon_q.anchor_fc9dcbb6.mp3",
    "text": "[quietly] read the anchor journal — now i know it exists",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 3.82
+   "lufs": -16,
+   "duration": 3.87
   },
   "en:neikon:q.barrier:6a7a9a02": {
    "file": "assets/audio/vo/en/neikon_q.barrier_6a7a9a02.mp3",
@@ -178,8 +178,8 @@
    "text": "[quietly] the door is hammering in a loop. find out what drives its controller",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.16
+   "lufs": -16,
+   "duration": 4.21
   },
   "en:neikon:q.anchors:1e0f17f9": {
    "file": "assets/audio/vo/en/neikon_q.anchors_1e0f17f9.mp3",
@@ -202,8 +202,8 @@
    "text": "[quietly] ин қуттӣ физикаи ҳуҷраро бевосита идора мекунад. svc list-ро месанҷам — бинам кадом гиреҳҳо ҳанӯз намурдаанд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8
+   "lufs": -16,
+   "duration": 8.05
   },
   "tj:neikon:demo.desk.nudge.anomaly:971fd04b": {
    "file": "assets/audio/vo/tj/neikon_demo.desk.nudge.anomaly_971fd04b.mp3",
@@ -226,8 +226,8 @@
    "text": "[quietly] рақами лавҳаи клапанро ба скрипти муҳофиз гузор. ва шарти онро бо он чи дар лавҳа харошида шудааст, муқоиса кун",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.84
+   "lufs": -16,
+   "duration": 7.89
   },
   "tj:neikon:q.gauges:7fbad3d4": {
    "file": "assets/audio/vo/tj/neikon_q.gauges_7fbad3d4.mp3",
@@ -242,16 +242,16 @@
    "text": "[quietly] ҳаво ғафс аст, аз паси миз чизе намебинам. ин бояд таъмир шавад",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.1
+   "lufs": -16,
+   "duration": 5.15
   },
   "tj:neikon:q.wake:1579d669": {
    "file": "assets/audio/vo/tj/neikon_q.wake_1579d669.mp3",
    "text": "[quietly] дар терминал назар андоз: ин ҷо умуман чӣ ҳаст",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4
+   "lufs": -16,
+   "duration": 4.05
   },
   "tj:neikon:q.lamp:e72119ac": {
    "file": "assets/audio/vo/tj/neikon_q.lamp_e72119ac.mp3",
@@ -274,16 +274,16 @@
    "text": "[quietly] дар миёни ҳуҷра монеа истодааст. то он ҷо бошад, пеш намеравам",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.1
+   "lufs": -16,
+   "duration": 5.15
   },
   "tj:neikon:q.doorctl:0cd3a7c6": {
    "file": "assets/audio/vo/tj/neikon_q.doorctl_0cd3a7c6.mp3",
    "text": "[quietly] дар дар давра мезанад. бояд фаҳмам, контроллераш аз чӣ идора мешавад",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.44
+   "lufs": -16,
+   "duration": 5.49
   },
   "tj:neikon:q.anchors:a55ae35f": {
    "file": "assets/audio/vo/tj/neikon_q.anchors_a55ae35f.mp3",
@@ -306,16 +306,16 @@
    "text": "[quietly] ин қуттӣ физикаи хонаро рост идора мекунад. svc list-ро месанҷам — бинам кадом гиреҳ ҳанӯз намурдагӣ.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.42
+   "lufs": -16,
+   "duration": 7.47
   },
   "tj_col:neikon:demo.desk.nudge.anomaly:4748f5cb": {
    "file": "assets/audio/vo/tj_col/neikon_demo.desk.nudge.anomaly_4748f5cb.mp3",
    "text": "[quietly] аномалия зиёд шуда истодагӣ. ҳаво ғафс мешавад, туман ба консол наздик меояд. кодро дуруст кунӣ — энтропия мефурояд. бояд кор кард.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.82
+   "lufs": -16,
+   "duration": 9.88
   },
   "tj_col:neikon:demo.desk.nudge.more:c9b0721f": {
    "file": "assets/audio/vo/tj_col/neikon_demo.desk.nudge.more_c9b0721f.mp3",
@@ -330,8 +330,8 @@
    "text": "[quietly] рақами лавҳаи клапанро ба скрипти муҳофиз мон. ва шарташро бо навиштаи лавҳа санҷ",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.91
+   "lufs": -16,
+   "duration": 5.96
   },
   "tj_col:neikon:q.gauges:1c7aec6d": {
    "file": "assets/audio/vo/tj_col/neikon_q.gauges_1c7aec6d.mp3",
@@ -346,8 +346,8 @@
    "text": "[quietly] ҳаво ғафс, аз паси миз чизе намебинам. ин бояд дуруст шавад",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.02
+   "lufs": -16,
+   "duration": 5.07
   },
   "tj_col:neikon:q.wake:c29f626c": {
    "file": "assets/audio/vo/tj_col/neikon_q.wake_c29f626c.mp3",
@@ -378,16 +378,16 @@
    "text": "[quietly] дар миёни хона монеа истодагӣ. то он ҷо бошад, пеш намеравам",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.02
+   "lufs": -16,
+   "duration": 5.07
   },
   "tj_col:neikon:q.doorctl:4b2edd5d": {
    "file": "assets/audio/vo/tj_col/neikon_q.doorctl_4b2edd5d.mp3",
    "text": "[quietly] дар давра мезанад. бояд фаҳмам, контроллераш аз чӣ кор мекунад",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.86
+   "lufs": -16,
+   "duration": 4.91
   },
   "tj_col:neikon:q.anchors:d516f049": {
    "file": "assets/audio/vo/tj_col/neikon_q.anchors_d516f049.mp3",
@@ -434,8 +434,8 @@
    "text": "[quietly] сутуни хунуки оҳанӣ. дар торикӣ навишташро хондан намешавад. аввал ин ҷо чароғ даркор.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.19
+   "lufs": -16,
+   "duration": 7.24
   },
   "ru:neikon:q.plate2:6003580d": {
    "file": "assets/audio/vo/ru/neikon_q.plate2_6003580d.mp3",
@@ -450,8 +450,8 @@
    "text": "[quietly] монеа поён шуд. паси он такягоҳи дуюм, хунук. хати он — lamp2: даргирон ва рав",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.31
+   "lufs": -16,
+   "duration": 8.36
   },
   "ru:neikon:q.plate1:1f8e5d53": {
    "file": "voice/ru/q.plate1.mp3",
@@ -466,16 +466,16 @@
    "text": "[quietly] amber is pulsing on all three pillars. go and read what is written on them",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 4.7
+   "lufs": -16,
+   "duration": 4.76
   },
   "tj:neikon:q.plate1:5db8a666": {
    "file": "voice/tj/q.plate1.mp3",
    "text": "[quietly] дар ҳар се сутун чароғи зард медурахшад. рафта хондан лозим, ки дар онҳо чӣ навиштаанд",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.22
+   "lufs": -16,
+   "duration": 6.27
   },
   "tj_col:neikon:q.plate1:a9690f8e": {
    "file": "voice/tj_col/q.plate1.mp3",
@@ -671,15 +671,6 @@
    "lufs": -16,
    "fx": "bus",
    "duration": 5.18
-  },
-  "ru:alice:pro.m4:ab5654a4": {
-   "file": "voice/ru/pro.m4.mp3",
-   "text": "[urgent, breaking voice] Держи́сь!.. ОЧНИ́СЬ!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.14
   },
   "ru:neikon:wake.01_floor:b596b11b": {
    "file": "voice/ru/wake.01_floor.mp3",
@@ -1149,7 +1140,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 9.98
+   "duration": 10.03
   },
   "en:alice:sb.preset.deadlock:39103b2d": {
    "file": "voice/en/sb.preset.deadlock.mp3",
@@ -1194,7 +1185,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.42
+   "duration": 7.47
   },
   "en:alice:sb.sim.loop.0:9527db5b": {
    "file": "voice/en/sb.sim.loop.0.mp3",
@@ -1221,7 +1212,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 6.95
+   "duration": 7
   },
   "en:alice:sb.sim.ok.1:99caec18": {
    "file": "voice/en/sb.sim.ok.1.mp3",
@@ -1230,7 +1221,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8
+   "duration": 8.05
   },
   "en:alice:sb.sim.unknown.0:4165aad7": {
    "file": "voice/en/sb.sim.unknown.0.mp3",
@@ -1274,16 +1265,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 5.28
-  },
-  "en:alice:pro.m4:73b57e8a": {
-   "file": "voice/en/pro.m4.mp3",
-   "text": "[urgent, breaking voice] Hold on!.. WAKE UP!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.12
+   "duration": 5.33
   },
   "en:neikon:wake.01_floor:0940d04b": {
    "file": "voice/en/wake.01_floor.mp3",
@@ -1298,8 +1280,8 @@
    "text": "[quiet, tense] Something over there in the dark is thrashing in metal spasms… Looks like a jammed airlock. The drone sets my teeth on edge.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.7
+   "lufs": -16,
+   "duration": 8.75
   },
   "en:neikon:wake.03_look_crt:4828fba8": {
    "file": "voice/en/wake.03_look_crt.mp3",
@@ -1314,16 +1296,16 @@
    "text": "[quietly] In this dark I'll just break myself against the walls. I'm heading for the light of the monitor — there is nothing else to steer by.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.58
+   "lufs": -16,
+   "duration": 7.63
   },
   "en:neikon:wake.05_boot:4964d910": {
    "file": "voice/en/wake.05_boot.mp3",
    "text": "[quiet, unsettled] Strange… I don't even remember my own voice, yet my fingers found the home row by themselves. Whose console is this?..",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.23
+   "lufs": -16,
+   "duration": 8.28
   },
   "en:neikon:demo.desk.nudge.start:4c5abe0b": {
    "file": "voice/en/demo.desk.nudge.start.mp3",
@@ -1354,8 +1336,8 @@
    "text": "[quietly] Report on the northern airlock. The door circuit is looping at sixty percent of assembly, breaks off with an arc discharge and goes round again without end. The sound is not just mechanical — a low resonance hits straight into the skull. Do not force the service down: kill the process without assembled collision and the space beyond the threshold will crumble into nothing.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 21.66
+   "lufs": -16,
+   "duration": 21.71
   },
   "en:neikon:read.note.alice.0:08c2d4b1": {
    "file": "voice/en/read.note.alice.0.mp3",
@@ -1378,8 +1360,8 @@
    "text": "[quietly, thinking] Nothing to guess here: open the first lamp's configuration, switch its power from disabled to enabled, then start the service.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.84
+   "lufs": -16,
+   "duration": 7.89
   },
   "en:alice:whisper.stage1:10813355": {
    "file": "voice/en/whisper.stage1.mp3",
@@ -1420,8 +1402,8 @@
    "text": "[tense, quiet] No, that is definitely not a hallucination — someone on the sound bus is trying to get through! The air is clean at last: now I can clearly see the instruments on both walls by the partition.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.91
+   "lufs": -16,
+   "duration": 11.97
   },
   "en:neikon:read.world.gaugeDark.0:ce049239": {
    "file": "voice/en/read.world.gaugeDark.0.mp3",
@@ -1444,8 +1426,8 @@
    "text": "[quietly] A rectangular steel plate by the bypass valve: cut-off limit, three point seven bar. Scratched viciously into the enamel with a screwdriver: while the pressure is strictly below the limit, the lock lets the partition go. Above it, it holds dead. Don't get the comparison sign wrong.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 17.58
+   "lufs": -16,
+   "duration": 17.64
   },
   "en:neikon:demo.react.gauges:c8876fee": {
    "file": "voice/en/demo.react.gauges.mp3",
@@ -1460,8 +1442,8 @@
    "text": "[quietly] The partition compares the pressure with the number from the wall plates. Set the limit to three point seven bar and make the lock open when the current pressure is below it.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.12
+   "lufs": -16,
+   "duration": 9.17
   },
   "en:alice:whisper.stage3:149e94c2": {
    "file": "voice/en/whisper.stage3.mp3",
@@ -1470,7 +1452,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 5.85
+   "duration": 5.91
   },
   "en:neikon:demo.react.room-interlock:e5f3ace0": {
    "file": "voice/en/demo.react.room-interlock.mp3",
@@ -1493,8 +1475,8 @@
    "text": "[quietly] Up close the airlock breathes an icy emptiness. The sync bar runs into the integrity fault and howls back into an endless retry. That emergency loop in the door controller has to be stopped.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.58
+   "lufs": -16,
+   "duration": 11.63
   },
   "en:neikon:hint.stage4:de753e3d": {
    "file": "voice/en/hint.stage4.mp3",
@@ -1511,7 +1493,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 5.62
+   "duration": 5.67
   },
   "en:neikon:demo.react.room-door:304531c8": {
    "file": "voice/en/demo.react.room-door.mp3",
@@ -1659,7 +1641,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 22.34
+   "duration": 22.39
   },
   "en:neikon:hint.stage7:3c25c424": {
    "file": "voice/en/hint.stage7.mp3",
@@ -1733,7 +1715,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 4.86
+   "duration": 4.91
   },
   "tj:alice:demo.walk.voice:7691472e": {
    "file": "voice/tj/demo.walk.voice.mp3",
@@ -1760,7 +1742,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.35
+   "duration": 3.4
   },
   "tj:alice:demo.ed.aliceSolved_hard:423c3594": {
    "file": "voice/tj/demo.ed.aliceSolved_hard.mp3",
@@ -1778,7 +1760,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 13.27
+   "duration": 13.33
   },
   "tj:alice:sb.preset.deadlock:405a9670": {
    "file": "voice/tj/sb.preset.deadlock.mp3",
@@ -1796,7 +1778,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 12.15
+   "duration": 12.2
   },
   "tj:alice:sb.preset.clean:aeb7d795": {
    "file": "voice/tj/sb.preset.clean.mp3",
@@ -1814,7 +1796,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 10.56
+   "duration": 10.61
   },
   "tj:alice:sb.sim.crit.1:a8d32a0c": {
    "file": "voice/tj/sb.sim.crit.1.mp3",
@@ -1823,7 +1805,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 9.67
+   "duration": 9.72
   },
   "tj:alice:sb.sim.loop.0:a23805db": {
    "file": "voice/tj/sb.sim.loop.0.mp3",
@@ -1868,7 +1850,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.15
+   "duration": 8.21
   },
   "tj:alice:sb.sim.unknown.1:9a28ff58": {
    "file": "voice/tj/sb.sim.unknown.1.mp3",
@@ -1877,7 +1859,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 10.48
+   "duration": 10.53
   },
   "tj:alice:sb.sim.mid.0:9ce63b74": {
    "file": "voice/tj/sb.sim.mid.0.mp3",
@@ -1904,7 +1886,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 6.14
+   "duration": 6.19
   },
   "tj:neikon:pro.m2:2a9daea5": {
    "file": "voice/tj/pro.m2.mp3",
@@ -1923,38 +1905,29 @@
    "fx": "bus",
    "duration": 6.46
   },
-  "tj:alice:pro.m4:5caceb34": {
-   "file": "voice/tj/pro.m4.mp3",
-   "text": "[urgent, breaking voice] Тоб овар!.. БА ҲУШ ОЙ!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.43
-  },
   "tj:neikon:wake.01_floor:3e5a218d": {
    "file": "voice/tj/wake.01_floor.mp3",
    "text": "[groggy exhale, quiet pain] …Кҳҳ… Пушти сарам гӯё пур аз сурб аст… Бетон яхбаста. Ман дар куҷоям?.. Дар сарам ҳама чиз сӯхтааст — на ном, на ягон нишона.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.07
+   "lufs": -16,
+   "duration": 12.12
   },
   "tj:neikon:wake.02_look_room:751f34fc": {
    "file": "voice/tj/wake.02_look_room.mp3",
    "text": "[quiet, tense] Дар он ҷо, дар торикӣ, чизе бо ларзиши оҳанин мезанад… Ба шлюзи дармонда монанд аст. Ғуриши он ба дандонҳоям мезанад.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.98
+   "lufs": -16,
+   "duration": 10.03
   },
   "tj:neikon:wake.03_look_crt:7eb5e6b9": {
    "file": "voice/tj/wake.03_look_crt.mp3",
    "text": "[quiet realization] Ист… Дар тарафи рост, дар торикӣ, экрани сабз милт-милт мекунад. Дроссел ғур-ғур мекунад — пас миз ҳанӯз барқ дорад. Бояд наздик равам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.79
+   "lufs": -16,
+   "duration": 10.84
   },
   "tj:neikon:wake.04_idle:3e9de23e": {
    "file": "voice/tj/wake.04_idle.mp3",
@@ -1969,16 +1942,16 @@
    "text": "[quiet, unsettled] Эҳсоси аҷиб… Ҳатто овози худамро дар ёд надорам, вале ангуштонам худ ба ҷои худ дар клавиатура нишастанд. Ин консоли кист?..",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.59
+   "lufs": -16,
+   "duration": 9.64
   },
   "tj:neikon:demo.desk.nudge.start:378b3228": {
    "file": "voice/tj/demo.desk.nudge.start.mp3",
    "text": "[quietly] Дар мизи корӣ файли садамавии readme.txt ҳаст. Аввал онро мекушоям — шояд оператори пештара ягон маълумот монда бошад.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 9.02
+   "lufs": -16,
+   "duration": 9.07
   },
   "tj:neikon:read.readme.0:f41e593a": {
    "file": "voice/tj/read.readme.0.mp3",
@@ -1993,8 +1966,8 @@
    "text": "[quietly] Қайди саҳроӣ дар бораи қолаби сектор. Чор ҳамвории борбардор, контури зич: шонздаҳ ба бисту шаш метр. Ҳамин андозаҳо дар файли танзимоти ҳаҷм сахт навишта шудаанд: он чи дар танзимот аст, айнан зери пойҳоят меистад. Дар миёни толор деворчаи зиреҳӣ фуроварда шудааст, ки ба ҳисгари фишор баста аст. Дар сақф се сутуни баландшиддат ҳаст. Танҳо сеюмӣ, дар назди миз, фурӯзон аст; ду сутуни дигар паси деворча бе барқанд. Сканерҳои дурдаст аз ҷаҳиши барқ сӯхтанд, бинобар ин тамғаҳои заводии сутунҳоро бояд пиёда рафта санҷид.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 35.66
+   "lufs": -16,
+   "duration": 35.71
   },
   "tj:neikon:read.note.door.0:530f60e2": {
    "file": "voice/tj/read.note.door.0.mp3",
@@ -2025,8 +1998,8 @@
    "text": "[quietly, thinking] Ин ҷо чизе барои тахмин нест: танзимоти чароғи якумро кушода, ҳолати барқро аз хомӯш ба даргиронда иваз кун, пас хизматро оғоз намо.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.14
+   "lufs": -16,
+   "duration": 10.19
   },
   "tj:alice:whisper.stage1:498ce162": {
    "file": "voice/tj/whisper.stage1.mp3",
@@ -2050,8 +2023,8 @@
    "text": "[thinking] Вентилятори тозакунӣ беҳуда кор мекунад, чунки қадами филтр дар модули туман нодуруст аст. Бояд зичиро паст карда, тозакунии ҳаворо ба меъёр баргардонӣ.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.48
+   "lufs": -16,
+   "duration": 10.53
   },
   "tj:alice:whisper.stage2:15d16ca7": {
    "file": "voice/tj/whisper.stage2.mp3",
@@ -2067,16 +2040,16 @@
    "text": "[tense, quiet] Не, ин аниқ васваса нест — касе дар шинаи садо кӯшиш мекунад, ки худро шунавонад! Ниҳоят ҳаво тоза шуд: акнун асбобҳо дар ҳарду девори назди деворча равшан намоёнанд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.96
+   "lufs": -16,
+   "duration": 13.01
   },
   "tj:neikon:read.world.gaugeDark.0:478571e1": {
    "file": "voice/tj/read.world.gaugeDark.0.mp3",
    "text": "[quietly] Ангуштонам ба ҳалқаи яхбастаи шишаи гирд мерасанд, вале на ақрабак ва на хатҳоро дидан мумкин аст. Аввал равшанӣ ва тозакунии ҳаво.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.14
+   "lufs": -16,
+   "duration": 10.19
   },
   "tj:neikon:read.plate.gauge1.0:2668d7c0": {
    "file": "voice/tj/read.plate.gauge1.0.mp3",
@@ -2132,16 +2105,16 @@
    "text": "[quietly] Деворчаи зиреҳии фуровардашуда шинаи барқро мебурад. То он пӯшида аст, ба чароғи дур барқ дода намешавад.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.15
+   "lufs": -16,
+   "duration": 8.21
   },
   "tj:neikon:read.world.doorLook.0:c2caa77b": {
    "file": "voice/tj/read.world.doorLook.0.mp3",
    "text": "[quietly] Аз наздики шлюз холигии яхбаста мевазад. Хати ҳамоҳангсозӣ ба хатои якпорчагӣ бархӯрда, бо нола ба такрори беохир меафтад. Бояд ин давраи садамавиро дар идоракунандаи дар қатъ кунам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.78
+   "lufs": -16,
+   "duration": 12.83
   },
   "tj:neikon:hint.stage4:99a63b3f": {
    "file": "voice/tj/hint.stage4.mp3",
@@ -2173,8 +2146,8 @@
    "text": "[quietly] Буфери ҳалқавии қуттии сиёҳ думи телеметрияро болои аввали он менависад. Агар индекси хонданро ислоҳ кунам, мефаҳмам, ки як дақиқа пеш аз фурӯрезӣ ин ҷо чӣ рӯй дод.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.42
+   "lufs": -16,
+   "duration": 11.47
   },
   "tj:neikon:hint.stage5:b8282306": {
    "file": "voice/tj/hint.stage5.mp3",
@@ -2189,40 +2162,40 @@
    "text": "[quiet, mounting shock] Рамзкушоии қуттии сиёҳ, ҳаштод сонияи охири пеш аз бозсозӣ. Шоҳроҳи берунӣ сӯрох шуд, алоқа бо қабатҳои боло гум шуд. Диққат: оператори пушти пулт лангарҳои барқии контури якум ва дуюмро бо даст хомӯш кард, то қувваи боқимондаро ба ҳифзи ҳастаи овозӣ равона кунад. Баъд фаршҳои долони гузариш фурӯ рафтанд, нейрошина зарбаи изофабор гирифт ва маҷбуран ба қисми ҷудо бозсозӣ шуд… Як лаҳза. Ба буғумҳои хунини дастҳоям нигоҳ кун… Ин навбати каси дигар набуд, ки сақичҳоро ин ҷо сӯзонд. Ҳангоми зарба дар назди ин миз худи ман истода будам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 37.02
+   "lufs": -16,
+   "duration": 37.07
   },
   "tj:neikon:demo.react.room-sessions:9ed3a7d1": {
    "file": "voice/tj/demo.react.room-sessions.mp3",
    "text": "[quiet, shaken] Қуттии сиёҳ рамзкушоӣ шуд — акнун дар ҳар се сутуни борбардори толор чароғакҳои зарди ташхис милт-милт мекунанд. Бояд ҳар се сутунро давр зада, рамзҳояшонро санҷам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.07
+   "lufs": -16,
+   "duration": 12.12
   },
   "tj:neikon:read.plate.pylon3.0:7b457d34": {
    "file": "voice/tj/read.plate.pylon3.0.mp3",
    "text": "[quietly] Сутуни сеюм рост болои консол. Ягона сутуне, ки хомӯш нашудааст: мизи терминал ва буфери эҳтиётии ҳастаи овозӣ дар хати он нигоҳ дошта мешаванд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.1
+   "lufs": -16,
+   "duration": 11.16
   },
   "tj:neikon:read.plate.pylon1.0:5ffcff63": {
    "file": "voice/tj/read.plate.pylon1.0.mp3",
    "text": "[quietly] Сутуни якум, контури нигоҳдории геометрия. Калиди асосӣ бо даст ба поён канда шудааст, ташхис ба журнали лангарҳо ишора мекунад. Пас, бе ҳар се сутуни фаъол деворҳои қисм оҳиста ба холигӣ шино мекунанд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 15.02
+   "lufs": -16,
+   "duration": 15.08
   },
   "tj:neikon:read.plate.pylon2.0:449e8ee7": {
    "file": "voice/tj/read.plate.pylon2.0.mp3",
    "text": "[quietly] Сутуни дуюм, гирдогирди шлюзи шимолӣ. Болои тамғаи заводӣ огоҳии тоза бо дастхати ларзони худам: то ҳар се лангар барпо ва ҳаста ҷамъ нашавад, ба қулфи дар даст нарасон.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 13.98
+   "lufs": -16,
+   "duration": 14.03
   },
   "tj:neikon:read.log.anchor.0:e00cb0f8": {
    "file": "voice/tj/read.log.anchor.0.mp3",
@@ -2246,8 +2219,8 @@
    "text": "[quietly] Осори охирини садо дар шинаи ҳаста як сония пеш аз канишавии алоқа:",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 5.02
+   "lufs": -16,
+   "duration": 5.07
   },
   "tj:alice:read.log.alice.1:4b48654c": {
    "file": "voice/tj/read.log.alice.1.mp3",
@@ -2306,7 +2279,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 23.77
+   "duration": 23.83
   },
   "tj:neikon:hint.stage7:23ba8ba4": {
    "file": "voice/tj/hint.stage7.mp3",
@@ -2331,7 +2304,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.19
+   "duration": 7.24
   },
   "tj:neikon:demo.end.turn:8affd278": {
    "file": "voice/tj/demo.end.turn.mp3",
@@ -2346,8 +2319,8 @@
    "text": "[playful dark chuckle, audacious, close to mic] Ист… Ту дар ҳақиқат бовар кардӣ, ки ҳамааш ин қадар ҳамвор тамом мешавад?.. Печонаи нарм, интерпретатори фармонбардор, суғуртаи меҳрубон дар ҳар қадам… Афсонаи гуворо, ҳамин тавр не? Аммо ҳастаи ҳақиқиро болои регдони кӯдакона наменависанд. Ту маро дар ёд дорӣ?.. Ё ҳамин тавр дар рӯи об мемонӣ, ҳол он ки дар поён оҳани луч мекӯбад?",
    "voice_id": "VD1if7jDVYtAKs4P0FIY",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 27.51
+   "lufs": -16,
+   "duration": 27.56
   },
   "tj:alice:meta.medium:c9207679": {
    "file": "voice/tj/meta.medium.mp3",
@@ -2407,7 +2380,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 3.35
+   "duration": 3.4
   },
   "tj_col:alice:demo.ed.aliceSolved_hard:d7de275a": {
    "file": "voice/tj_col/demo.ed.aliceSolved_hard.mp3",
@@ -2451,7 +2424,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 11.5
+   "duration": 11.55
   },
   "tj_col:alice:sb.preset.clean:54d16198": {
    "file": "voice/tj_col/sb.preset.clean.mp3",
@@ -2460,7 +2433,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 14.24
+   "duration": 14.29
   },
   "tj_col:alice:sb.sim.crit.0:8d49d1a4": {
    "file": "voice/tj_col/sb.sim.crit.0.mp3",
@@ -2469,7 +2442,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 10.06
+   "duration": 10.11
   },
   "tj_col:alice:sb.sim.crit.1:b99ad85e": {
    "file": "voice/tj_col/sb.sim.crit.1.mp3",
@@ -2478,7 +2451,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.78
+   "duration": 8.83
   },
   "tj_col:alice:sb.sim.loop.0:56f2bc18": {
    "file": "voice/tj_col/sb.sim.loop.0.mp3",
@@ -2487,7 +2460,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.78
+   "duration": 8.83
   },
   "tj_col:alice:sb.sim.loop.1:d5c07ffa": {
    "file": "voice/tj_col/sb.sim.loop.1.mp3",
@@ -2505,7 +2478,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 6.56
+   "duration": 6.61
   },
   "tj_col:alice:sb.sim.ok.1:6736cfc5": {
    "file": "voice/tj_col/sb.sim.ok.1.mp3",
@@ -2514,7 +2487,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.39
+   "duration": 8.44
   },
   "tj_col:alice:sb.sim.unknown.0:7d908bae": {
    "file": "voice/tj_col/sb.sim.unknown.0.mp3",
@@ -2523,7 +2496,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 7.42
+   "duration": 7.47
   },
   "tj_col:alice:sb.sim.unknown.1:513a3ae2": {
    "file": "voice/tj_col/sb.sim.unknown.1.mp3",
@@ -2578,54 +2551,45 @@
    "fx": "bus",
    "duration": 5.98
   },
-  "tj_col:alice:pro.m4:4a6d37a8": {
-   "file": "voice/tj_col/pro.m4.mp3",
-   "text": "[urgent, breaking voice] Тоб биёр!.. БЕДОР ШАВ!",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 2.43
-  },
   "tj_col:neikon:wake.01_floor:54f41460": {
    "file": "voice/tj_col/wake.01_floor.mp3",
    "text": "[groggy exhale, quiet pain] …Кҳҳ… Пушти сарам мисли ки сурб рехта бошанд… Бетон ях барин. Ман дар куҷоям?.. Калаам тамом сӯхтагӣ — на ном, на ягон чиз.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.99
+   "lufs": -16,
+   "duration": 12.05
   },
   "tj_col:neikon:wake.02_look_room:b5bdb880": {
    "file": "voice/tj_col/wake.02_look_room.mp3",
    "text": "[quiet, tense] Анa дар торикӣ як чиз бо ҷаранги оҳан зада истодааст… Шлюзи банд мондагӣ барин. Ғурришаш ба дандонам мезанад.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.07
+   "lufs": -16,
+   "duration": 8.13
   },
   "tj_col:neikon:wake.03_look_crt:cbfb3832": {
    "file": "voice/tj_col/wake.03_look_crt.mp3",
    "text": "[quiet realization] Истед… Тарафи рост дар торикӣ экрани сабз милт-милт карда истодааст. Дроссел ғӯнғос мезанад — яъне миз ҳоло барқ дорад. Наздик равам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.06
+   "lufs": -16,
+   "duration": 10.11
   },
   "tj_col:neikon:wake.04_idle:f9b67402": {
    "file": "voice/tj_col/wake.04_idle.mp3",
    "text": "[quietly] Дар ин торикӣ фақат ба девор зада мешиканам. Ба тарафи рӯшноии монитор меравам — дигар нишона нест.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.03
+   "lufs": -16,
+   "duration": 7.08
   },
   "tj_col:neikon:wake.05_boot:9168e2b4": {
    "file": "voice/tj_col/wake.05_boot.mp3",
    "text": "[quiet, unsettled] Аҷиб… Овози худамам дар ёдам нест, лекин ангуштоям худашон ба клавиатура нишастанд. Ин консоли кист?..",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8.7
+   "lufs": -16,
+   "duration": 8.75
   },
   "tj_col:neikon:demo.desk.nudge.start:1b096f7a": {
    "file": "voice/tj_col/demo.desk.nudge.start.mp3",
@@ -2648,16 +2612,16 @@
    "text": "[quietly] Қайди саҳроӣ дар бораи қолаби сектор. Чор ҳамвории борбардор, контури зич: шонздаҳ ба бисту шаш метр. Ҳамин андозаҳо дар файли танзимоти ҳаҷм сахт навишта шудаанд: он чи дар танзимот аст, айнан зери пойҳоят меистад. Дар миёни толор деворчаи зиреҳӣ фуроварда шудааст, ки ба ҳисгари фишор баста аст. Дар сақф се сутуни баландшиддат ҳаст. Танҳо сеюмӣ, дар назди миз, фурӯзон аст; ду сутуни дигар паси деворча бе барқанд. Сканерҳои дурдаст аз ҷаҳиши барқ сӯхтанд, бинобар ин тамғаҳои заводии сутунҳоро бояд пиёда рафта санҷид.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 36.47
+   "lufs": -16,
+   "duration": 36.52
   },
   "tj_col:neikon:read.note.door.0:f74e9246": {
    "file": "voice/tj_col/read.note.door.0.mp3",
    "text": "[quietly] Ҳисобот дар бораи шлюзи шимолӣ. Контури дар дар шаст фоизи ҷамъшавӣ давр мезанад, бо разряди камонӣ канда мешавад ва беохир аз нав сар мекунад. Садо танҳо механикӣ нест — резонанси паст рост ба косаи сар мезанад. Хизматро маҷбуран қатъ кардан мумкин нест: агар равандро бе коллизияи ҷамъшуда хомӯш кунӣ, фазои паси остона ба холигӣ фурӯ мерезад.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 23.51
+   "lufs": -16,
+   "duration": 23.57
   },
   "tj_col:neikon:read.note.alice.0:3c86b055": {
    "file": "voice/tj_col/read.note.alice.0.mp3",
@@ -2672,8 +2636,8 @@
    "text": "[frustrated mutter] Калид боз мезанад, торик мешавад. Дар танзимоти чароғ барқ додан сахт баста шудагӣ.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.14
+   "lufs": -16,
+   "duration": 6.19
   },
   "tj_col:neikon:hint.stage1:f0b8e5df": {
    "file": "voice/tj_col/hint.stage1.mp3",
@@ -2722,8 +2686,8 @@
    "text": "[tense, quiet] Не, ин аниқ ба назарам наменамояд — касе дар шинаи садо гап заданӣ шуда истодааст! Охир ҳаво тоза шуд: акнун асбобҳои ҳарду деворро нағз дидан мумкин.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.34
+   "lufs": -16,
+   "duration": 11.39
   },
   "tj_col:neikon:read.world.gaugeDark.0:9cd242b7": {
    "file": "voice/tj_col/read.world.gaugeDark.0.mp3",
@@ -2738,24 +2702,24 @@
    "text": "[quietly] Манометри гирди контур. Зери шишаи пурчанг ақрабак дар ду аз даҳ шаш бар ях бастааст. Дар поён канда шудааст: фишори ҳақиқӣ дар ҳуҷра, бо ҳадди қатъ омехта накунед.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.78
+   "lufs": -16,
+   "duration": 12.83
   },
   "tj_col:neikon:read.plate.gauge2.0:44d2c9b6": {
    "file": "voice/tj_col/read.plate.gauge2.0.mp3",
    "text": "[quietly] Лавҳаи пӯлодии росткунҷа дар назди клапани гузаронанда: ҳадди қатъ — се аз даҳ ҳафт бар. Болои эмал бо мурваттоб бо қаҳр харошида шудааст: то фишор қатъиян аз ҳад паст аст, қулф деворчаро сар медиҳад. Баландтар бошад — сахт нигоҳ медорад. Аломати муқоисаро омехта накун.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 19.52
+   "lufs": -16,
+   "duration": 19.57
   },
   "tj_col:neikon:demo.react.gauges:8ddd95b8": {
    "file": "voice/tj_col/demo.react.gauges.mp3",
    "text": "[thinking, slow] Рост меояд: дар камера ду аз даҳ шаш, ҳад се аз даҳ ҳафт. Яъне ба скрипти қулф се нуқта ҳафтро навишта, аломати хурдтар мемонам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.42
+   "lufs": -16,
+   "duration": 11.47
   },
   "tj_col:neikon:hint.stage3:41ef26ca": {
    "file": "voice/tj_col/hint.stage3.mp3",
@@ -2772,15 +2736,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 6.66
+   "duration": 6.72
   },
   "tj_col:neikon:demo.react.room-interlock:5c61e8ee": {
    "file": "voice/tj_col/demo.react.room-interlock.mp3",
    "text": "[quiet, tense] Гидравлика поён рафт — роҳ ба тарафи шимол кушода шуд. Он овози дар шина… вайам хотирашро гум кардагӣ?! Он тарафи деворча нимаи толор торик — ба чароғи дуюм барқ додан даркор.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.46
+   "lufs": -16,
+   "duration": 12.52
   },
   "tj_col:neikon:demo.react.lamp2Fail:8ae348eb": {
    "file": "voice/tj_col/demo.react.lamp2Fail.mp3",
@@ -2795,8 +2759,8 @@
    "text": "[quietly] Аз наздики шлюз холигии яхбаста мевазад. Хати ҳамоҳангсозӣ ба хатои якпорчагӣ бархӯрда, бо нола ба такрори беохир меафтад. Бояд ин давраи садамавиро дар идоракунандаи дар қатъ кунам.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.96
+   "lufs": -16,
+   "duration": 13.01
   },
   "tj_col:neikon:hint.stage4:169c564f": {
    "file": "voice/tj_col/hint.stage4.mp3",
@@ -2820,24 +2784,24 @@
    "text": "[relieved exhale] Охир муҳаррикҳои шлюз хомӯш шуданд. Ҳуҷра чунон хомӯш, ки ғӯнғоси трансформатори миз шунида мешавад.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 8
+   "lufs": -16,
+   "duration": 8.05
   },
   "tj_col:neikon:q.sessions:430b9482": {
    "file": "voice/tj_col/q.sessions.mp3",
    "text": "[quietly] Буфери ҳалқавии қуттии сиёҳ думи телеметрияро болои аввали он менависад. Агар индекси хонданро ислоҳ кунам, мефаҳмам, ки як дақиқа пеш аз фурӯрезӣ ин ҷо чӣ рӯй дод.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.5
+   "lufs": -16,
+   "duration": 11.55
   },
   "tj_col:neikon:hint.stage5:b7455cae": {
    "file": "voice/tj_col/hint.stage5.mp3",
    "text": "[thinking] Давраи хондани журнал ҳамаи сабтҳоро ба як ҷой навишта, боқимондаро пок мекунад. Гузариши давраро аз рӯи массиви сабтҳо ислоҳ кун, то журнали боқимонда бе талафот барояд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 12.46
+   "lufs": -16,
+   "duration": 12.52
   },
   "tj_col:neikon:read.log.sessions.0:22f7654a": {
    "file": "voice/tj_col/read.log.sessions.0.mp3",
@@ -2852,24 +2816,24 @@
    "text": "[quiet, shaken] Қуттии сиёҳ кушода шуд — акнун дар ҳар се сутун чароғчаҳои зард милт-милт карда истодаанд. Ҳар се сутунро гашта, рамзҳояшонро дидан даркор.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 10.14
+   "lufs": -16,
+   "duration": 10.19
   },
   "tj_col:neikon:read.plate.pylon3.0:ef0c5217": {
    "file": "voice/tj_col/read.plate.pylon3.0.mp3",
    "text": "[quietly] Сутуни сеюм рост болои консол. Ягона сутуне, ки хомӯш нашудааст: мизи терминал ва буфери эҳтиётии ҳастаи овозӣ дар хати он нигоҳ дошта мешаванд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 11.5
+   "lufs": -16,
+   "duration": 11.55
   },
   "tj_col:neikon:read.plate.pylon1.0:7508d930": {
    "file": "voice/tj_col/read.plate.pylon1.0.mp3",
    "text": "[quietly] Сутуни якум, контури нигоҳдории геометрия. Калиди асосӣ бо даст ба поён канда шудааст, ташхис ба журнали лангарҳо ишора мекунад. Пас, бе ҳар се сутуни фаъол деворҳои қисм оҳиста ба холигӣ шино мекунанд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 15.26
+   "lufs": -16,
+   "duration": 15.31
   },
   "tj_col:neikon:read.plate.pylon2.0:030826f5": {
    "file": "voice/tj_col/read.plate.pylon2.0.mp3",
@@ -2894,7 +2858,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 8.15
+   "duration": 8.21
   },
   "tj_col:neikon:read.log.alice.0:c8c86556": {
    "file": "voice/tj_col/read.log.alice.0.mp3",
@@ -2911,7 +2875,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 11.03
+   "duration": 11.08
   },
   "tj_col:neikon:hint.stage6:3926bc35": {
    "file": "voice/tj_col/hint.stage6.mp3",
@@ -2934,8 +2898,8 @@
    "text": "[quiet, tense] Барқ тайёр. Фақат скрипти барқароркунии ҳастаро сар додан монд… Намедонам чаро дастонам меларзанд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 7.74
+   "lufs": -16,
+   "duration": 7.79
   },
   "tj_col:alice:demo.desk.alice1:5e8c22e3": {
    "file": "voice/tj_col/demo.desk.alice1.mp3",
@@ -2961,15 +2925,15 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "static",
-   "duration": 23.2
+   "duration": 23.25
   },
   "tj_col:neikon:hint.stage7:28a3452f": {
    "file": "voice/tj_col/hint.stage7.mp3",
    "text": "[quietly] Протоколи кушодани садамавии шлюз тасдиқи ҳар се сутуни устуворро бо тартиб интизор аст.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.38
+   "lufs": -16,
+   "duration": 6.43
   },
   "tj_col:neikon:demo.react.room-override:461a720f": {
    "file": "voice/tj_col/demo.react.room-override.mp3",
@@ -2986,7 +2950,7 @@
    "model": "eleven_v4",
    "lufs": -16,
    "fx": "bus",
-   "duration": 6.72
+   "duration": 6.77
   },
   "tj_col:neikon:demo.end.turn:f06a2a65": {
    "file": "voice/tj_col/demo.end.turn.mp3",
@@ -3057,8 +3021,8 @@
    "text": "[quietly] овоз баргашт, вале дар бо протокол қулф аст. қулфро бо пайдарпаии лангарҳо кушо",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.14
+   "lufs": -16,
+   "duration": 6.19
   },
   "tj:neikon:q.seen:7e0d9040": {
    "file": "voice/tj/q.seen.mp3",
@@ -3081,8 +3045,8 @@
    "text": "[quietly] овоз баргашт, вале дар бо протокол қулф аст. қулфро бо пайдарпаии лангарҳо кушо",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 6.72
+   "lufs": -16,
+   "duration": 6.77
   },
   "tj_col:neikon:q.seen:56b63d1e": {
    "file": "voice/tj_col/q.seen.mp3",
@@ -3315,6 +3279,76 @@
    "lufs": -16,
    "fx": "bus",
    "duration": 4
+  },
+  "ru:alice:pro.m4:537ed1d5": {
+   "file": "voice/ru/pro.m4.mp3",
+   "text": "[low, tense voice] Держи́сь… Очни́сь.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 2.41
+  },
+  "ru:neikon:sec.notch:08f9b0fd": {
+   "file": "voice/ru/sec.notch.mp3",
+   "text": "[quiet, tired voice] Четы́ре засе́чки… Кто́-то оста́вил себе́ число́.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4.16
+  },
+  "ru:alice:sec.open:25809339": {
+   "file": "voice/ru/sec.open.mp3",
+   "text": "[quiet, tired voice] Не открыва́й… Э́то ста́рше моего́ и́мени.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 3.69
+  },
+  "ru:alice:sec.done:0a58fad2": {
+   "file": "voice/ru/sec.done.mp3",
+   "text": "[quiet, tired voice] Ла́мпа… Я по́мню, кто её оста́вил.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 3.37
+  },
+  "ru:alice:sec.post:036cc2ef": {
+   "file": "voice/ru/sec.post.mp3",
+   "text": "[quiet, tired voice] И ещё… Спаси́бо за ла́мпу. Я её не вы́ключу.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4.26
+  },
+  "en:alice:pro.m4:56c256da": {
+   "file": "voice/en/pro.m4.mp3",
+   "text": "[low, tense voice] Hold on… Wake up.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 2.28
+  },
+  "tj:alice:pro.m4:5648a8e3": {
+   "file": "voice/tj/pro.m4.mp3",
+   "text": "[low, tense voice] Тоб овар… Ба ҳуш ой.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 2.61
+  },
+  "tj_col:alice:pro.m4:c386ebb4": {
+   "file": "voice/tj_col/pro.m4.mp3",
+   "text": "[low, tense voice] Тоб биёр… Бедор шав.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 2.59
   }
  }
 }

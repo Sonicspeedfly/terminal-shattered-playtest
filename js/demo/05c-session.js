@@ -41,7 +41,7 @@
         function info() {
             const s = read();
             if (!s) return null;
-            return { diff: s.diff, solved: Object.keys(s.world.repaired || {}).length, total: s.total || 7,
+            return { diff: s.diff, solved: Object.keys(s.world.repaired || {}).filter(function (id) { return id !== "room-shadow"; }).length, total: s.total || 7,
                      at: s.at || 0, played: s.played || 0, done: !!s.done };
         }
         function finish() { const s = read(); if (s) { s.done = true; write(s); } }
