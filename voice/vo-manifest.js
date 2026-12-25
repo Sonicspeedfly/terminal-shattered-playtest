@@ -776,14 +776,6 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "duration": 13.09
   },
-  "ru:neikon:hint.stage3:0ef96348": {
-   "file": "voice/ru/hint.stage3.mp3",
-   "text": "[quietly] Перегоро́дка сверя́ет давле́ние с конста́нтой с насте́нных табли́чек. Выставля́ем преде́л в три и семь ба́ра и проверя́ем, что замо́к открыва́ется, когда́ теку́щее давле́ние ме́ньше преде́ла.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 11.08
-  },
   "ru:alice:whisper.stage3:760798b9": {
    "file": "voice/ru/whisper.stage3.mp3",
    "text": "[faint, trembling whisper] …пустота́ бли́зко… я ничего́ не по́мню… почему́ здесь так темно́?..",
@@ -792,14 +784,6 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "fx": "static",
    "duration": 5.51
-  },
-  "ru:neikon:demo.react.room-interlock:cc16c816": {
-   "file": "voice/ru/demo.react.room-interlock.mp3",
-   "text": "[quiet, tense] Гидра́влика пошла́ вниз — прохо́д к се́верному отсе́ку свобо́ден. И э́тот го́лос в ши́не… он то́же потеря́л па́мять?! Там за перебо́ркой то́нет во мра́ке да́льняя полови́на за́ла — пора́ пода́ть пита́ние на втору́ю ла́мпу.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 13.87
   },
   "ru:neikon:demo.react.lamp2Fail:2838daa0": {
    "file": "voice/ru/demo.react.lamp2Fail.mp3",
@@ -3545,6 +3529,22 @@ window.VO_MANIFEST = {
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 6.9
+  },
+  "ru:neikon:hint.stage3:dd0923bd": {
+   "file": "voice/ru/hint.stage3.mp3",
+   "text": "[quiet, tired voice] Перегоро́дка сверя́ет давле́ние с конста́нтой с насте́нных табли́чек. Выставля́ем преде́л в три и семь ба́ра и проверя́ем, что замо́к открыва́ется, когда́ теку́щее давле́ние ме́ньше преде́ла.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 11.24
+  },
+  "ru:neikon:demo.react.room-interlock:d7182209": {
+   "file": "voice/ru/demo.react.room-interlock.mp3",
+   "text": "[quiet, tired voice] Гидра́влика пошла́ вниз — прохо́д к се́верному шлю́зу свобо́ден. И э́тот го́лос в ши́не… он то́же потеря́л па́мять? Там за перебо́ркой то́нет во мра́ке да́льняя полови́на за́ла — пора́ пода́ть пита́ние на втору́ю ла́мпу.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 14.03
   }
  }
 };
