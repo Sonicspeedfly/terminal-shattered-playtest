@@ -5570,7 +5570,7 @@
            until his own line about the fans has been said. There is no counter
            on screen: the edge of the smoke comes down, the pulse goes up, and
            the monitor gives the air in per cent. */
-        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0, dread: 0, breath: 0, word: null };
+        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, seen: -1e9, full: 0, saved: 0, dread: 0, breath: 0, word: null };
         function airReset() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             if (GA) airQuiet(GA);
@@ -5578,12 +5578,12 @@
             air.gen++;
             air.word = null;
             moor.last = ""; moor.groan = -1;                        // the pylons' own, with the rest of the hall
-            Object.assign(air, { wait: true, from: GameClock.now() + 3500, last: GameClock.now() + 20000, at: 0, out: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0 });
+            Object.assign(air, { wait: true, from: GameClock.now() + 3500, last: GameClock.now() + 20000, at: 0, out: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, seen: -1e9, full: 0 });
             if (!elRoot) return;
             const f = elRoot.querySelector(".dg-faint");
             if (f) f.className = "dg-faint";
             elRoot.classList.remove("smoky");
-            elRoot.style.removeProperty("--smoke");
+            airVeil(0);
         }
         /* the beat with the fans is over and he is talking: the clock starts after it */
         function airStarted() {
@@ -5626,15 +5626,20 @@
             }
             airSigns(here ? (state.beats > 0 ? VoidScene.smoke() : w.smoke || 0) : 0, vent, rule, GA, now);
         }
+        function airVeil(smoke) {
+            const veil = elRoot && elRoot.querySelector(".dg-smoke");
+            if (!veil) return;
+            if (smoke > 0) veil.style.setProperty("--smoke", smoke.toFixed(4)); else veil.style.removeProperty("--smoke");
+        }
         /* everything he knows it by */
         function airSigns(smoke, vent, rule, GA, now) {
             const bad = vent === "back";
-            if (Math.abs(smoke - air.css) > 0.004) {
-                air.css = smoke;
-                elRoot.classList.toggle("smoky", smoke > 0.02);
-                elRoot.classList.toggle("mist", !!rule.low);
-                elRoot.style.setProperty("--smoke", smoke.toFixed(3));
-            }
+            /* every quarter of a second, however little it grew: the sheet glides after
+               the number (styles.css, .dg-smoke), and a number that waits makes it stop */
+            if (smoke !== air.css) { air.css = smoke; airVeil(smoke); }
+            if (smoke > 0.02) air.seen = now;
+            elRoot.classList.toggle("smoky", now - air.seen < 1600);       // the last of it is still going up
+            elRoot.classList.toggle("mist", !!rule.low);
             const pct = bad || smoke > 0.02 ? airPercent() : -1;
             if (pct !== air.pct) {
                 /* Bare Core: the monitor sounds at a half, a quarter and a tenth */
@@ -5699,7 +5704,7 @@
                 if (GA) airQuiet(GA);
                 air.show = null;
                 try { pushWorldToScene(); } catch (e) {}
-                elRoot.style.setProperty("--smoke", w.smoke.toFixed(3));
+                airVeil(w.smoke);
                 if (onFoot) {
                     /* he comes to in the chair; getting up, he stands beside it */
                     if (GA) GA.thud();
