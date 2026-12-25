@@ -24,6 +24,7 @@
         contrast:     100,    // 60..140
         uiSize:       "auto", // small | auto | large — kept by 11b-ui-scale.js
         // ИГРА
+        mouse:        100,    // 20..300 % — how far the head goes for the hand (04-void-scene.js, turnHead)
         difficulty:   "cpp",  // python | cpp | c
         hints:        "rare", // off | rare | full
         hintMode:     "tech", // tech | noob  — applies to in-game editor
@@ -37,7 +38,7 @@
         juryIntro:    "on"    // on | off — the trailer after «НОВАЯ ИГРА» (16b-trailer.js; the key keeps its old name)
     };
     let settingsState = Object.assign({}, SETTINGS_DEFAULTS);
-    /* The two settings that outlive a reload. A rehearsal that switched
+    /* The settings that outlive a reload. A rehearsal that switched
        the jury intro off should not have to switch it off again; and a
        language picked once should be the one the page opens in — menu,
        voice, intro and all — instead of Russian until it is picked again. */
@@ -47,7 +48,15 @@
         if (ji === "on" || ji === "off") settingsState.juryIntro = ji;
         const loc = localStorage.getItem("ts.locale");
         if (LOCALES.indexOf(loc) >= 0) settingsState.locale = loc;
+        const ms = parseInt(localStorage.getItem("ts.mouse"), 10);
+        if (ms >= 20 && ms <= 300) settingsState.mouse = ms;
     } catch (e) {}
+
+    /* here and in the pause menu (06-demo.js) */
+    function setMouse(v) {
+        settingsState.mouse = Math.max(20, Math.min(300, parseInt(v, 10) || 100));
+        try { localStorage.setItem("ts.mouse", String(settingsState.mouse)); } catch (e) {}
+    }
 
     function applySettings() {
         const root = document.documentElement;
@@ -226,6 +235,7 @@
             </div>`;
         } else if (_settingsActiveTab === "game") {
             pane = `<div class="settings-pane active">
+                ${sliderRow(t("settings.game.mouse"), "mouse", 20, 300, 5, "%")}
                 ${pickRow(t("settings.game.difficulty"), "difficulty", [
                     { l: t("settings.game.diff.python"), v: "python" },
                     { l: t("settings.game.diff.cpp"),    v: "cpp"    },
@@ -314,6 +324,7 @@
                 settingsState[k] = parseInt(inp.value, 10);
                 const lbl = popupBody.querySelector('[data-vlabel="' + k + '"]');
                 if (lbl) lbl.textContent = inp.value + (lbl.textContent.match(/%$/) ? "%" : "");
+                if (k === "mouse") { setMouse(inp.value); return; }
                 applySettings();
             });
         });
@@ -327,7 +338,7 @@
                forever. */
             Object.keys(settingsState).forEach(k => { delete settingsState[k]; });
             Object.assign(settingsState, SETTINGS_DEFAULTS);
-            try { localStorage.removeItem("ts.juryIntro"); localStorage.removeItem("ts.locale"); } catch (e) {}
+            try { localStorage.removeItem("ts.juryIntro"); localStorage.removeItem("ts.locale"); localStorage.removeItem("ts.mouse"); } catch (e) {}
             if (typeof UIScale !== "undefined") UIScale.set("auto");
             applySettings();
             renderSettingsPopup();

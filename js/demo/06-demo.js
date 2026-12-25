@@ -1529,7 +1529,7 @@
                    (full screen, a captured mouse) */
                 if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey
                     && !journalOn && (pauseOn || state.stage === "void" || state.stage === "osboot")
-                    && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {
+                    && ((e.target || {}).type === "range" || !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || ""))) {
                     e.preventDefault();
                     if (pauseOn) closePause(); else openPause();
                     return;
@@ -1586,6 +1586,7 @@
             if (note) note.textContent = pauseNote();
             const over = document.getElementById("dgPauseSkip");
             if (over) over.hidden = !introOn();
+            showMouse();
             const main = document.getElementById("dgPauseMain"), q = document.getElementById("dgPauseAsk");
             if (main) main.hidden = false;
             if (q) q.hidden = true;
@@ -1593,6 +1594,11 @@
             const go = document.getElementById("dgPauseGo");
             if (go) go.focus();
             emitJury("pause", { on: true });
+        }
+        function showMouse() {
+            const el = document.getElementById("dgPauseMouse"), v = document.getElementById("dgPauseMouseV");
+            if (el) el.value = settingsState.mouse;
+            if (v) v.textContent = settingsState.mouse + "%";
         }
         function closePause() {
             if (!pauseOn) return;
@@ -1639,13 +1645,15 @@
             });
             on("dgPauseStay", function () { ask(false); });
             on("dgPauseLeave", function () { closePause(); close(); });
+            const hand = document.getElementById("dgPauseMouse");
+            if (hand) hand.addEventListener("input", function () { setMouse(hand.value); showMouse(); });
             on("dgPauseBtn", openPause);                   // touch: there is no key to press
             on("dgDiffMenu", close);                        // nothing has begun yet
             if (elPause) elPause.addEventListener("keydown", function (e) {
-                /* the two buttons are the whole world while it is open */
+                /* the buttons and the slider are the whole world while it is open */
                 if (!/^(Tab|ArrowUp|ArrowDown)$/.test(e.key)) return;
                 e.preventDefault();
-                const b = Array.prototype.slice.call(elPause.querySelectorAll("button")).filter(function (x) { return !x.hidden && x.offsetParent; });
+                const b = Array.prototype.slice.call(elPause.querySelectorAll("button, input")).filter(function (x) { return !x.hidden && x.offsetParent; });
                 const at = b.indexOf(document.activeElement), back = e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey);
                 b[(at + (back ? b.length - 1 : 1)) % b.length].focus();
             });
@@ -2437,7 +2445,7 @@
                 on: function () { return !!scene; },
                 mode: function () {
                     if (pauseOn || journalOn || !voidActive || state.stage !== "void") return "UI_MODAL";
-                    return scene ? "CUTSCENE_LOCKED" : VoidScene.mode();
+                    return scene && !VoidScene.owns() ? "CUTSCENE_LOCKED" : VoidScene.mode();
                 }
             };
         })();
@@ -2617,9 +2625,9 @@
         /* ---- the second floor ------------------------------------------- */
         const COR_LINES = ["cor.stand", "cor.floor", "cor.anyone", "cor.locked", "cor.burnt", "cor.yours", "pro.m4"];
         let risen = {}, corChain = Promise.resolve();
-        /* Said while he walks: one after another, and he slows down to listen.
+        /* Said while he walks: one after another; his legs are his own.
            Hers come from far ahead (farVoice). */
-        function corSay(id, who, pace) {
+        function corSay(id, who) {
             const gen = proGen;
             corChain = corChain.then(function () {
                 if (gen !== proGen || !voidActive) return null;
@@ -2629,14 +2637,13 @@
                     onStart: function () {
                         if (gen !== proGen || !voidActive) return;
                         proSub(text, who);
-                        if (pace) VoidScene.setPace(pace);
                     }
                 });
             }).catch(function () {}).then(function () {
                 /* whatever became of the line, its words leave the screen and
                    the way on is open: his door waits for this chain */
                 if (gen !== proGen) return;
-                if (voidActive) { proSub(""); VoidScene.setPace(1); }
+                if (voidActive) proSub("");
             });
         }
         /* She is not in the corridor with him: she calls from the hall at the
@@ -2735,13 +2742,13 @@
             if (elVoidCanvas) elVoidCanvas.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "";
             once("breath", 0.5, function () { if (GA) GA.gasp(); });
             once("cloth", 1.3, function () { if (GA) GA.rustle(0.7); });
-            once("line", 1.5, function () { corSay("cor.stand", "neikon"); corSay("cor.floor", "alice", 0.62); });
+            once("line", 1.5, function () { corSay("cor.stand", "neikon"); corSay("cor.floor", "alice"); });
             once("wall", 2.8, function () { if (GA) { GA.palm(); GA.rustle(1.2); } });
             once("foot", 3.6, function () { if (GA) GA.step(-1, 0.7); });
             once("foot2", 4.5, function () { if (GA) GA.step(1, 0.55); });
         }
-        /* His own door. He has stopped by himself and is looking at the plate:
-           a line of his, a line of hers, and the floor. */
+        /* His own door, the end of the corridor. A line of his, a line of hers,
+           and the floor. The head and the legs stay the player's. */
         function ownDoorScene() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             const me = CutsceneDirector.open();
@@ -2759,7 +2766,7 @@
                     if (GA) { GA.crack(1.5); GA.creak(); GA.heart(124); }
                     shake(false);
                     VoidScene.cue("crack");
-                    VoidScene.shot("floor", 0.34);
+                    VoidScene.shot("floor", 0.5);
                     setTimeout(function () { if (voidActive) VoidScene.cue("fall"); }, 560);
                 });
         }
@@ -2789,7 +2796,7 @@
             /* past a door that used to open: after the second one he asks */
             if (name === "door") {
                 if (GA) GA.heart(66 + d.n * 5);
-                if (d.n === 2) { corSay("cor.anyone", "neikon", 0.6); corSay("cor.locked", "alice", 0.5); }
+                if (d.n === 2) { corSay("cor.anyone", "neikon"); corSay("cor.locked", "alice"); }
                 return;
             }
             if (name === "own-door") {

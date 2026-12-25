@@ -82,6 +82,7 @@
             "settings.video.contrast":"КОНТРАСТ",
             "settings.video.note_html":'<em>* CRT-эффект может вызывать дискомфорт. см. ДОСТУПНОСТЬ.</em>',
             // Game tab
+            "settings.game.mouse":     "ЧУВСТВИТЕЛЬНОСТЬ МЫШИ",
             "settings.game.difficulty":"СЛОЖНОСТЬ",
             "settings.game.diff.python":"Python (Safe)",
             "settings.game.diff.cpp":  "C++ (Standard)",
@@ -706,6 +707,7 @@
             "settings.video.contrast":"CONTRAST",
             "settings.video.note_html":'<em>* the CRT effect may cause discomfort. see ACCESSIBILITY.</em>',
             // Game tab
+            "settings.game.mouse":     "MOUSE SENSITIVITY",
             "settings.game.difficulty":"DIFFICULTY",
             "settings.game.diff.python":"Python (Safe)",
             "settings.game.diff.cpp":  "C++ (Standard)",
@@ -1315,6 +1317,7 @@
             "settings.video.contrast":"КОНТРАСТ",
             "settings.video.note_html":'<em>* Эффекти CRT метавонад нороҳатиро ба бор оварад. ниг. ДАСТРАСӢ.</em>',
             // Game tab
+            "settings.game.mouse":     "ҲАССОСИЯТИ МУШ",
             "settings.game.difficulty":"ДУШВОРӢ",
             "settings.game.diff.python":"Python (Эминӣ)",
             "settings.game.diff.cpp":  "C++ (Стандартӣ)",
@@ -1924,6 +1927,7 @@
             "settings.video.contrast":"КОНТРАСТ",
             "settings.video.note_html":'<em>* CRT метавонад чашмро азият диҳад. ниг. ДАСТРАСӢ.</em>',
             // Game tab
+            "settings.game.mouse":     "ҲАССОСИЯТИ МУШ",
             "settings.game.difficulty":"ДУШВОРӢ",
             "settings.game.diff.python":"Python (Бехатар)",
             "settings.game.diff.cpp":  "C++ (Стандарт)",

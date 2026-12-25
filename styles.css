@@ -2498,6 +2498,8 @@
     .demo-game .dg-pause-box {
         width: min(420px, 100%);
         padding: 26px 26px 22px;
+        max-height: 100%;
+        overflow-y: auto;
         background: #060c10;
         border: 1px solid rgba(91, 231, 255, 0.28);
     }
@@ -2529,6 +2531,14 @@
     .demo-game .dg-pause-box kbd { font: 12px "Courier New", monospace; color: rgba(230, 240, 242, 0.6); }
     .demo-game .dg-pause-box p { margin: 14px 0 0; font: 13px/1.55 "Courier New", monospace; color: rgba(230, 240, 242, 0.78); }
     .demo-game.touch .dg-pause-box kbd { display: none; }
+    .demo-game .dg-pause-mouse {
+        display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 16px 0 0;
+        font: 13px/1.4 "Courier New", monospace; color: rgba(230, 240, 242, 0.78);
+    }
+    .demo-game .dg-pause-mouse b { font-weight: 400; color: var(--cyan); }
+    .demo-game .dg-pause-mouse input { flex: 1 0 100%; margin: 0; height: 20px; accent-color: var(--cyan); cursor: pointer; }
+    .demo-game .dg-pause-mouse input:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
+    .demo-game.touch .dg-pause-mouse { display: none; }
     .demo-game.paused *, .demo-game.paused { animation-play-state: paused !important; }
     .demo-game .dg-diff-menu {
         margin-top: 22px;
