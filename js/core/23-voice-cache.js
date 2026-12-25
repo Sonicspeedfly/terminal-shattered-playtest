@@ -95,9 +95,11 @@
        Eleven v4 takes capitals and exclamation marks as an order to shout:
        that is where the sudden shrieks came from. So whatever a line looks
        like on screen, the text that goes out has neither, and its direction
-       is one of four calm tags. tools/gen-vo.js checks the same and refuses
+       is one of a short list of tags. tools/gen-vo.js checks the same and refuses
        to start on anything else. */
-    const VO_TAGS_OK = ["[quiet, tired voice]", "[reading flatly]", "[short pause]", "[low, tense voice]"];
+    const VO_TAGS_OK = ["[quiet, tired voice]", "[reading flatly]", "[short pause]", "[low, tense voice]",
+                        /* the last minute on the bridge, and nowhere else: frightened, still no shouting */
+                        "[startled, urgent voice]", "[urgent, raised voice]", "[scared, urgent voice]", "[scared, voice breaking]"];
     const VO_ABBR = /(?<![\p{L}\p{N}])(\p{Lu}[\p{Lu}\u0301]+)(?![\p{L}])/gu;
     function voCalm(text) {
         let tagged = false;
@@ -390,8 +392,8 @@
 
         /* Says the line — through the one voice queue (24-voice-queue.js),
            never straight to the speakers, so it can never land on top of
-           another line. opts go to the take (pos, reverb, radio, double,
-           gain); opts.priority is the queue's (default "inspection").
+           another line. opts go to the take (pos, reverb, radio, loud,
+           loss, gain); opts.priority is the queue's (default "inspection").
            Resolves true when it was said to the end. */
         function speak(id, opts) {
             opts = opts || {};

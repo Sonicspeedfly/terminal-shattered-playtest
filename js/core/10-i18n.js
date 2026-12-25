@@ -401,8 +401,8 @@
             "demo.walk.recall_html":   "введи <code>recall core</code> — вернуть голос домой",
             "demo.walk.exit_html":     "введи <code>exit</code> — финал, истинная концовка",
             // ====== VOID :: first-person 3D opening ==================
-            "demo.void.help_html": "<b>W A S D</b> — идти · <b>мышь</b> — осмотреться · <b>E</b> — действие · <b>Esc / M</b> — пауза и меню",
-            "demo.void.help_touch_html": "<b>джойстик слева</b> — идти · <b>свайп справа</b> — осмотреться",
+            "demo.void.help_html": "<b>W A S D</b> — идти · <b>Shift</b> — бежать · <b>мышь</b> — осмотреться · <b>E</b> — действие · <b>Esc / M</b> — пауза и меню",
+            "demo.void.help_touch_html": "<b>джойстик слева</b> — идти, за край — бежать · <b>свайп справа</b> — осмотреться",
             "demo.void.compass":      "консоль safe mode",
             "demo.void.use":          "ПОДАТЬ ПИТАНИЕ НА ТЕРМИНАЛ",
             "demo.void.sit":          "СЕСТЬ ЗА КЛАВИАТУРУ",
@@ -1011,8 +1011,8 @@
             "demo.walk.recall_html":   "type <code>recall core</code> — bring ALICE home",
             "demo.walk.exit_html":     "type <code>exit</code> — finale, the true ending",
             // ====== VOID :: first-person 3D opening ==================
-            "demo.void.help_html": "<b>W A S D</b> — walk · <b>mouse</b> — look · <b>E</b> — use · <b>Esc / M</b> — pause and menu",
-            "demo.void.help_touch_html": "<b>stick, left</b> — walk · <b>swipe, right</b> — look",
+            "demo.void.help_html": "<b>W A S D</b> — walk · <b>Shift</b> — run · <b>mouse</b> — look · <b>E</b> — use · <b>Esc / M</b> — pause and menu",
+            "demo.void.help_touch_html": "<b>stick, left</b> — walk, past the rim — run · <b>swipe, right</b> — look",
             "demo.void.compass":      "safe mode console",
             "demo.void.use":          "POWER THE TERMINAL UP",
             "demo.void.sit":          "SIT DOWN AT THE KEYBOARD",
@@ -1621,8 +1621,8 @@
             "demo.walk.recall_html":   "<code>recall core</code> нависед — ALICE-ро ба хона баргардонед",
             "demo.walk.exit_html":     "<code>exit</code> нависед — финал, хотимаи ҳақиқӣ",
             // ====== VOID :: first-person 3D opening ==================
-            "demo.void.help_html": "<b>W A S D</b> — рафтан · <b>муш</b> — нигоҳ кардан · <b>E</b> — амал · <b>Esc / M</b> — таваққуф ва меню",
-            "demo.void.help_touch_html": "<b>ҷойстик дар чап</b> — рафтан · <b>свайп дар рост</b> — нигоҳ кардан",
+            "demo.void.help_html": "<b>W A S D</b> — рафтан · <b>Shift</b> — давидан · <b>муш</b> — нигоҳ кардан · <b>E</b> — амал · <b>Esc / M</b> — таваққуф ва меню",
+            "demo.void.help_touch_html": "<b>ҷойстик дар чап</b> — рафтан, аз канор берун — давидан · <b>свайп дар рост</b> — нигоҳ кардан",
             "demo.void.compass":      "консоли safe mode",
             "demo.void.use":          "БА ТЕРМИНАЛ БАРҚ ДИҲ",
             "demo.void.sit":          "ПАҲЛӮИ КЛАВИАТУРА НИШИН",
@@ -2231,8 +2231,8 @@
             "demo.walk.recall_html":   "<code>recall core</code> навис — ALICE-ро ба хона баргардон",
             "demo.walk.exit_html":     "<code>exit</code> навис — финал, охири ҳақиқӣ",
             // ====== VOID :: first-person 3D opening ==================
-            "demo.void.help_html": "<b>W A S D</b> — рафтан · <b>муш</b> — нигоҳ кардан · <b>E</b> — амал · <b>Esc / M</b> — таваққуф ва меню",
-            "demo.void.help_touch_html": "<b>ҷойстики чап</b> — рафтан · <b>свайпи рост</b> — дидан",
+            "demo.void.help_html": "<b>W A S D</b> — рафтан · <b>Shift</b> — давидан · <b>муш</b> — нигоҳ кардан · <b>E</b> — амал · <b>Esc / M</b> — таваққуф ва меню",
+            "demo.void.help_touch_html": "<b>ҷойстики чап</b> — рафтан, аз канор берун — давидан · <b>свайпи рост</b> — дидан",
             "demo.void.compass":      "консоли safe mode",
             "demo.void.use":          "БА ТЕРМИНАЛ БАРҚ ДИҲ",
             "demo.void.sit":          "ПАҲЛӮИ КЛАВИАТУРА НИШИН",

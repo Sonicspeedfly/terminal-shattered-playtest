@@ -115,11 +115,7 @@
 "svc.door0": "северный шлюз",
 "svc.alice": "голосовое ядро",
 
-"help.title":  "команды этой машины",
-"help.start":  "начни с:  cat readme.txt",
 "help.hotkeys": "клавиши: ↑↓ — прошлые команды · Tab — дописать имя · Ctrl+C — стереть строку · Ctrl+L — очистить экран · Esc — встать из-за стола",
-"help.look":   "  look             встать и осмотреть зал",
-"help.exit":   "  exit             выйти из-за терминала",
 
 "out.corrupt":     "// файл повреждён. вот что в нём удалось прочитать:",
 "out.repairWith":  "// починить: edit ",
@@ -317,11 +313,7 @@
 "svc.door0": "doorway, 25.4 m",
 "svc.alice": "core0 personality bus",
 
-"help.title":  "commands — try them, nothing here is fragile except you",
-"help.start":  "start with:  cat readme.txt",
 "help.hotkeys": "keys: ↑↓ or ^P/^N — history · Tab — complete · ^A/^E — line start/end · ^U/^K — kill to start/end · ^W — kill word · ^C — drop the line · ^L — clear · Esc — stand up",
-"help.look":   "  look             stand up and describe the room",
-"help.exit":   "  exit             leave the terminal",
 
 "out.corrupt":     "// region is CORRUPT — this is the raw copy fsck could still read",
 "out.repairWith":  "// repair it with:  edit ",
@@ -514,11 +506,7 @@
 "svc.door0": "даромадгоҳ, 25.4 м",
 "svc.alice": "шинаи шахсияти core0",
 
-"help.title":  "фармонҳо — санҷед, ин ҷо ҷуз худи шумо чизи шикананда нест",
-"help.start":  "аз ин сар кун:  cat readme.txt",
 "help.hotkeys": "тугмаҳо: ↑↓ ё ^P/^N — таърих · Tab — пурра · ^A/^E — аввал/охири сатр · ^U/^K — тоза то аввал/охир · ^W — калимаро тоза · ^C — сатрро партофтан · ^L — тоза кардан · Esc — хестан",
-"help.look":   "  look             хестан ва ҳуҷраро дидан",
-"help.exit":   "  exit             аз паси терминал баромадан",
 
 "out.corrupt":     "// минтақа ВАЙРОН аст — ин он чизест, ки fsck ҳанӯз хонда тавонист",
 "out.repairWith":  "// таъмир кун: edit ",
@@ -711,11 +699,7 @@
 "svc.door0": "даромадгоҳ, 25.4 м",
 "svc.alice": "шинаи шахсияти core0",
 
-"help.title":  "фармонҳо — санҷ, ин ҷо ғайр аз худат чизи шикананда нест",
-"help.start":  "аз ин сар кун:  cat readme.txt",
 "help.hotkeys": "тугмаҳо: ↑↓ ё ^P/^N — таърих · Tab — пурра · ^A/^E — аввал/охири сатр · ^U/^K — тоза то аввал/охир · ^W — калимаро тоза · ^C — сатрро парто · ^L — тоза кун · Esc — хез",
-"help.look":   "  look             хез ва хонаро бин",
-"help.exit":   "  exit             аз паси терминал баро",
 
 "out.corrupt":     "// ҷой ВАЙРОН аст — ин ҳамон чизест, ки fsck ҳанӯз хонда тавонист",
 "out.repairWith":  "// дуруст кун: edit ",
@@ -1793,8 +1777,9 @@
             /* The investigation beat: the script has a blank where a number
                belongs, and that number is only legible off a plate on the
                wall. Two steps, because reading both instruments is the
-               work — the typing afterwards is thirty seconds. */
-            { id: "gauges",   where: "gauge2", info: true,
+               work — the typing afterwards is thirty seconds. He walks to
+               one, reads it, and the pointer goes over to the other. */
+            { id: "gauges",   where: function () { return world.examined.gauge1 ? "gauge2" : "gauge1"; }, info: true,
               done: function () { return !!world.examined.gauge1 && !!world.examined.gauge2; } },
 
             { id: "interlock", where: "terminal",
@@ -1947,7 +1932,7 @@
         const SAVED = ["fog", "lamps", "door", "corruption", "aliceState", "repaired", "visited", "lastLine",
                        "questIdx", "examined", "remembered", "ranFsck", "anchorsBound", "glitches", "room",
                        "interlock", "lockOverridden", "sessionsRestored",
-                       "secretOpen", "warm", "heard", "journal", "journalRead"];
+                       "secretOpen", "warm", "heard", "journal", "journalRead", "caseTold", "typed", "termFold", "termDone"];
 
         function remember(key) {
             if (world.remembered[key]) return false;
@@ -2133,34 +2118,158 @@
         /* ---------- commands ---------------------------------------- */
         const CMDS = {};
 
+        /* [command, what it is for]; a string alone is a heading. <…> is what
+           the player puts in himself */
+        const HELP = {
+            ru: ["команды терминала. набирать латиницей, в конце Enter", "",
+                "диск",
+                ["ls", "что лежит в этой папке"],
+                ["ls /etc", "что лежит в другой папке"],
+                ["cd notes", "зайти в папку"],
+                ["cd ..", "выйти на уровень выше"],
+                ["cat readme.txt", "прочитать файл"],
+                ["find lamp", "найти файл по куску имени"],
+                ["grep <слово> <файл>", "найти слово внутри файла"],
+                ["tree /", "весь диск одним списком"], "",
+                "зал и ремонт",
+                ["svc list", "что в зале работает"],
+                ["svc start <имя>", "включить; svc stop <имя> выключит"],
+                ["set <имя> <число>", "поменять настройку зала в /etc/void.conf"],
+                ["fsck", "найти повреждённые файлы"],
+                ["edit <файл>", "открыть повреждённый файл и починить"],
+                ["run <файл>", "запустить готовый скрипт"],
+                ["unlock <слово>", "открыть запертый файл"], "",
+                "ещё",
+                ["man <команда>", "подробнее о команде"],
+                ["history", "что я уже набирал"],
+                ["clear", "очистить экран"],
+                ["exit", "встать из-за стола"]],
+            en: ["commands of this terminal. type one and press Enter", "",
+                "the disk",
+                ["ls", "what is in this folder"],
+                ["ls /etc", "what is in another folder"],
+                ["cd notes", "go into a folder"],
+                ["cd ..", "go one level up"],
+                ["cat readme.txt", "read a file"],
+                ["find lamp", "find a file by a part of its name"],
+                ["grep <word> <file>", "find a word inside a file"],
+                ["tree /", "the whole disk as one list"], "",
+                "the hall and the repairs",
+                ["svc list", "what in the hall is running"],
+                ["svc start <name>", "switch it on; svc stop <name> switches it off"],
+                ["set <name> <number>", "change a setting of the hall in /etc/void.conf"],
+                ["fsck", "find the damaged files"],
+                ["edit <file>", "open a damaged file and repair it"],
+                ["run <file>", "start a finished script"],
+                ["unlock <word>", "open a locked file"], "",
+                "also",
+                ["man <command>", "more about a command"],
+                ["history", "what I have typed so far"],
+                ["clear", "clear the screen"],
+                ["exit", "get up from the desk"]],
+            tj: ["фармонҳои терминал. бо лотинӣ навис, дар охир Enter", "",
+                "диск",
+                ["ls", "дар ин папка чӣ ҳаст"],
+                ["ls /etc", "дар папкаи дигар чӣ ҳаст"],
+                ["cd notes", "ба папка даромадан"],
+                ["cd ..", "як зина болотар баромадан"],
+                ["cat readme.txt", "хондани файл"],
+                ["find lamp", "ёфтани файл аз рӯи қисми ном"],
+                ["grep <калима> <файл>", "ёфтани калима дар дохили файл"],
+                ["tree /", "тамоми диск дар як рӯйхат"], "",
+                "толор ва таъмир",
+                ["svc list", "дар толор чӣ кор мекунад"],
+                ["svc start <ном>", "фаъол кардан; svc stop <ном> хомӯш мекунад"],
+                ["set <ном> <рақам>", "иваз кардани танзими толор дар /etc/void.conf"],
+                ["fsck", "ёфтани файлҳои вайрон"],
+                ["edit <файл>", "кушодан ва таъмири файли вайрон"],
+                ["run <файл>", "ба кор андохтани скрипти тайёр"],
+                ["unlock <калима>", "кушодани файли қулфшуда"], "",
+                "боз",
+                ["man <фармон>", "муфассалтар дар бораи фармон"],
+                ["history", "он чи аллакай навиштаам"],
+                ["clear", "тоза кардани экран"],
+                ["exit", "аз паси миз хестан"]]
+        };
+        /* what to type next, under an error. {n}: the name he used, {s}: a guess */
+        const NUDGE = {
+            ru: { none: "// такого имени здесь нет. что есть: ls", near: "// может быть: {s}",
+                  isDir: "// это папка. заглянуть: ls {n}   зайти: cd {n}", isFile: "// это файл. прочитать: cat {n}",
+                  what: "// нужно имя файла. например: cat readme.txt" },
+            en: { none: "// there is no such name here. to see what there is: ls", near: "// did you mean: {s}",
+                  isDir: "// this is a folder. look inside: ls {n}   go in: cd {n}", isFile: "// this is a file. read it: cat {n}",
+                  what: "// a file name is needed. for example: cat readme.txt" },
+            tj: { none: "// ин ҷо чунин ном нест. чӣ ҳаст: ls", near: "// шояд: {s}",
+                  isDir: "// ин папка аст. дидан: ls {n}   даромадан: cd {n}", isFile: "// ин файл аст. хондан: cat {n}",
+                  what: "// номи файл лозим. масалан: cat readme.txt" }
+        };
+        function inLocale(table) {
+            let loc = "ru";
+            try { loc = settingsState.locale || "ru"; } catch (e) { /* the voice tools have no settings */ }
+            return table[loc] || (/^tj/.test(loc) ? table.tj : table.ru);
+        }
+        function nudge(key, n, s) { return inLocale(NUDGE)[key].replace(/\{n\}/g, n || "").replace("{s}", s || ""); }
+
+        /* one slip of the finger: a letter lost, doubled, swapped or, in a
+           longer word, wrong */
+        function slip(a, b) {
+            if (a === b) return true;
+            if (Math.abs(a.length - b.length) > 1) return false;
+            let i = 0;
+            while (i < a.length && a[i] === b[i]) i++;
+            if (a.length === b.length) {
+                return (a.slice(i + 2) === b.slice(i + 2) && a[i] === b[i + 1] && a[i + 1] === b[i]) ||
+                       (a.length > 2 && a.slice(i + 1) === b.slice(i + 1));
+            }
+            return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+        }
+        const OTHER_SHELLS = { dir: "ls", type: "cat", more: "cat", less: "cat", open: "cat", read: "cat", start: "run", sh: "run", bash: "run",
+                               vim: "edit", vi: "edit", nano: "edit", cls: "clear", quit: "exit", systemctl: "svc", service: "svc" };
+        function meant(cmd) {
+            if (OTHER_SHELLS[cmd]) return OTHER_SHELLS[cmd];
+            const m = /^(cd|ls|cat)([.\/].*)$/.exec(cmd);           // «cd..», «ls/etc»
+            if (m) return m[1] + " " + m[2];
+            if (cmd.length < 2) return "";
+            return Object.keys(CMDS).concat(["clear", "exit", "look"]).filter(function (c) { return slip(cmd, c); })[0] || "";
+        }
+        /* the name next to the one he typed, in the same folder */
+        function nearName(path) {
+            const cut = path.lastIndexOf("/") + 1, name = path.slice(cut).toLowerCase();
+            const up = lookup(cut ? path.slice(0, cut) : cwd);
+            if (!name || !up || up.node.t !== "d") return "";
+            const hit = Object.keys(up.node.kids).filter(function (k) {
+                return !up.node.kids[k].hidden && (slip(name, k.toLowerCase()) || k.toLowerCase().replace(/\.\w+$/, "") === name);
+            })[0];
+            if (hit) return path.slice(0, cut) + hit;
+            /* the right name in the wrong folder: where it is */
+            let at = "";
+            if (!cut) (function walk(node, base) {
+                Object.keys(node.kids).forEach(function (k) {
+                    const kid = node.kids[k];
+                    if (kid.hidden || at) return;
+                    if (k.toLowerCase() === name) at = base + "/" + k;
+                    else if (kid.t === "d") walk(kid, base + "/" + k);
+                });
+            })(ROOT, "");
+            return at;
+        }
+        function noSuch(cmd, path) {
+            const s = nearName(path);
+            return bad([cmd + ": " + path + ": no such file or directory", s ? nudge("near", "", cmd + " " + s) : nudge("none")]);
+        }
+
         CMDS.help = function () {
-            return ok([
-                ot("help.title"),
-                "",
-                "  ls [path]        cd <path>       pwd",
-                "  cat <file>       head <file>     grep <text> <file>",
-                "  tree [path]      find <name>     stat <path>",
-                "  svc list|start|stop|restart <name>",
-                "  set <key> <val>  write /etc/void.conf and apply it",
-                "  fsck [device]    edit <path>     run <path>",
-                "  unlock <word>",
-                "  ps               dmesg           df",
-                "  man <topic>      history         clear",
-                ot("help.look"),
-                ot("help.exit"),
-                "",
-                ot("help.hotkeys"),
-                "",
-                ot("help.start")
-            ]);
+            return ok(inLocale(HELP).map(function (r) {
+                return typeof r === "string" ? r : "  " + r[0].padEnd(21) + r[1];
+            }).concat(["", ot("help.hotkeys")]));
         };
 
         CMDS.pwd = function () { return ok(cwd); };
 
         CMDS.ls = function (args) {
-            const target = args[0] || cwd;
+            const target = args.filter(function (a) { return a[0] !== "-"; })[0] || cwd;
             const hit = lookup(target);
-            if (!hit) return bad("ls: " + target + ": no such file or directory");
+            if (!hit) return noSuch("ls", target);
             if (hit.node.t === "f") return ok(fmtRow(hit.path.split("/").pop(), hit.node));
             const kids = hit.node.kids;
             const showHidden = args.indexOf("-a") >= 0;
@@ -2180,17 +2289,17 @@
         CMDS.cd = function (args) {
             const target = args[0] || "/home/operator";
             const hit = lookup(target);
-            if (!hit) return bad("cd: " + target + ": no such file or directory");
-            if (hit.node.t !== "d") return bad("cd: " + target + ": not a directory");
+            if (!hit) return noSuch("cd", target);
+            if (hit.node.t !== "d") return bad(["cd: " + target + ": not a directory", nudge("isFile", target)]);
             cwd = hit.path;
             return ok([]);
         };
 
         CMDS.cat = function (args) {
-            if (!args.length) return bad("cat: which file?");
+            if (!args.length) return bad(["cat: which file?", nudge("what")]);
             const hit = lookup(args[0]);
-            if (!hit) return bad("cat: " + args[0] + ": no such file or directory");
-            if (hit.node.t === "d") return bad("cat: " + args[0] + ": is a directory");
+            if (!hit) return noSuch("cat", args[0]);
+            if (hit.node.t === "d") return bad(["cat: " + args[0] + ": is a directory", nudge("isDir", args[0])]);
             if (hit.node.locked) { shadowSeen(); return warn(["cat: " + hit.path + ": locked", ot("out.shadowLocked")]); }
             world.visited[hit.path] = true;
             emit("read", { path: hit.path });
@@ -2500,8 +2609,15 @@
         CMDS.man = function (args) {
             const topic = (args[0] || "").toLowerCase();
             const pages = world.manPages || {};
-            if (!topic) return ok(["man: topics — " + Object.keys(pages).join(", ")]);
-            if (!pages[topic]) return bad("man: no manual entry for '" + topic + "'");
+            const short = typeof Assist !== "undefined" ? Assist : null;       // the pages of the strip over the prompt
+            if (!topic) {
+                const all = (short ? short.lessonIds.filter(function (id) { return id !== "path"; }) : []).concat(Object.keys(pages));
+                return ok(["man: " + all.filter(function (id, i) { return all.indexOf(id) === i; }).join(", ")]);
+            }
+            if (!pages[topic]) {
+                const text = short && short.lessonText(topic);
+                return text ? ok(text) : bad("man: no manual entry for '" + topic + "'");
+            }
             return ok(pages[topic].split("\n"));
         };
 
@@ -2581,6 +2697,10 @@
                 world.heard      = {};            // what she has said to him outside the files (the journal's)
                 world.journal    = [];
                 world.journalRead = 0;
+                world.caseTold   = false;         // «похоже на секрет» has been said
+                world.typed      = {};            // the commands he has learned (05b-assist.js, LESSONS)
+                world.termFold   = diff === "hard";
+                world.termDone   = false;
                 world.room       = { w: 16, d: 26, h: 5, barrier: 4 };
                 buildFs(diff, tasks);
                 /* The conf file ships as a template with the opening values
@@ -2634,8 +2754,10 @@
                 if (CMDS[cmd]) res = CMDS[cmd](args);
                 else if (cmd === "clear" || cmd === "exit" || cmd === "look") res = { cls: "sys", lines: [], signal: cmd };
                 else {
-                    anomaly(2, "unknown command: " + cmd);
-                    res = bad([cmd + ": command not found", ot("out.unknownCmd")]);
+                    const s = meant(cmd);
+                    /* a slip of the finger costs nothing; guessing does */
+                    if (!s) anomaly(2, "unknown command: " + cmd);
+                    res = bad([cmd + ": command not found", s ? nudge("near", "", [s].concat(args).join(" ")) : ot("out.unknownCmd")]);
                 }
                 world.lastOut = (res.lines || []).slice(-4);
                 emit("exec", { line: line, res: res });
@@ -2751,7 +2873,8 @@
             questId: function () { return world.questIdx >= QUESTS.length ? "door" : currentQuest().id; },
             currentQuest: currentQuest,
             questWhere: function () {
-                return world.questIdx >= QUESTS.length ? "door" : currentQuest().where;
+                const at = world.questIdx >= QUESTS.length ? "door" : currentQuest().where;
+                return typeof at === "function" ? at() : at;
             },
             checkQuests: checkQuests,
             /* Which repair a quest step opens. The System window lists a
@@ -2830,8 +2953,14 @@
                     body: hit.node.body,
                     readonly: (hit.node.mode || "rw-").indexOf("w") < 0 || !!hit.node.dev,
                     broken: !!hit.node.broken,
+                    runnable: hit.node.script === "recover",
                     taskId: hit.node.taskId || null
                 };
+            },
+            /* the shifted word, as the old notebook has it in this language */
+            lockWord: function () {
+                const m = /:[ \u00a0]{2,}(\S+)\s*$/m.exec(ot("note.old"));
+                return m ? m[1] : "";
             },
             /* The live sensor sheet behind [ ДИАГНОСТИКА КОНТУРА ]. What the
                room reports about itself — never a solution. The two pressure

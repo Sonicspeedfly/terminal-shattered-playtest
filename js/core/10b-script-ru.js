@@ -296,35 +296,35 @@
  },
  "demo.end.ask": {
   "who": "op",
-  "sub": "Дверь… Это ты закрыла?",
-  "tts": "[low, tense voice] Дверь… Э́то ты закры́ла?"
+  "sub": "Эй… Дверь! Ты зачем её закрыла?",
+  "tts": "[startled, urgent voice] Эй… Дверь. Ты заче́м её закры́ла?"
  },
  "demo.end.lock": {
   "who": "core",
-  "sub": "Не я. Блокировка сорвалась… Она тянет питание из пола, чтобы держать шлюз.",
-  "tts": "[low, tense voice] Не я. Блокиро́вка сорвала́сь… Она́ тя́нет пита́ние из по́ла, что́бы держа́ть шлюз.",
+  "sub": "Это не я! Замок меня не слушает… Он тянет ток из пола, прямо из-под тебя!",
+  "tts": "[scared, urgent voice] Э́то не я. Замо́к меня не слу́шает… Он тя́нет ток из по́ла, пря́мо из-под тебя́.",
   "fx": "bus"
  },
  "demo.end.let": {
   "who": "op",
-  "sub": "Так отпусти дверь.",
-  "tts": "[low, tense voice] Так отпусти́ дверь."
+  "sub": "Так отпусти её! Отпусти эту дверь!",
+  "tts": "[urgent, raised voice] Так отпусти́ её. Отпусти́ э́ту дверь."
  },
- "demo.end.split": {
+ "demo.end.lost": {
   "who": "core",
-  "sub": "Отпускаю… а она закрывает снова. Меня рвёт на два контура.",
-  "tts": "[low, tense voice] Отпуска́ю… а она́ закрыва́ет сно́ва. Меня́ рвёт на два ко́нтура.",
+  "sub": "Отпускаю, а он не даёт… Я теряю связь с контуром! Я тебя почти не слышу…",
+  "tts": "[scared, voice breaking] Отпуска́ю, а он не даёт… Я теря́ю связь с ко́нтуром. Я тебя́ почти́ не слы́шу…",
   "fx": "static"
  },
  "demo.end.hold": {
   "who": "op",
-  "sub": "Тогда бросай дверь. Держи пол.",
-  "tts": "[low, tense voice] Тогда́ броса́й дверь. Держи́ пол."
+  "sub": "Чёрт с ней, с дверью! Пол держи! Ты меня слышишь?",
+  "tts": "[urgent, raised voice] Чёрт с ней, с две́рью. Пол держи́. Ты меня́ слы́шишь?"
  },
  "demo.end.gone": {
   "who": "core",
-  "sub": "Держу… Нет. Под тобой уже пусто…",
-  "tts": "[low, tense voice] Держу́… Нет. Под тобо́й уже́ пу́сто…",
+  "sub": "Держу… держу… Нет. Нет, нет! Под тобой уже пусто…",
+  "tts": "[scared, voice breaking] Держу́… держу́… Нет. Нет, нет… Под тобо́й уже́ пу́сто…",
   "fx": "bus"
  },
  "sec.notch": {
@@ -382,7 +382,7 @@
         "log.anchor": ["read.log.anchor.0", "read.log.anchor.1"], "log.alice": ["read.log.alice.0", "read.log.alice.1"],
         "plate.pylon1": ["read.plate.pylon1.0"], "plate.pylon2": ["read.plate.pylon2.0"],
         "plate.pylon3": ["read.plate.pylon3.0"],
-        /* only the inscription: what he makes of it (….b) is a second take, after a pause (06-demo.js readThing, readPair) */
+        /* only the inscription: what he makes of it (….b) is a second take, after a pause (06-demo.js readThing, readSecond) */
         "plate.gauge1": ["read.plate.gauge1.a"],
         "plate.gauge2": ["read.plate.gauge2.a"], "world.gaugeDark": ["read.world.gaugeDark.0"],
         "world.doorLook": ["read.world.doorLook.0"]

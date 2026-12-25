@@ -8,7 +8,10 @@
      the key     by how much is scratched on the fuse box on the south
                  wall (four notches and an arrow), and nowhere on the disk
      the hint    notes/01-room.txt says the old notebook is not to be read
-                 the way it is written; the journal puts the two together
+                 the way it is written
+     the case    the notes (05d-journal.js, caseFile) keep it as five
+                 questions, say that it is a secret and a hard one, and
+                 show how to read the word only with both clues in hand
      the file    opens with the word — from Files, Notepad or `unlock` —
                  and is a task like the others, id "room-shadow"
 

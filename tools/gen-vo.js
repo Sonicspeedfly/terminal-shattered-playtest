@@ -22,7 +22,8 @@
    order to shout, and a low stability lets it slip into one by itself:
      · one model for everything: eleven_v4
      · stability 0.60 (never under 0.50), style 0
-     · no "!" and no capitals in what is sent, four calm tags and no others
+     · no "!" and no capitals in what is sent, four calm tags, four frightened
+       ones for the last minute of the game (demo.end.*) and no others
        (voCalm() removes them, checkLine() below refuses the list if any got by)
      · every take is levelled with loudnorm=I=-16:TP=-1.5:LRA=7 and
        measured again after the mp3 encoder
@@ -46,7 +47,9 @@ const RAW = path.join(ROOT, "tools", "tts-cache", "raw");          // gitignored
 const MODEL = "eleven_v4";
 const SETTINGS = { stability: 0.6, similarity_boost: 1.0, style: 0 };          // v4 has no style slider: 0 says so out loud
 const VOICES = { alice: "VD1if7jDVYtAKs4P0FIY", neikon: "qJBO8ZmKp4te7NTtYgzz" };
-const TAGS_OK = ["[quiet, tired voice]", "[reading flatly]", "[short pause]", "[low, tense voice]"];
+const TAGS_OK = ["[quiet, tired voice]", "[reading flatly]", "[short pause]", "[low, tense voice]",
+                 /* the last minute on the bridge, and nowhere else: frightened, still no shouting */
+                 "[startled, urgent voice]", "[urgent, raised voice]", "[scared, urgent voice]", "[scared, voice breaking]"];
 const LOUD = { I: -16, TP: -1.5, LRA: 7 };
 const LEAP = -11;                            // no 0.4 s of any line louder than this
 /* Alice speaks through the Base's damaged comm bus (the same filters as serve.js) */

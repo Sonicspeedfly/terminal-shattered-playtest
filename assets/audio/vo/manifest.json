@@ -3075,57 +3075,6 @@
    "lufs": -16,
    "duration": 9.75
   },
-  "ru:neikon:demo.end.ask:69c1ffe3": {
-   "file": "voice/ru/demo.end.ask.mp3",
-   "text": "[low, tense voice] Дверь… Э́то ты закры́ла?",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 2.72
-  },
-  "ru:alice:demo.end.lock:1b8a72e3": {
-   "file": "voice/ru/demo.end.lock.mp3",
-   "text": "[low, tense voice] Не я. Блокиро́вка сорвала́сь… Она́ тя́нет пита́ние из по́ла, что́бы держа́ть шлюз.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 5.88
-  },
-  "ru:neikon:demo.end.let:ad544213": {
-   "file": "voice/ru/demo.end.let.mp3",
-   "text": "[low, tense voice] Так отпусти́ дверь.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 1.81
-  },
-  "ru:alice:demo.end.split:e7c08d2b": {
-   "file": "voice/ru/demo.end.split.mp3",
-   "text": "[low, tense voice] Отпуска́ю… а она́ закрыва́ет сно́ва. Меня́ рвёт на два ко́нтура.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "static",
-   "duration": 5.44
-  },
-  "ru:neikon:demo.end.hold:84cce4d0": {
-   "file": "voice/ru/demo.end.hold.mp3",
-   "text": "[low, tense voice] Тогда́ броса́й дверь. Держи́ пол.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 3.22
-  },
-  "ru:alice:demo.end.gone:1ba81188": {
-   "file": "voice/ru/demo.end.gone.mp3",
-   "text": "[low, tense voice] Держу́… Нет. Под тобо́й уже́ пу́сто…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 4
-  },
   "ru:neikon:sec.notch:08f9b0fd": {
    "file": "voice/ru/sec.notch.mp3",
    "text": "[quiet, tired voice] Четы́ре засе́чки… Кто́-то оста́вил себе́ число́.",
@@ -3228,6 +3177,57 @@
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 8.41
+  },
+  "ru:neikon:demo.end.ask:2f34d29c": {
+   "file": "voice/ru/demo.end.ask.mp3",
+   "text": "[startled, urgent voice] Эй… Дверь. Ты заче́м её закры́ла?",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.27
+  },
+  "ru:alice:demo.end.lost:1b21daed": {
+   "file": "voice/ru/demo.end.lost.mp3",
+   "text": "[scared, voice breaking] Отпуска́ю, а он не даёт… Я теря́ю связь с ко́нтуром. Я тебя́ почти́ не слы́шу…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "static",
+   "duration": 6.82
+  },
+  "ru:alice:demo.end.lock:7ea8b442": {
+   "file": "voice/ru/demo.end.lock.mp3",
+   "text": "[scared, urgent voice] Э́то не я. Замо́к меня не слу́шает… Он тя́нет ток из по́ла, пря́мо из-под тебя́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 6.01
+  },
+  "ru:neikon:demo.end.let:3adcc31d": {
+   "file": "voice/ru/demo.end.let.mp3",
+   "text": "[urgent, raised voice] Так отпусти́ её. Отпусти́ э́ту дверь.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.03
+  },
+  "ru:neikon:demo.end.hold:0876bf4d": {
+   "file": "voice/ru/demo.end.hold.mp3",
+   "text": "[urgent, raised voice] Чёрт с ней, с две́рью. Пол держи́. Ты меня́ слы́шишь?",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.92
+  },
+  "ru:alice:demo.end.gone:fc7765e6": {
+   "file": "voice/ru/demo.end.gone.mp3",
+   "text": "[scared, voice breaking] Держу́… держу́… Нет. Нет, нет… Под тобо́й уже́ пу́сто…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 5.93
   }
  }
 }

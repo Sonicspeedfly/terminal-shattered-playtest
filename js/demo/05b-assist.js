@@ -23,6 +23,9 @@
    renderSlots / openSlot, assistOn("alice") in showEditorHint /
    onTaskFailed, assistOn("diagnostics") in showDiagnostics.
 
+   The pages about the terminal's commands (LESSONS below) are not one of the
+   flags: every difficulty has them, on hard the strip starts folded.
+
    No help runs ahead of the player: what a task needs from the room or
    from a file (clue() below) has to be found first. Until then the hint
    says where to look, and the slot keeps its choices to itself.
@@ -188,13 +191,64 @@
             /* the lock shows the same on its own panel */
             return { ok: !!seen[f] || (id === "room-override" && !!ex.lock), key: key, file: f };
         }
-        /* the memo that explains this file's notation (demo.memo.*) */
-        function memoKey(id, lang) {
-            const c = lang === "C";
-            const k = { "room-lamp": "config", "room-fog": c ? "loopC" : "loop", "room-interlock": "compare", "room-door": "branch",
-                        "room-sessions": c ? "cell" : "list", "room-anchors": c ? "namesC" : "names",
-                        "room-override": lang === "PYTHON" ? "zero" : "zeroC", "room-shadow": "assign" }[id];
-            return k ? "demo.memo." + k : "";
+        /* the page of his notebook for this file (demo.memo.*): the sheet of
+           the language, what is the same in all three, and how this one writes it */
+        function memoPage(id, lang) {
+            const k = { "room-lamp": "config", "room-fog": "loop", "room-interlock": "compare", "room-door": "branch",
+                        "room-sessions": "list", "room-anchors": "names", "room-override": "zero", "room-shadow": "assign" }[id];
+            if (!k) return null;
+            const own = { PYTHON: "py", "C++": "cpp", C: "c" }[lang];
+            return { sheet: "demo.memo.sheet." + (own || "cfg"),
+                     notes: ["demo.memo." + k].concat(own ? ["demo.memo." + k + "." + own] : []) };
+        }
+
+        /* ------------------------------------------------------------
+           The terminal, taught a page at a time.
+
+           Nobody told the player that this is a shell, and one of the
+           steps of the story is a command. So the strip over the prompt
+           («Тетрадь: команды терминала», 06-demo.js renderLesson) holds one
+           command at a time, in his own words (demo.term.<id>): the four
+           that move him around the disk first, in this order, and each of
+           the others when the room gives a reason for it.
+             put    what the button writes into the prompt (Enter stays his)
+             when   the page is due; none: from the start
+             now    due pages of this kind go before the unfinished basics
+           A page is learned when he has typed the command himself and the
+           shell took it: world.typed, filled by note().
+           ------------------------------------------------------------ */
+        const HOME = "/home/operator";
+        function from(cwd, name) { return cwd === HOME ? name : HOME + "/" + name; }
+        const LESSONS = [
+            { id: "ls",     put: function () { return "ls"; } },
+            { id: "cat",    put: function (w, cwd) { return "cat " + from(cwd, "readme.txt"); } },
+            { id: "cd",     put: function (w, cwd) { return /\/notes$/.test(cwd) ? "cd .." : "cd " + from(cwd, "notes"); } },
+            { id: "path",   put: function () { return "ls /etc"; } },
+            { id: "svc",    put: function () { return "svc list"; }, when: function (w) { return !!w.repaired["room-lamp"]; } },
+            { id: "fsck",   put: function () { return "fsck"; }, when: function (w) { return Object.keys(w.repaired).length > 1; } },
+            { id: "unlock", put: function () { return "unlock "; }, now: true,
+              when: function (w) { return !!w.visited[HOME + "/notes/00-old.txt"] && !!(w.examined || {}).fusebox && !w.secretOpen; } },
+            { id: "run",    put: function () { return "run " + HOME + "/recover.sh"; }, now: true,
+              when: function (w) { return w.aliceState !== "alive" && !!(w.tasks || []).length &&
+                                          w.tasks.every(function (x) { return !!w.repaired[x.id] || x.id === "room-override"; }); } }
+        ];
+        /* { page: the one to show or null, known: [the learned ones] } */
+        function lessons(w, cwd) {
+            const typed = w.typed || {};
+            const due = LESSONS.filter(function (l) { return !typed[l.id] && (!l.when || l.when(w)); });
+            const page = due.filter(function (l) { return l.now; }).pop() || due[0] || null;
+            const out = function (l) { return { id: l.id, put: l.put(w, cwd), text: "demo.term." + l.id }; };
+            return { page: page && out(page), known: LESSONS.filter(function (l) { return typed[l.id]; }).map(out) };
+        }
+        /* a command he typed and the shell accepted */
+        function note(w, line) {
+            const p = String(line || "").trim().split(/\s+/), cmd = p[0].toLowerCase(), typed = w.typed || (w.typed = {});
+            if (LESSONS.some(function (l) { return l.id === cmd; })) typed[cmd] = true;
+            if (/^(ls|cat|cd)$/.test(cmd) && /^\//.test(p[1] || "")) typed.path = true;
+        }
+        /* the same page as plain text, for `man <command>` */
+        function lessonText(id) {
+            return LESSONS.some(function (l) { return l.id === id; }) ? T("demo.term." + id).replace(/<[^>]+>/g, "") : "";
         }
 
         function slots(taskId, code, ctx) {
@@ -289,7 +343,8 @@
 
         return {
             FLAGS: FLAGS, PRESETS: PRESETS, preset: preset, mode: mode, count: count, list: list,
-            slots: slots, patch: patch, lineOf: lineOf, plainKey: plainKey, clue: clue, memoKey: memoKey,
+            slots: slots, patch: patch, lineOf: lineOf, plainKey: plainKey, clue: clue, memoPage: memoPage,
+            lessons: lessons, note: note, lessonText: lessonText, lessonIds: LESSONS.map(function (l) { return l.id; }),
             mount: mount, open: open, close: close, paint: paint
         };
     })();

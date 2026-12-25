@@ -640,8 +640,10 @@
 
            opts: pos [x,y,z] (world, HRTF) · reverb 0..1 · radio (memory band)
                  · far 0..1 (down a long corridor: soft band, two echoes)
-                 · double (a second, slightly late and detuned copy at the
-                 other ear) · gain · lead (seconds of silence at the head of
+                 · loud (pressed and lifted ~3 dB over the room: a
+                 raised voice) · loss 0..1 (the link is going: from the middle
+                 of the line the band narrows and the words start dropping out)
+                 · gain · lead (seconds of silence at the head of
                  the file, from the manifest — the element path cannot look).
 
            Leading silence: ElevenLabs takes open with 60–160 ms of nothing
@@ -728,7 +730,7 @@
             preEls.delete(url);
             try { if (!el) el = new window.Audio(url); } catch (e) { h.settle(false); return h; }
             const vol = (typeof voiceVolume01 === "function") ? voiceVolume01() : 1;
-            const level = Math.max(0, Math.min(1, vol * (opts.gain || 1) * (opts.far ? 0.72 : 1)));     // no filters here: only further off
+            const level = Math.max(0, Math.min(1, vol * (opts.gain || 1) * (opts.far ? 0.72 : 1) * (opts.loud ? 1.35 : 1)));     // no filters here: only further off, or nearer
             el.volume = level;
             el.preload = "auto";
             const stub = { stop: function () { h.stop(0); } };
@@ -777,11 +779,10 @@
                 const t = now() + 0.02;
                 const lead = leadOf(url, buf);
                 let head = ctx.createGain();
-                /* the second voice adds to the first: together no louder than one */
-                const lvl = (opts.gain || 1) * (opts.double ? 0.8 : 1);
+                const lvl = opts.gain || 1;
                 head.gain.value = lvl;
                 const out = ctx.createGain();   // the fade lives here
-                out.gain.value = 1;
+                out.gain.value = opts.loud ? 1.12 : 1;
                 out.connect(voiceIn);
                 let tail = head;
                 if (opts.radio) {
@@ -790,6 +791,34 @@
                     bp.type = "peaking"; bp.frequency.value = 1700; bp.gain.value = 6; bp.Q.value = 0.8;
                     tail.connect(hp).connect(bp);
                     tail = bp;
+                }
+                /* the compressor lifts what it has pressed by itself, and
+                   leaves the peaks lower than they were: louder, never clipped */
+                if (opts.loud) {
+                    const press = ctx.createDynamicsCompressor();
+                    press.threshold.value = -13; press.knee.value = 4; press.ratio.value = 10;
+                    press.attack.value = 0.002; press.release.value = 0.12;
+                    tail.connect(press);
+                    tail = press;
+                }
+                if (opts.loss) {
+                    const len = buf.duration - lead, k = opts.loss;
+                    const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), gate = ctx.createGain();
+                    hp.type = "highpass"; lp.type = "lowpass";
+                    [[hp, 60, 60 + 440 * k], [lp, 9000, 9000 - 6200 * k]].forEach(function (f) {
+                        f[0].frequency.setValueAtTime(f[1], t);
+                        f[0].frequency.setValueAtTime(f[1], t + len * 0.35);
+                        f[0].frequency.exponentialRampToValueAtTime(f[2], t + len * 0.95);
+                    });
+                    /* the holes are shorter than a syllable: she breaks up, the words can still be made out */
+                    for (let i = 0, at = t + len * 0.4; at < t + len * 0.94; i++, at += len * rnd(0.07, 0.13) / k) {
+                        const w = rnd(0.035, 0.07);
+                        gate.gain.setTargetAtTime(0.2, at, 0.004);
+                        gate.gain.setTargetAtTime(1, at + w, 0.006);
+                        hiss(at, w, "highpass", rnd(2600, 5200), 1.1, 0.05, 0.002);
+                    }
+                    tail.connect(hp).connect(lp).connect(gate);
+                    tail = gate;
                 }
                 let sink = out;
                 /* From the far end of a corridor: the air takes the top off
@@ -832,15 +861,6 @@
                 const a = ctx.createBufferSource();
                 a.buffer = buf; a.connect(head); a.start(t, lead);
                 srcs.push(a);
-                if (opts.double) {
-                    const b = ctx.createBufferSource(), bp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-                    b.buffer = buf; b.playbackRate.value = 0.985;
-                    const bg = ctx.createGain(); bg.gain.value = lvl * 0.7;
-                    if (bp) { bp.pan.value = 0.8; b.connect(bg).connect(bp).connect(out); }
-                    else b.connect(bg).connect(out);
-                    b.start(t + 0.028, lead);
-                    srcs.push(b);
-                }
                 duck(true);
                 srcs.forEach(function (s) { voices.add(s); s.__finish = function () { h.settle(false); }; });
                 h.ended.then(function () {

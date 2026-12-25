@@ -1704,20 +1704,23 @@
             /* not over a reading, a beat or the pause: a moment later */
             if (CutsceneDirector.on() || pauseOn || state.beats > 0) { toastTimer = setTimeout(journalToast, 900); return; }
             if (state.endingPlayed || state.ended || !/^(void|desk)$/.test(state.stage)) { toastWait = []; return; }
-            const n = toastWait.length;
+            const n = toastWait.length, w = VoidOS.world;
+            /* the first piece of the hidden file: named for what it is, and at the desk too */
+            const secret = !w.caseTold && toastWait.some(Journal.inCase);
+            if (secret) w.caseTold = true;
             toastWait = [];
             if (state.stage === "desk") {
                 const b = elRoot.querySelector(".os-journal");
                 if (b) { b.classList.remove("ping"); void b.offsetWidth; b.classList.add("ping"); }
-                try { Audio.playClick(); } catch (e) {}
-                return;
+                if (!secret) { try { Audio.playClick(); } catch (e) {} return; }
             }
             el.innerHTML = "<b></b> <span></span> <kbd>J</kbd>";
             el.firstChild.textContent = "[+" + n + "]";
-            el.children[1].textContent = tx("demo.journal.toast");
+            el.children[1].textContent = tx(secret ? "demo.case.toast" : "demo.journal.toast");
+            el.classList.toggle("secret", secret);
             el.classList.add("on");
             try { Audio.playClick(); } catch (e) {}
-            toastTimer = setTimeout(function () { el.classList.remove("on"); }, 4200);
+            toastTimer = setTimeout(function () { el.classList.remove("on"); }, secret ? 6500 : 4200);
         }
         function toastOff() {
             clearTimeout(toastTimer);
@@ -1735,8 +1738,13 @@
             const id = VoidOS.questId();
             /* until he has sat down he knows only what he can see from the floor:
                a lit screen. What is on the disk he learns at the desk */
-            const key = "demo.goal." + (id === "wake" && !state.osBooted ? "start" : id), text = tx(key);
+            const key = "demo.goal." + (id === "wake" && !state.osBooted ? "start" : id === "gauges" ? gaugeLeft() : id), text = tx(key);
             return text && text !== key ? text : VoidOS.questObjective();
+        }
+        /* one of the two instruments is read: the step names the other */
+        function gaugeLeft() {
+            const ex = VoidOS.world.examined || {};
+            return !ex.gauge1 === !ex.gauge2 ? "gauges" : (ex.gauge1 ? "gauge2" : "gauge1");
         }
         function renderJournal() {
             const w = VoidOS.world;
@@ -1747,6 +1755,7 @@
             goal.appendChild(jrEl("p", "", goalText()));
             elJrBody.appendChild(goal);
             Journal.list(w, tx).forEach(function (block) {
+                if (block.sec === "secret") return;              // a case of its own, below
                 const sec = jrEl("section", "jr-sec jr-" + block.sec);
                 /* her name is not his to write down before she has said it */
                 const named = w.aliceState === "alive" || state.aliceWindowSeen;
@@ -1756,19 +1765,49 @@
                     const li = jrEl("li", it.fresh ? "fresh" : "");
                     if (it.fresh) li.appendChild(jrEl("i", "", tx("demo.journal.new")));
                     li.appendChild(document.createTextNode(it.text));
-                    if (it.id === "light") {
-                        const b = jrEl("button", "jr-more", tx("demo.secret.lore"));
-                        b.type = "button";
-                        b.addEventListener("click", function () { openJournal("lore"); });
-                        li.appendChild(b);
-                    }
                     ul.appendChild(li);
                 });
                 sec.appendChild(ul);
                 elJrBody.appendChild(sec);
             });
+            const file = Journal.caseFile(w);
+            if (file) elJrBody.appendChild(caseCard(file));
             Journal.read(w);
         }
+        /* The hidden file as a case (05d-journal.js, caseFile): what it is,
+           how far he has got, and the one question he is on. */
+        function caseCard(file) {
+            const box = jrEl("section", "jr-case" + (file.closed ? " closed" : "")), head = jrEl("header");
+            head.appendChild(jrEl("h3", "", tx("demo.journal.sec.secret")));
+            head.appendChild(jrEl("span", "n", tx("demo.case.count").replace("{n}", file.done).replace("{m}", file.of)));
+            box.appendChild(head);
+            box.appendChild(jrEl("p", "jr-case-lead", tx(file.closed ? "demo.case.done" : "demo.case.lead")));
+            const ol = jrEl("ol");
+            file.steps.forEach(function (st) {
+                const li = jrEl("li", (st.done ? "done" : st.now ? "now" : "later") + (st.fresh ? " fresh" : ""));
+                li.appendChild(jrEl("span", "mk", st.done ? "✓" : "?"));
+                const say = jrEl("div");
+                if (st.fresh) say.appendChild(jrEl("i", "", tx("demo.journal.new")));
+                say.appendChild(document.createTextNode(onTouch(tx(st.text))));
+                if (st.solve) {
+                    say.appendChild(jrEl("p", "", tx("demo.jr.cipher")));
+                    say.appendChild(jrEl("code", "abc", tx("demo.case.abc")));
+                    say.appendChild(jrEl("p", "", tx("demo.case.where")));
+                }
+                if (st.id === "light" && st.done) {
+                    const b = jrEl("button", "jr-more", tx("demo.secret.lore"));
+                    b.type = "button";
+                    b.addEventListener("click", function () { openJournal("lore"); });
+                    say.appendChild(b);
+                }
+                li.appendChild(say);
+                ol.appendChild(li);
+            });
+            box.appendChild(ol);
+            return box;
+        }
+        /* no keyboard, no «(Esc)» */
+        function onTouch(text) { return elRoot.classList.contains("touch") ? text.replace(/ \(Esc\)/g, "") : text; }
         function renderLore() {
             elJrBody.innerHTML = "";
             Secret.lore(curLoc()).forEach(function (par) { elJrBody.appendChild(jrEl("p", "jr-lore", par)); });
@@ -2011,7 +2050,10 @@
                 // anything — let them tap the prompt when they're ready.
                 const skipFocus = typeof window.__dgSkipAutofocus === "function"
                     && window.__dgSkipAutofocus();
-                if (!skipFocus) setTimeout(function () { if (elTermIn) elTermIn.focus(); }, 260);
+                /* he got up from the locked file to look for its clue: back to it */
+                const lock = elRoot.querySelector(".np-lock input");
+                if (lock) WM.raise("editor");
+                if (!skipFocus) setTimeout(function () { if (lock) lock.focus(); else if (elTermIn) elTermIn.focus(); }, 260);
             }
             else if (name === "end")  { /* end-stage already populated */ }
         }
@@ -2418,9 +2460,9 @@
                 };
                 /* `to`: a pose (VoidScene.aim, wakeFace) or a thing of the room by
                    its id, whose place the scene knows (VoidScene.focus) */
-                me.look = function (to, sec, stay) {
+                me.look = function (to, sec) {
                     if (me.skipped || !me.alive()) return Promise.resolve();
-                    if (typeof to === "string") sec = VoidScene.focus(to, sec, stay);
+                    if (typeof to === "string") sec = VoidScene.focus(to, sec);
                     else VoidScene.direct(to, sec);
                     return me.until(VoidScene.settled, sec * 3000 + 1500);
                 };
@@ -2747,26 +2789,38 @@
             once("foot", 3.6, function () { if (GA) GA.step(-1, 0.7); });
             once("foot2", 4.5, function () { if (GA) GA.step(1, 0.55); });
         }
-        /* His own door, the end of the corridor. A line of his, a line of hers,
-           and the floor. The head and the legs stay the player's. */
+        /* His own door, the end of the corridor: played for him from the moment
+           he comes up to it (the scene has his legs and his head, pro.hold).
+             the plate   he stops, his eyes find it, half a step closer, and he
+                         says what he sees
+             the voice   «Твоя дверь» comes from the dark ahead: his head goes
+                         there on her second sentence…
+             the door    …and back to the door on «раньше ты до неё…»
+           Then nothing for a moment, and the slab drops under him. */
         function ownDoorScene() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
-            const me = CutsceneDirector.open();
-            me.wait(1500)
+            const me = CutsceneDirector.open(), there = function () { return me.alive() && !me.skipped && VoidScene.stage() === "corridor"; };
+            VoiceQueue.preload(["cor.burnt", "cor.yours"]);
+            me.wait(1650)
+                .then(function () { if (there()) VoidScene.shot("step", 1.1); return me.wait(900); })
                 .then(function () { return me.line("cor.burnt", "neikon"); })
-                .then(function () { return me.line("cor.yours", "alice", null, farVoice(6)); })
-                .then(function () { return me.wait(650); })
+                .then(function () {
+                    return me.line("cor.yours", "alice", function (played, text) {
+                        eyesOn("cor.yours", text, played, text.length * 72, function (to) { if (there()) VoidScene.shot(to, to === "voice" ? 0.95 : 1.1); });
+                    }, farVoice(6));
+                })
+                .then(function () { proSub(""); return me.wait(700); })
                 .catch(function () {})
                 .then(function () {
                     me.end();
                     if (!voidActive || VoidScene.stage() !== "corridor") return;
-                    /* no warning: her last word is hardly out, and the slab
-                       drops a hand's width under him. He looks down, and it goes */
+                    /* no warning: the slab drops a hand's width under him.
+                       He looks down, and it goes */
                     proSub("");
                     if (GA) { GA.crack(1.5); GA.creak(); GA.heart(124); }
                     shake(false);
                     VoidScene.cue("crack");
-                    VoidScene.shot("floor", 0.5);
+                    VoidScene.shot("floor", 0.45);
                     setTimeout(function () { if (voidActive) VoidScene.cue("fall"); }, 560);
                 });
         }
@@ -3297,20 +3351,18 @@
                 return;
             }
             if (CutsceneDirector.on()) return;       // already reading
-            /* the two instruments make one sentence: whichever he has not read
-               yet is read in the same go */
-            const ex = VoidOS.world.examined || {};
-            const both = hasScript() && PAIR.indexOf(id) >= 0 ? PAIR.filter(function (g) { return g === id || !ex[g]; }) : [];
+            /* the two instruments make one sentence. He walks to each of them;
+               at the one he comes to second he has both numbers (readSecond) */
+            const ex = VoidOS.world.examined || {}, other = PAIR[id], fresh = !ex[id];
             plateNow = !!hasScript();
             const res = VoidOS.examine(id);
-            const read = res && res.cls === "out" && both.length > 1
-                ? VoidScene.gazeOrder(both).map(function (g) { return { id: g, res: g === id ? res : VoidOS.examine(g) }; }) : null;
+            const first = plateNow && other && res && res.cls === "out" && fresh && ex[other] ? VoidOS.examine(other) : null;
             plateNow = false;
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
             /* anything legible is read in two steps, with the camera on it;
                a dark plate or a fogged dial is one line and no camera */
-            if (read) { readPair(read); return; }
+            if (first) { readSecond(id, res, first); return; }
             if (hasScript() && res.cls !== "sys" && res.lines && res.lines.length > 1) { readThing(id, res); return; }
             if (res.lines && res.lines.length) {
                 showVoidText(res.lines);
@@ -3323,11 +3375,10 @@
         /* ---- things in the room: what is on them, then what he makes of it ---
            Phase A is the thing: the camera steps up to it and the words on it
            are put up as a quotation, «[НА ТАБЛИЧКЕ]: …», mono italic on a
-           plate; the two instruments he also reads out, flat (both in one go
-           the first time: readPair). A silence of 0.8 s. Phase B is him: the
-           head and the feet are the player's again, and an ordinary line in
-           the other type says what it means. Space or [E] skips phase A.
-           Walking off takes the card away, not his voice. */
+           plate; the two instruments he also reads out, flat. A silence of
+           0.8 s. Phase B is him: the head and the feet are the player's again,
+           and an ordinary line in the other type says what it means. Space or
+           [E] skips phase A. Walking off takes the card away, not his voice. */
         let plateNow = false;
         function recordShow(src, text, tag) {
             if (!elRoot) return;
@@ -3347,12 +3398,13 @@
             el.classList.add("on");
         }
         /* Each thing with everything that belongs to it: `a` its own words read
-           aloud, `b` what he answers when he reads it alone, `settle` ms for
-           the eyes before the words, `pause` ms after them. Its place in the
-           room is the scene's (VoidScene.focus, by the same id). */
+           aloud, `b` what he answers (`half`: while the other instrument is
+           not read yet; a thought, not said), `settle` ms for the eyes before
+           the words, `pause` ms after them. Its place in the room is the
+           scene's (VoidScene.focus, by the same id). */
         const THINGS = {
             gauge1:  { a: "read.plate.gauge1.a", b: "read.plate.gauge1.b", settle: 250, pause: 780 },
-            gauge2:  { a: "read.plate.gauge2.a", b: "read.plate.gauge2.b", settle: 250, pause: 830 },
+            gauge2:  { a: "read.plate.gauge2.a", b: "read.plate.gauge2.b", half: "demo.think.valve", settle: 250, pause: 830 },
             pylon1:  { b: "read.plate.pylon1.0" },
             pylon2:  { b: "read.plate.pylon2.0" },
             pylon3:  { b: "read.plate.pylon3.0" },
@@ -3362,11 +3414,35 @@
         function plateWords(lines) {
             return lines.slice(1).map(function (l) { return l.replace(/\s*[.…]?$/, ""); }).join(". ") + (/→$/.test(lines[lines.length - 1]) ? "" : ".");
         }
+        /* Where his eyes go while he speaks, tied to the words themselves: at
+           the words after `after` he looks at the thing they name. `at` is the
+           same place in the Russian recording, in seconds (new take, new
+           number); in another language or with no sound it is reckoned from
+           how far into the text it is. */
+        const EYES = {
+            /* «Твоя дверь. | Странно видеть тебя здесь… | раньше ты до неё…»: at his own door, in the corridor */
+            "cor.yours":           [{ after: /\. /, at: 1.45, to: "voice" }, { after: /… /, at: 3.95, to: "leaf" }],
+            /* «…это то, что внутри сейчас. А в скрипт нужен предел — | он на табличке клапана» */
+            "read.plate.gauge1.b": [{ after: /— /, at: 5.75, to: "gauge2" }],
+            /* «Это предел. | А сколько в отсеке сейчас, покажет манометр…» */
+            "demo.think.valve":    [{ after: /\. /, to: "gauge1" }],
+            /* «| Значит, в скрипт пишу три и семь. | И знак — „меньше“. Тогда замок отпустит» */
+            "read.plate.gauge2.b": [{ after: /^/, at: 0, to: "gauge2" }, { after: /\. /, at: 3.15, to: "gauge1" }]
+        };
+        function eyesOn(id, text, played, readMs, go) {
+            const taken = played && curLoc() === "ru";
+            (EYES[id] || []).forEach(function (c) {
+                const m = c.after.exec(text);
+                if (!m) return;
+                voidLater(function () { go(c.to); }, taken && c.at != null ? c.at * 1000 : (m.index + m[0].length) / text.length * readMs);
+            });
+        }
         function readThing(id, res) {
             const lines = res.lines, t = THINGS[id] || {}, src = lines[0];
             const words = plateWords(lines);
-            const voiced = t.b || t[res.state] || "";
-            const thought = tx(voiced || (res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
+            const half = t.half && !(VoidOS.world.examined || {})[PAIR[id]] ? t.half : "";
+            const voiced = half ? "" : (t.b || t[res.state] || "");
+            const thought = tx(half || voiced || (res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
             playerActed();
             VoiceQueue.purge(["read", "react"], 150);
             VoiceQueue.preload([t.a, voiced].filter(Boolean));
@@ -3379,14 +3455,14 @@
                     if (how === "left") { recordShow(null); return; }
                     if (how === "skip") recordShow(src, words, t.a ? "" : "demo.record.obj");      // perhaps before it was up
                     elRoot.querySelector(".dg-record").classList.add("past");
-                    ownThought(thought, voiced);
+                    ownThought(thought, voiced, half || (PAIR[id] && id === "gauge1" ? voiced : ""));
                     syncQuestGuide();
                     saveSoon();
                 }
             });
             deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
             deskPrint("ai", "// " + thought);
-            me.look(id, 0.65)
+            me.look(id)
                 .then(function () { return me.wait(t.settle || 250); })
                 .then(function () {
                     if (!me.alive() || me.skipped) return null;
@@ -3398,29 +3474,28 @@
                 .catch(function () {})
                 .then(function () { me.end(); });
         }
-        /* ---- the two instruments, in one go ---------------------------------
+        /* ---- the second of the two instruments ------------------------------
            The gauge says what is, the valve plate says what may be, and only
-           the two together say what to write. So both are read, starting with
-           the one he has come up to (VoidScene.gazeOrder; there is no first
-           and second in here): the eyes settle, the words on it to their
-           end, a moment; across the hall to the other; then what he makes
-           of both, and he has his head back. Space or [E] skips to that. */
-        const PAIR = ["gauge1", "gauge2"], PAIR_SAYS = "read.plate.gauge2.b";
-        function readPair(nodes) {
-            const thought = tx(PAIR_SAYS);
-            nodes.forEach(function (n) {
-                n.is = THINGS[n.id]; n.src = n.res.lines[0]; n.words = plateWords(n.res.lines);
-                deskPrint("out", ["", "// " + n.src].concat(n.res.lines.slice(1)));
-            });
+           the two together say what to write. The first one he walks to is
+           read like anything else. At the second he reads what is on it, and
+           then puts the two together, looking at the one he is speaking of:
+           the limit, then the pressure (EYES). Which of them he came to first
+           makes no difference in here. No lens and no flight: he turns his
+           head. Space or [E] skips to what he makes of it. */
+        const PAIR = { gauge1: "gauge2", gauge2: "gauge1" }, PAIR_SAYS = "read.plate.gauge2.b";
+        function readSecond(id, res, otherRes) {
+            const thought = tx(PAIR_SAYS), t = THINGS[id], src = res.lines[0], words = plateWords(res.lines);
+            deskPrint("out", ["", "// " + src].concat(res.lines.slice(1)));
             deskPrint("ai", "// " + thought);
             playerActed();
             VoiceQueue.purge(["read", "react"], 150);
-            VoiceQueue.preload(nodes.map(function (n) { return n.is.a; }).concat(PAIR_SAYS));
+            VoiceQueue.preload([t.a, PAIR_SAYS]);
             clearTimeout(voidTextTimer);
             thoughtOff();
             proSub("");
+            /* both plates stay up while he works it out, in the order he read them */
             const card = function () {
-                recordShow(nodes.map(function (n) { return n.src; }).join("  +  "), nodes.map(function (n) { return n.words; }).join(" "));
+                recordShow(otherRes.lines[0] + "  +  " + src, plateWords(otherRes.lines) + " " + words);
                 elRoot.querySelector(".dg-record").classList.add("past");
             };
             const me = CutsceneDirector.open({
@@ -3433,26 +3508,26 @@
                     saveSoon();
                 }
             });
-            let steps = Promise.resolve();
-            nodes.forEach(function (n, i) {
-                steps = steps
-                    .then(function () { recordShow(null); return me.look(n.id, i ? 0 : 0.65, i > 0); })
-                    .then(function () { return me.wait(n.is.settle); })
-                    .then(function () {
-                        return me.line(n.is.a, "neikon", function () { proSub(""); recordShow(n.src, n.words); }, null, VoiceQueue.GAP.reading);
-                    })
-                    .then(function () { return me.wait(n.is.pause); });
-            });
-            steps.then(function () {
+            me.look(id)
+                .then(function () { return me.wait(t.settle); })
+                .then(function () {
+                    return me.line(t.a, "neikon", function () { proSub(""); recordShow(src, words); }, null, VoiceQueue.GAP.reading);
+                })
+                .then(function () { return me.wait(t.pause); })          // his eyes stay on it to the end of the pause
+                .then(function () {
                     if (!me.alive() || me.skipped) return null;
                     card();
-                    return me.line(PAIR_SAYS, "neikon", function () {
+                    return me.line(PAIR_SAYS, "neikon", function (played) {
                         me.said = true;
                         proSub("— " + thought, "neikon");
                         elVoidSub.classList.add("own");
+                        eyesOn(PAIR_SAYS, thought, played, Math.max(1800, thought.length * 55), function (to) {
+                            if (me.alive() && !me.skipped) VoidScene.focus(to);
+                        });
                     });
                 })
-                .then(function () { return me.look({}, 0.4); })          // the eyes open again where he is looking
+                .then(function () { return me.until(VoidScene.settled, 2500); })
+                .then(function () { return me.wait(400); })
                 .catch(function () {})
                 .then(function () { me.end(); });
         }
@@ -3466,9 +3541,19 @@
             recordShow(null);
             if (elVoidSub && elVoidSub.classList.contains("own")) proSub("");
         }
-        function ownThought(text, id) {
+        function ownThought(text, id, eyes) {
             const run = ++thoughtRun;
             let heard = false;
+            /* he speaks of the other one: a look over there, if he is still
+               standing here and has not turned to something else */
+            const look = function (played) {
+                const from = thoughtAt;
+                if (eyes) eyesOn(eyes, text, played, Math.max(2600, text.length * 60), function (to) {
+                    const p = VoidScene.pose();
+                    if (!mine() || !from || state.stage !== "void" || Math.hypot(p.x - from.x, p.z - from.z) > 0.5) return;
+                    if (Math.abs(Math.atan2(Math.sin(p.yaw - from.yaw), Math.cos(p.yaw - from.yaw))) < 0.35) VoidScene.glance(to);
+                });
+            };
             const mine = function () { return run === thoughtRun; };
             const show = function () {
                 if (!mine() || state.stage !== "void") return;
@@ -3479,11 +3564,11 @@
             const over = function () { if (mine()) thoughtOff(); };
             const hold = function () { show(); clearTimeout(thoughtTimer); thoughtTimer = setTimeout(over, Math.max(2600, text.length * 60)); };
             thoughtAt = VoidScene.pose ? VoidScene.pose() : null;
-            if (!id || state.aliceTalking) { hold(); return; }
+            if (!id || state.aliceTalking) { hold(); look(false); return; }
             neikonLast = "";
             VoiceQueue.say({
                 id: id, text: text, who: "neikon", fallback: "neural", priority: "inspection", interrupt: true, tag: "read",
-                onStart: function (played) { heard = played === true; if (heard) show(); else hold(); },
+                onStart: function (played) { heard = played === true; if (heard) show(); else hold(); look(heard); },
                 onEnd: function () { if (heard) { thoughtTimer = setTimeout(over, 500); } else hold(); },
                 onDrop: hold
             });
@@ -3563,9 +3648,12 @@
                     if (tch.identifier !== stickId) continue;
                     let dx = tch.clientX - cx, dy = tch.clientY - cy;
                     const d = Math.hypot(dx, dy);
+                    /* pulled well over the rim: he runs (not in the corridor). The rim lights up */
+                    const run = VoidScene.stage() !== "corridor" && d > R * (elVoidStick.classList.contains("run") ? 1.3 : 1.5);
+                    elVoidStick.classList.toggle("run", run);
                     if (d > R) { dx = dx / d * R; dy = dy / d * R; }
                     if (knob) knob.style.transform = "translate(" + dx + "px," + dy + "px)";
-                    VoidScene.setMove(-dy / R, dx / R);
+                    VoidScene.setMove(-dy / R, dx / R, run);
                     e.preventDefault();
                 }
             };
@@ -3573,7 +3661,7 @@
                 for (let i = 0; i < e.changedTouches.length; i++) {
                     if (e.changedTouches[i].identifier !== stickId) continue;
                     stickId = null;
-                    elVoidStick.classList.remove("live");
+                    elVoidStick.classList.remove("live", "run");
                     if (knob) knob.style.transform = "";
                     VoidScene.setMove(0, 0);
                 }
@@ -4081,7 +4169,7 @@
         function launchApp(id) {
             if (id === "terminal") return openTerminalApp();
             if (id === "files")    return openFilesApp();
-            if (id === "editor")   return openEditorApp(null);
+            if (id === "editor")   return WM.get("editor") ? WM.raise("editor") : openEditorApp(null);   // what is open in it stays
             if (id === "system")   return openSystemApp();
             if (id === "logs")     return openLogsApp();
             if (id === "alice")    return openAliceApp();
@@ -4095,6 +4183,7 @@
             w.body.dataset.built = "1";
             w.body.innerHTML =
                 '<div class="desk-out" id="dgTermOut" aria-live="polite"></div>' +
+                '<div class="desk-lesson" id="dgTermLesson"></div>' +
                 '<form class="desk-in" id="dgTermForm" autocomplete="off" onsubmit="return false;">' +
                 '<span class="ps" id="dgTermPs">operator@void-safe:~$</span>' +
                 '<input class="desk-input" id="dgTermIn" type="text" autocomplete="off" ' +
@@ -4106,6 +4195,10 @@
             elTermIn.placeholder = tx("demo.desk.placeholder");
             elTermForm.addEventListener("submit", deskSubmit);
             elTermIn.addEventListener("keydown", onDeskKey);
+            document.getElementById("dgTermLesson").addEventListener("click", onLessonClick);
+            /* a phone on its side has no room for the page and the output at once */
+            try { if (window.matchMedia("(max-height: 480px)").matches && !Object.keys(VoidOS.world.typed || {}).length) VoidOS.world.termFold = true; } catch (e) {}
+            renderLesson();
             /* The shell speaks Latin only. A Russian keyboard left on RU types
                "ды" for "ls" and the player sees "command not found" with no
                idea why — so the moment a Cyrillic letter lands in the prompt,
@@ -4148,6 +4241,66 @@
 
         /* --- Files :: browse the volume, open what you find ---------- */
         let filesCwd = "/home/operator";
+        /* The strip between the output and the prompt: one command at a time,
+           from his notebook (05b-assist.js, LESSONS). The learned ones stay as
+           tabs; a click writes the command into the prompt, Enter is his. */
+        let lessonDrawn = "";
+        function renderLesson() {
+            const el = document.getElementById("dgTermLesson"), w = VoidOS.world;
+            if (!el || !w) return;
+            const les = Assist.lessons(w, VoidOS.cwd()), page = les.page;
+            const open = !w.termFold && (!!page || !w.termDone);
+            const key = [open, page && page.put, les.known.length, w.termFold, w.termDone, curLoc()].join("|");
+            if (lessonDrawn === key && el.firstChild) return;
+            lessonDrawn = key;
+            el.innerHTML = "";
+            el.classList.toggle("open", open);
+            const head = jrEl("div", "ls-head");
+            head.appendChild(jrEl("b", "", tx("demo.term.head")));
+            const tabs = jrEl("span", "ls-tabs");
+            les.known.forEach(function (l) {
+                const b = jrEl("button", "", l.put.replace(/^(\w+).*/, l.id === "path" ? l.put : "$1"));
+                b.type = "button";
+                b.title = tx(l.text).replace(/<[^>]+>/g, "");
+                b.dataset.put = l.put;
+                tabs.appendChild(b);
+            });
+            if (page && !open) {                              // folded: the page he is on, so that he knows there is one
+                const b = jrEl("button", "new", page.put.trim().split(" ")[0]);
+                b.type = "button"; b.dataset.fold = "0";
+                tabs.appendChild(b);
+            }
+            head.appendChild(tabs);
+            if (page || !w.termDone || w.termFold) {
+                const f = jrEl("button", "ls-fold", tx(open ? "demo.term.hide" : "demo.term.show"));
+                f.type = "button"; f.dataset.fold = open ? "1" : "0";
+                f.setAttribute("aria-expanded", open ? "true" : "false");
+                head.appendChild(f);
+            }
+            el.appendChild(head);
+            if (!open) return;
+            const body = jrEl("div", "ls-page"), p = jrEl("p");
+            p.innerHTML = tx(page ? page.text : "demo.term.done");
+            body.appendChild(p);
+            if (page) {
+                const b = jrEl("button", "ls-put");
+                b.type = "button"; b.dataset.put = page.put;
+                b.appendChild(jrEl("code", "", page.put));
+                b.appendChild(jrEl("span", "", tx("demo.term.put")));
+                body.appendChild(b);
+                body.appendChild(jrEl("small", "", tx("demo.term.enter")));
+            }
+            el.appendChild(body);
+            if (elTermOut) elTermOut.scrollTop = elTermOut.scrollHeight;
+        }
+        function onLessonClick(e) {
+            const b = e.target.closest("button");
+            if (!b || !elTermIn) return;
+            if (b.dataset.fold) { VoidOS.world.termFold = b.dataset.fold === "1"; renderLesson(); saveSoon(); }
+            if (b.dataset.put) { elTermIn.value = b.dataset.put; hintActivity(); }
+            elTermIn.focus({ preventScroll: true });
+        }
+
         function openFilesApp(path) {
             const w = WM.spawn("files", appTitle("files"), "app-files");
             if (!w) return;
@@ -4161,7 +4314,8 @@
             const bar = document.createElement("div");
             bar.className = "fm-bar";
             const up = document.createElement("button");
-            up.type = "button"; up.className = "fm-up"; up.textContent = "↑";
+            up.type = "button"; up.className = "fm-up"; up.textContent = "↑ " + tx("demo.app.files.up");
+            up.disabled = filesCwd === "/";
             up.addEventListener("click", function () {
                 filesCwd = filesCwd.replace(/\/[^/]+$/, "") || "/";
                 renderFiles(body);
@@ -4237,6 +4391,19 @@
             status.textContent = !file ? tx("demo.app.editor.pick")
                                : (file.readonly ? tx("demo.app.editor.ro") : tx("demo.app.editor.rw"));
             foot.appendChild(status);
+            /* a script is started from here too: `run <path>` by mouse */
+            if (file && file.runnable) {
+                const run = document.createElement("button");
+                run.type = "button"; run.className = "np-save np-run";
+                run.textContent = "▶ " + tx("demo.app.editor.run");
+                run.addEventListener("click", function () {
+                    playerActed();
+                    const res = osDo("run " + file.path);
+                    if (res.cls === "bad") status.textContent = res.lines[res.lines.length - 1].replace(/^\/\/ /, "");
+                    else WM.close("editor");
+                });
+                foot.appendChild(run);
+            }
             if (file && !file.readonly) {
                 const save = document.createElement("button");
                 save.type = "button"; save.className = "np-save";
@@ -4257,7 +4424,7 @@
             body.innerHTML = "";
             const box = document.createElement("form");
             box.className = "np-lock";
-            box.innerHTML = '<b></b><code></code><p></p><span class="row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"><button type="submit"></button></span><i aria-live="polite"></i>';
+            box.innerHTML = '<b></b><code></code><p></p><dl></dl><span class="row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"><button type="submit"></button></span><span class="under"><button type="button" class="notes"></button><i aria-live="polite"></i></span>';
             box.querySelector("b").textContent = tx("demo.secret.title");
             box.querySelector("code").textContent = path;
             box.querySelector("p").textContent = tx("demo.secret.lead");
@@ -4265,6 +4432,30 @@
             inp.placeholder = tx("demo.secret.input");
             inp.setAttribute("aria-label", tx("demo.secret.input"));
             box.querySelector("button").textContent = tx("demo.secret.go");
+            /* what he has brought to it so far; the reading of the word stays his */
+            const paint = function () {
+                const w = VoidOS.world, dl = box.querySelector("dl");
+                const word = !!w.visited["/home/operator/notes/00-old.txt"], key = !!(w.examined || {}).fusebox;
+                dl.innerHTML = "";
+                dl.appendChild(jrEl("dt", "ttl", tx("demo.secret.have")));
+                [["word", word, word && VoidOS.lockWord()], ["shift", key, key && tx("demo.secret.steps").replace("{n}", Secret.SHIFT)]].forEach(function (r) {
+                    const dd = jrEl("dd", r[1] ? "have" : "none");
+                    dd.appendChild(jrEl("span", "", tx("demo.secret." + r[0])));
+                    dd.appendChild(jrEl("b", "", r[1] ? r[2] : tx("demo.secret.none")));
+                    dl.appendChild(dd);
+                });
+                if (word && key) dl.appendChild(jrEl("dd", "abc", tx("demo.case.abc")));
+            };
+            box.paintClues = paint;
+            paint();
+            const more = box.querySelector(".notes");
+            more.textContent = tx("demo.secret.notes");
+            more.addEventListener("click", function () {
+                openJournal();
+                const c = elJrBody && elJrBody.querySelector(".jr-case");
+                /* only the card's own scroll: scrollIntoView would move the whole desk */
+                if (c) elJrBody.scrollTop = c.offsetTop - elJrBody.offsetTop;
+            });
             box.addEventListener("submit", function (e) {
                 e.preventDefault();
                 if (!inp.value.trim()) return;
@@ -4477,6 +4668,9 @@
             const s = WM.get("system");  if (s) renderSystem(s.body);
             const l = WM.get("logs");    if (l) renderLogs(l.body);
             const a = WM.get("alice");   if (a) renderAlice(a.body);
+            const n = elRoot.querySelector(".np-lock");
+            if (n && n.paintClues) n.paintClues();
+            renderLesson();
         }
 
         /* ------------------------------------------------------------ */
@@ -4519,11 +4713,13 @@
             if (e) e.preventDefault();
             if (!elTermIn || state.beats > 0) return;     // the camera is in the room
             hintActivity();
-            const raw = elTermIn.value;
+            let raw = elTermIn.value;
             elTermIn.value = "";
             const lay = elTermForm && elTermForm.querySelector(".desk-layout");
             if (lay) lay.classList.remove("on");
             if (!raw.trim()) return;
+            /* asked for help the way a person asks for it */
+            if (/^\s*(помощь|помоги|справка|команды|хелп|кӯмак|ёрӣ|фармонҳо|\?)\s*$/i.test(raw)) raw = "help";
             /* typed on a RU layout: say what the same keys spell on EN */
             if (/[А-Яа-яЁё]/.test(raw) && !/^\s*unlock\s/i.test(raw)) {
                 const latin = ruToLatin(raw);
@@ -4538,7 +4734,13 @@
             deskHistIdx = deskHistory.length;
             deskEcho(raw);
 
+            const known = !!Assist.lessons(VoidOS.world, VoidOS.cwd()).page;
             const res = osDo(raw);
+            if (res.cls !== "bad") {
+                Assist.note(VoidOS.world, raw);
+                if (!known) VoidOS.world.termDone = true;       // the closing words have been read
+            }
+            renderLesson();
             if (res.signal === "clear") { elTermOut.innerHTML = ""; paintMonitor(); return; }
             if (res.signal === "exit")  { standUp(); return; }
             if (res.signal === "look")  { standUp(); return; }
@@ -4551,7 +4753,11 @@
                 if (aloud && elTermOut) { elTermOut.appendChild(aloud); elTermOut.scrollTop = elTermOut.scrollHeight; }
             }
             updateDeskPrompt();
+            renderLesson();
             refreshDeskPanels();
+            /* the list is longer than the window: read it from its first line */
+            const said = elTermOut.querySelectorAll(".tl.echo");
+            if (/^\s*help\b/i.test(raw) && said.length) elTermOut.scrollTop = said[said.length - 1].offsetTop - elTermOut.offsetTop;
         }
 
         function updateDeskPrompt() {
@@ -5069,21 +5275,27 @@
            ------------------------------------------------------------
            He walks out through the airlock and it drops behind him. What is
            going wrong is one thing, and everybody in the scene says it: the
-           lock has broken loose from Alice and is feeding on the floor's
-           power to hold itself shut. She lets go of the door and it takes
-           more; he tells her to drop the door and keep the floor; there is
-           nothing left to keep it with. The meter on screen counts the same
-           power down, the lamps and the cracks run on it (VoidScene.setPower).
+           lock no longer listens to Alice and is pulling its current out of
+           the floor. She lets go of it and it will not let go of her; she is
+           losing the link to the circuit, and him with it; he tells her to
+           drop the door and hold the floor; there is nothing left to hold it
+           with. The meter on screen counts the same power down, the lamps and
+           the cracks run on it (VoidScene.setPower).
+
+           Both of them are frightened, and it has to be heard: raised voices,
+           short words, over the room (opts.loud). Nobody shrieks.
            ============================================================ */
         const END_LINES = [
-            /* line, who, where he looks (shot, s), the floor's power after it.
+            /* line, who, where he looks (shot, s), the floor's power after it;
+               loss: how much of her voice the failing link takes away;
+               noise: what the lock and the slab do meanwhile.
                The breath between two of them is the queue's (VOICE_GAP) */
             { id: "demo.end.ask",   who: "neikon", power: 0.92 },
-            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64 },
-            { id: "demo.end.let",   who: "neikon", power: 0.52 },
-            { id: "demo.end.split", who: "alice",  shot: ["door", 1.0],  power: 0.31, torn: true },
-            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17 },
-            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06 }
+            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64, noise: ["buzz"] },
+            { id: "demo.end.let",   who: "neikon", power: 0.52, noise: ["creak"] },
+            { id: "demo.end.lost",  who: "alice",  shot: ["door", 1.0],  power: 0.31, noise: ["arc"], loss: 1 },
+            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17, noise: ["crack"] },
+            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06, noise: ["breaker", "creak"], loss: 0.5 }
         ];
         /* the lock's own read-out: what it holds, and what that costs the floor */
         function lockHud(power) {
@@ -5113,16 +5325,16 @@
                     if (!on()) return null;
                     const text = tx(l.id);
                     return VoiceQueue.playStep({
-                        id: l.id, subtitle: text, speaker: l.who, opts: l.torn ? { double: true } : null,
+                        id: l.id, subtitle: text, speaker: l.who, opts: { loud: true, loss: l.loss || 0 },
                         onStart: function () {
                             if (!on()) return;
                             proSub(text, l.who);
-                            if (l.torn && elVoidSub) { elVoidSub.classList.add("torn"); elVoidSub.setAttribute("data-text", text); }
+                            if (l.loss === 1 && elVoidSub) { elVoidSub.classList.add("torn"); elVoidSub.setAttribute("data-text", text); }
                             if (l.shot) VoidScene.endShot(l.shot[0], l.shot[1]);
                             VoidScene.setPower(l.power);
                             lockHud(l.power);
-                            if (GA) { if (n === 1) GA.buzz(); if (n === 3) GA.arc(); if (n === 4) GA.creak(); if (n === 5) GA.breaker(); GA.heart(84 + n * 9); }
-                            if (n >= 3) shake(false);
+                            if (GA) { (l.noise || []).forEach(function (s) { GA[s](0.6); }); GA.heart(96 + n * 12); }
+                            if (n >= 2) shake(n === 5);
                             if (l.who === "alice") logEvent("bad", "core0 :: " + text);
                         }
                     });
@@ -5180,7 +5392,7 @@
                         proSub("");
                         lockHud(null);
                         shake(true);
-                        if (GA) { GA.crack(1.6); GA.windStart(); GA.fall(); }
+                        if (GA) { GA.crack(1.6); GA.windStart(); GA.fall(); GA.gasp(); }
                         try { Audio.playGhost(); } catch (e) {}
                     }
                     if (name === "black") {
@@ -5696,18 +5908,19 @@
             refreshGutter();
         }
 
-        /* [ ПОЧЕМУ ТАК ]: the engineer's memo for this file — why the machine
-           counts from 0, what one turn of the loop does, = against == — two
-           or three lines (demo.memo.*, 10d-ui-strings.js). It explains the
-           notation and never the fix, so it is there on every difficulty. */
+        /* [ ПОЧЕМУ ТАК ]: a page of the notebook he kept while he was teaching
+           himself to program — why counting starts at 0, what one turn of the
+           loop does, = against ==, and how this very language writes it
+           (demo.memo.*, 10d-ui-strings.js). It explains the notation and never
+           the fix, so it is there on every difficulty. */
         function renderMemo() {
             const btn = document.getElementById("dgEdMemoBtn"), task = state.edTask;
-            const key = task && Assist.memoKey(task.id, task.lang);
-            if (btn) { btn.hidden = !key; btn.classList.toggle("on", !!key && !!state.edMemo); btn.setAttribute("aria-pressed", state.edMemo ? "true" : "false"); }
+            const page = task && Assist.memoPage(task.id, task.lang);
+            if (btn) { btn.hidden = !page; btn.classList.toggle("on", !!page && !!state.edMemo); btn.setAttribute("aria-pressed", state.edMemo ? "true" : "false"); }
             if (!elEdMemo) return;
-            elEdMemo.hidden = !key || !state.edMemo;
-            if (!elEdMemo.hidden) elEdMemo.innerHTML = '<b class="mm-head">' + tx("demo.memo.head") + "</b>" +
-                tx(key).split("|").map(function (p) { return "<p>" + p + "</p>"; }).join("");
+            elEdMemo.hidden = !page || !state.edMemo;
+            if (!elEdMemo.hidden) elEdMemo.innerHTML = '<span class="mm-head">' + tx("demo.memo.head") + '</span><p class="mm-sheet">' + tx(page.sheet) + "</p>" +
+                page.notes.map(tx).join("|").split("|").map(function (p) { return "<p>" + p + "</p>"; }).join("");
         }
         /* the faulty rows as bands behind the code; `local` attachment makes
            them scroll with the text */
