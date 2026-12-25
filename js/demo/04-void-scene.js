@@ -1298,89 +1298,54 @@
             dropLock();
         }
 
-        /* ---------- THE THRESHOLD: the ending, on his own feet --------------
-           Through the open airlock the building seems to go on: 14 m of
-           concrete with a dim doorway at the far end. One step past the frame
-           he is stopped, and the passage ahead comes apart from the far end
-           towards him: it was never built, there is only the deck he stands
-           on, a torn mesh and nothing. The demo runs what is said (06-demo.js,
-           endTalk), turning his head with endShot() and running the deck's
-           buffer down with setPower(1 … 0): the lamps brown out, the cracks
-           spread, the tremor grows. endCue("part") and the deck drops out of
-           its mesh piece by piece, from the lip to his feet; endCue("fall")
-           and he is gone with it.
-           Beats go to opts.onBeat: "onBridge", "stop", "talk", "part",
+        /* ---------- THE CORRIDOR: the ending, on his own feet --------------
+           Past the opened airlock the building seems to go on: 14 m of dark
+           concrete with a dim doorway at the far end. At 7.5 m the airlock
+           slams behind him and he turns to it. The lock is feeding itself
+           from the floor's power: the demo runs that exchange (06-demo.js,
+           playEnding), moving the camera with endShot() and draining the
+           bridge with setPower(1 … 0) — the lamps brown out, the cracks
+           spread, the tremor grows. endCue("fall") and the floor is gone.
+           Beats go to opts.onBeat: "onBridge", "slam", "talk", "crack",
            "fall", "black"; onDone at the end. */
-        const BRIDGE_LEN = 14, BRIDGE_W = 2.6, BRIDGE_STOP_AT = 0.85, BRIDGE_TILE = 1.0;
-        const BRIDGE_DECK = 4;                // tiles that are really there
-        const BRIDGE_WAIT = 45;               // s — if he stalls in the doorway, it starts without the step
-        const BRIDGE_TALK = 60;               // s — the deck does not wait for a voice that never came
-        const PART_T = 1.9;                   // s from the first piece to the mesh alone
-        const DRIVE = [1.16, 1.34, 1.72];     // the airlock's drive, on the right wall: x, y, metres past the frame
+        const BRIDGE_LEN = 14, BRIDGE_W = 2.6, BRIDGE_SLAM_AT = 7.5, BRIDGE_TILE = 1.0;
+        const BRIDGE_WAIT = 45;               // s — if he stalls out there, the door decides
+        const BRIDGE_TALK = 60;               // s — the floor does not wait for a voice that never came
         const bridge = {
             active: false, t: 0, beats: {}, onBeat: null, onDone: null,
-            stopT: -1, shot: null, power: 1, powerT: 1, cues: {}, hold: null, wire: false,
-            partT: -1, cells: null, bits: [], fallT: -1, fade: 0, vy: 0
+            slamT: -1, shot: null, power: 1, powerT: 1, cues: {}, hold: null, wire: false,
+            fallT: -1, fade: 0, vy: 0, shut: 0, tiles: []
         };
         function playBridge(o) {
             o = o || {};
             bridge.active = true; bridge.t = 0; bridge.beats = {};
             bridge.onBeat = o.onBeat || null; bridge.onDone = o.onDone || null;
-            bridge.stopT = -1; bridge.shot = null; bridge.power = 1; bridge.powerT = 1; bridge.cues = {}; bridge.hold = null; bridge.wire = false;
-            bridge.partT = -1; bridge.cells = null; bridge.bits = [];
-            bridge.fallT = -1; bridge.fade = 0; bridge.vy = 0;
+            bridge.slamT = -1; bridge.shot = null; bridge.power = 1; bridge.powerT = 1; bridge.cues = {}; bridge.hold = null; bridge.wire = false;
+            bridge.fallT = -1; bridge.fade = 0; bridge.vy = 0; bridge.shut = 0;
+            bridge.tiles = [];
+            for (let i = 0; i < BRIDGE_LEN / BRIDGE_TILE; i++) bridge.tiles.push({ y: 0, vy: 0, drop: false, spin: 0 });
             Object.keys(enabled).forEach(function (k) { enabled[k] = false; });
             guideId = "bridge";
         }
-        /* "part": the deck comes apart under him; "fall": the last word has been said */
+        /* "fall": the last word has been said */
         function endCue(name) { bridge.cues[name] = true; }
-        /* how much the deck's buffer has left, 1 … 0; it gets there in ~1 s */
+        /* how much power the bridge has left, 1 … 0; it gets there in ~1 s */
         function setPower(k) { bridge.powerT = Math.max(0, Math.min(1, +k || 0)); }
-        /* where he looks: "ahead" (down the passage), "edge" (where the deck
-           ends), "drive" (the motor on the wall), "floor" (the deck before
-           his feet), "gap" (straight down). He does not walk any more. */
-        function endShot(name, dur, out) {
+        /* where he looks: "door" (the shut airlock), "lock" (closer, at the
+           bolt bar), "floor" (between his feet), "gap" (down, past his toes) */
+        function endShot(name, dur) {
             const h = bridge.hold;
             if (!h) return;
             const zN = -wstate.room.d + 2.4;
-            const eye = [Math.max(-0.45, Math.min(0.45, h.x)), EYE_H, zN - 1.15];
-            const at = { ahead: [0, 1.50, zN - 9], edge: [0, 0, zN - BRIDGE_DECK - 0.4], drive: [DRIVE[0], DRIVE[1], zN - DRIVE[2]],
-                         floor: [eye[0] * 0.5, 0, eye[2] - 1.15], gap: [eye[0], 0, eye[2] - 0.45] }[name];
-            if (!at) return;
+            const step = { door: 0, lock: 1.5, floor: 1.5, gap: 1.5 }[name] || 0;
+            const eye = [h.x * (step ? 0.4 : 1), EYE_H, Math.min(zN - 3.2, h.z + step)];
+            const at = name === "floor" ? [eye[0] * 0.5, 0, eye[2] + 1.15]
+                     : (name === "gap" ? [eye[0], 0, eye[2] + 0.55]
+                     : [DOOR[0], name === "lock" ? 1.62 : 1.75, zN - 0.2]);
             const a = beatLookAngles(eye, at);
             const from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw, pitch: h.pitch };
             bridge.shot = { from: from, to: { x: eye[0], y: eye[1], z: eye[2], yaw: beatNearYaw(from.yaw, a.yaw), pitch: a.pitch },
-                            k: 0, dur: Math.max(0.05, dur || 1), out: !!out };
-        }
-        /* how much of tile i of the passage is there, 1 … 0. The far ones go
-           as he stops, the deck when it is told to part, his own tile last */
-        function tileLeft(i) {
-            if (i >= BRIDGE_DECK) return bridge.stopT < 0 ? 1 : 1 - sm(0, 0.55, bridge.stopT - 0.30 - (BRIDGE_LEN - 1 - i) * 0.10);
-            if (bridge.partT < 0) return 1 - 0.42 * sm(0.25, 1, 1 - bridge.power) * (0.55 + 0.45 * i / BRIDGE_DECK);      // holes in it, more with every per cent
-            return 0.60 - 0.60 * sm(0, 0.8, bridge.partT / PART_T * 1.8 - (BRIDGE_DECK - 1 - i) * 0.25);
-        }
-        /* the mesh the far tiles leave behind thins out into nothing */
-        function tileGone(i) { return i >= BRIDGE_DECK + 3 && bridge.stopT > 0.30 + (BRIDGE_LEN - 1 - i) * 0.10 + 0.75; }
-        function stepDeck(dt) {
-            if (bridge.partT < 0) return;
-            const zN = -wstate.room.d + 2.4, c = ROT_CELL;
-            if (!bridge.cells) {
-                bridge.cells = [];
-                for (let x = -BRIDGE_W / 2 + c / 2; x < BRIDGE_W / 2; x += c) for (let d = c / 2; d < BRIDGE_DECK; d += c) {
-                    const far = d / BRIDGE_DECK;
-                    bridge.cells.push({ x: x, z: zN - d, at: PART_T * Math.min(1, 0.05 + 0.80 * (1 - far) + 0.15 * prand(x * 13, d * 7)) });
-                }
-            }
-            bridge.partT += dt;
-            bridge.cells = bridge.cells.filter(function (q) {
-                if (bridge.partT < q.at) return true;
-                bridge.bits.push({
-                    x: q.x, y: -0.06, z: q.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.2 - Math.random() * 0.5, vz: (Math.random() - 0.5) * 0.4,
-                    rx: 0, ry: 0, rz: 0, wx: (Math.random() - 0.5) * 4, wy: (Math.random() - 0.5) * 3, wz: (Math.random() - 0.5) * 4,
-                    s: c, c: [0.15, 0.16, 0.17], t: 0, life: 4.5, g: 0.9
-                });
-                return false;
-            });
+                            k: 0, dur: Math.max(0.05, dur || 1) };
         }
         function bbeat(name) {
             if (bridge.beats[name]) return;
@@ -1395,41 +1360,48 @@
             if (p > 0.4) bbeat("onBridge");
             /* by distance, or — if he stands there hesitating — by time.
                Never while he is still in the room. */
-            if (bridge.stopT < 0 && p > 0.4 && (p >= BRIDGE_STOP_AT || bridge.t > BRIDGE_WAIT)) { bridge.stopT = 0; bbeat("stop"); }
-            if (bridge.stopT < 0) return false;
+            if (bridge.slamT < 0 && p > 0.4 && (p >= BRIDGE_SLAM_AT || bridge.t > BRIDGE_WAIT)) { bridge.slamT = 0; bbeat("slam"); }
+            if (bridge.slamT < 0) return false;
             if (!bridge.hold) {
                 bridge.hold = { x: cam.x, y: cam.y, z: cam.z,
                                 yaw: Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)), pitch: cam.pitch };
                 resetInput();
-                endShot("ahead", 1.0, true);                       // the step he is in runs out by itself
             }
-            bridge.stopT += dt;
+            bridge.slamT += dt;
+            bridge.shut = Math.min(1, bridge.shut + dt * 5.5);     // it comes down fast
             const h = bridge.hold;
             if (bridge.fallT < 0) {
-                if (bridge.stopT > 1.75) bbeat("talk");             // by then there is nothing ahead of him
-                if (bridge.cues.part && bridge.partT < 0) { bridge.partT = 0; bbeat("part"); }
+                /* the leaf comes down behind him: he turns to it */
+                if (bridge.slamT > 0.35 && !bridge.beats.turned) { bridge.beats.turned = true; endShot("door", 1.25); }
+                if (bridge.slamT > 1.35) bbeat("talk");
                 const sh = bridge.shot;
                 if (sh) {
                     sh.k = Math.min(1, sh.k + dt / sh.dur);
-                    const e = sh.out ? 1 - Math.pow(1 - sh.k, 3) : sh.k * sh.k * (3 - 2 * sh.k), a = sh.from, b = sh.to;
+                    const e = sh.k * sh.k * (3 - 2 * sh.k), a = sh.from, b = sh.to;
                     ["x", "y", "z", "yaw", "pitch"].forEach(function (p) { h[p] = a[p] + (b[p] - a[p]) * e; });
                     if (sh.k >= 1) bridge.shot = null;
                 }
                 bridge.power += (bridge.powerT - bridge.power) * Math.min(1, dt * 2.2);
                 /* the floor holds; the tremor grows as the power goes */
-                const amp = (1 - bridge.power) * 0.011 + (bridge.partT < 0 ? 0 : 0.010);
+                const amp = (1 - bridge.power) * 0.013 + Math.max(0, 0.5 - bridge.slamT) * 0.07;
                 cam.x = h.x + Math.sin(bridge.t * 31) * amp;
                 cam.y = h.y + Math.sin(bridge.t * 47 + 1) * amp + Math.sin(bridge.t * BREATH_W) * 0.005;
                 cam.z = h.z;
                 cam.yaw = h.yaw; cam.pitch = h.pitch;
                 cam.roll = Math.sin(bridge.t * 0.9) * 0.006;
-                stepDeck(dt); stepBits(bridge.bits, dt);
-                if (!bridge.cues.fall && bridge.stopT < BRIDGE_TALK) return true;
-                bridge.partT = Math.max(bridge.partT, PART_T);      // whatever is left goes with him
+                if (!bridge.cues.fall && bridge.slamT < BRIDGE_TALK) return true;
                 bridge.fallT = 0; bridge.vy = 0; bridge.wire = true;
+                bbeat("crack");
+                for (let i = 0; i < bridge.tiles.length; i++) {
+                    const tl = bridge.tiles[i];
+                    tl.drop = true; tl.vy = -Math.random() * 1.4;
+                }
                 bbeat("fall");
             }
-            stepDeck(dt); stepBits(bridge.bits, dt);
+            for (let i = 0; i < bridge.tiles.length; i++) {
+                const tl = bridge.tiles[i];
+                tl.vy -= GRAVITY * 0.7 * dt; tl.y += tl.vy * dt; tl.spin += dt * (0.8 + (i % 3) * 0.5);
+            }
             /* the fall: gravity, the head going over, a slow tumble */
             bridge.fallT += dt;
             const ft = bridge.fallT;
@@ -3066,7 +3038,7 @@
                 nz = Math.max(-rm2.d + 3.1, Math.min(1.8, res[1]));
                 if (bridge.active) {
                     /* the doorway (3 m) and the span (BRIDGE_W) are the only
-                       way north */
+                       way north; once the airlock is shut, there is no back */
                     const zN2 = -rm2.d + 2.4;
                     /* Through the doorway only. Inside its width (or once he is
                        already in the frame or out on the span) the north-wall
@@ -3078,6 +3050,7 @@
                         const half = (freeZ < zN2 - 0.3 ? BRIDGE_W / 2 : 1.3) - 0.28;
                         nx = Math.max(-half, Math.min(half, freeX));
                         nz = Math.max(zN2 - BRIDGE_LEN + 0.6, Math.min(1.8, freeZ));
+                        if (bridge.shut > 0 && nz > zN2 - 0.6) nz = zN2 - 0.6;
                     }
                 }
 
@@ -3515,14 +3488,13 @@
                    metres. As wireframe it is the same boxes drawn with the
                    compiler's lattice (kind 9). */
                 if (bridge.active || wstate.door === "open" || leaf > 0.001) {
-                    const U9 = progScene.u, there = bridge.active && bridge.stopT >= 0;
-                    /* a piece as it stands: concrete in the hall's light; on its
-                       way out, the same concrete dropping out of its mesh (kind 9) */
-                    let left = 1;
-                    const part = function (x, y, z, sx, sy, sz, c) {
-                        const solid = left > 0.995 && !bridge.wire;
-                        if (!solid) gl.uniform1f(U9.uCompile, bridge.wire ? Math.min(left, 0) : left);
-                        drawSolid(mMul(mTranslate(x, y, z), mScale(sx, sy, sz)), solid ? 1 : 9, c, bufCube, 36);
+                    const wire = bridge.active && bridge.wire;
+                    const kind = wire ? 9 : 1, cyan = [0.12, 0.14, 0.16];
+                    if (wire) gl.uniform1f(progScene.u.uCompile, 0);
+                    const part = function (x, y, z, sx, sy, sz, c, rot) {
+                        let m = mTranslate(x, y, z);
+                        if (rot) m = mMul(m, rot);
+                        drawSolid(mMul(m, mScale(sx, sy, sz)), kind, wire ? cyan : c, bufCube, 36);
                     };
                     const half = BRIDGE_W / 2 + 0.1;
                     /* its own three ceiling lamps, dying toward the far end;
@@ -3530,18 +3502,19 @@
                     const lamp = function (u, i, depth, power) {
                         gl.uniform3f(u, 0, 2.9, zN - depth); gl.uniform1f(i, power);
                     };
-                    /* the buffer is what they burn on: they brown out and stutter */
+                    /* the lock is drinking their power: they brown out and stutter */
                     const pw = bridge.active ? bridge.power : 1;
-                    const sag = pw * (pw > 0.9 || Math.sin(t * 23) * Math.sin(t * 7.1) > -0.5 * pw ? 1 : 0.35) + 0.15;
-                    lamp(U9.uL0, U9.uI0, 2.0, 0.85 * sag);
-                    lamp(U9.uL1, U9.uI1, 7.5, 0.55 * sag * (there ? tileLeft(7) : 1));
-                    lamp(U9.uL2, U9.uI2, 13.4, 0.40 * sag * (there ? tileLeft(13) : 1));
+                    const sag = pw * (pw > 0.9 || Math.sin(t * 23) * Math.sin(t * 7.1) > -0.5 * pw ? 1 : 0.35) + 0.07;
+                    lamp(progScene.u.uL0, progScene.u.uI0, 2.0, 0.85 * sag);
+                    lamp(progScene.u.uL1, progScene.u.uI1, 7.5, 0.55 * sag);
+                    lamp(progScene.u.uL2, progScene.u.uI2, 13.4, 0.40 * sag);
                     for (let i = 0; i < BRIDGE_LEN / BRIDGE_TILE; i++) {
-                        if (there && tileGone(i)) continue;
+                        const tl = bridge.active ? bridge.tiles[i] : null;
+                        const y = tl ? tl.y : 0;
                         const zc = zN - BRIDGE_TILE * (i + 0.5);
-                        left = there ? tileLeft(i) : 1;
-                        part(0, -0.1, zc, BRIDGE_W, 0.2, BRIDGE_TILE * 0.985, i % 2 ? [0.105, 0.11, 0.115] : [0.095, 0.10, 0.105]);
-                        if (i < BRIDGE_DECK && there) left = bridge.partT < 0 ? 1 : Math.max(left, bridge.wire ? 0 : 0.35);        // the walls hold longer than the floor
+                        const rot = tl && tl.drop ? mMul(mRotX(tl.spin * 0.7), mRotZ(tl.spin * (i % 2 ? 0.5 : -0.5))) : null;
+                        if (y > -80) part(0, -0.1 + y, zc, BRIDGE_W, 0.2, BRIDGE_TILE * 0.985,
+                                          i % 2 ? [0.105, 0.11, 0.115] : [0.095, 0.10, 0.105], rot);
                         part(-half, 1.6, zc, 0.2, 3.4, BRIDGE_TILE, [0.115, 0.125, 0.13]);
                         part(half, 1.6, zc, 0.2, 3.4, BRIDGE_TILE, [0.115, 0.125, 0.13]);
                         part(0, 3.38, zc, BRIDGE_W + 0.4, 0.18, BRIDGE_TILE, [0.07, 0.075, 0.08]);
@@ -3552,27 +3525,31 @@
                         }
                     }
                     /* the far wall and the doorway he thinks he is walking to */
-                    left = there ? tileLeft(BRIDGE_LEN - 1) : 1;
-                    if (left > 0.01) {
-                        const ze = zN - BRIDGE_LEN - 0.1;
-                        part(0, 1.6, ze, BRIDGE_W + 0.4, 3.4, 0.2, [0.07, 0.075, 0.08]);
-                        part(0, 1.15, ze + 0.12, 1.0, 2.3, 0.05, [0.30, 0.22, 0.11]);
-                        part(0, 1.12, ze + 0.15, 0.78, 2.2, 0.04, [0.02, 0.02, 0.025]);
-                        part(0, 2.55, ze + 0.15, 0.34, 0.08, 0.04, [0.75, 0.52, 0.18]);
-                    }
-                    /* the drive: a motor on the right wall, its shaft and its
-                       cable going back to the leaf, and a pull handle */
-                    left = bridge.wire ? 0 : 1;
-                    const mz = zN - DRIVE[2], mx = DRIVE[0], my = DRIVE[1];
-                    part(mx + 0.06, my, mz, 0.16, 0.52, 0.62, [0.17, 0.19, 0.20]);
-                    part(mx - 0.05, my + 0.02, mz + 0.05, 0.10, 0.34, 0.34, [0.24, 0.26, 0.27]);
-                    part(mx - 0.02, my + 0.02, mz + 0.72, 0.07, 0.07, 0.86, [0.30, 0.32, 0.33]);      // the shaft to the frame
-                    part(mx + 0.08, my + 0.20, mz + 0.76, 0.03, 0.03, 0.94, [0.05, 0.055, 0.06]);
-                    part(mx - 0.13, my - 0.02, mz - 0.20, 0.03, 0.30, 0.03, [0.42, 0.30, 0.08]);      // the handle
-                    [-0.17, 0.13].forEach(function (y) { part(mx - 0.08, my + y, mz - 0.20, 0.12, 0.03, 0.03, [0.42, 0.30, 0.08]); });
-                    if (bridge.bits.length) { gl.uniform1f(U9.uCompile, 0.985); drawBits(bridge.bits); }
-                    roomLamps();
+                    const ze = zN - BRIDGE_LEN - 0.1;
+                    part(0, 1.6, ze, BRIDGE_W + 0.4, 3.4, 0.2, [0.07, 0.075, 0.08]);
+                    part(0, 1.15, ze + 0.12, 1.0, 2.3, 0.05, [0.30, 0.22, 0.11]);
+                    part(0, 1.12, ze + 0.15, 0.78, 2.2, 0.04, [0.02, 0.02, 0.025]);
+                    part(0, 2.55, ze + 0.15, 0.34, 0.08, 0.04, [0.75, 0.52, 0.18]);
                 }
+                /* fractures creeping out from under his feet, floor still whole */
+                if (bridge.active && bridge.hold && !bridge.wire) {
+                    const g = 1 - bridge.power;
+                    gl.uniform1f(progScene.u.uCompile, 0);
+                    for (let i = 0; i < Math.floor(g * 11); i++) {
+                        const side = i % 2 ? 1 : -1;
+                        drawSolid(mMul(mMul(mTranslate(bridge.hold.x + side * (0.18 + i * 0.09), 0.012,
+                                                       bridge.hold.z + (i % 3 - 1) * 0.55 * i * 0.4), mRotY(i * 1.3)),
+                                       mScale(0.10 + 0.5 * g, 1, 0.25 + 1.5 * g)), 9, [0.1, 0.1, 0.1], bufQuadXZ, 6);
+                    }
+                }
+                if (bridge.shut > 0) {
+                    /* the blast door, dropping into the 3 m gap behind him */
+                    const leafY = 1.6 + (1 - bridge.shut) * 3.3;
+                    drawSolid(mMul(mTranslate(dx, leafY, zN), mScale(2.6, 3.2, 0.36)), 1, [0.13, 0.15, 0.17], bufCube, 36);
+                    drawSolid(mMul(mTranslate(dx, leafY, zN - 0.2), mScale(2.2, 0.14, 0.06)), 1, [0.42, 0.30, 0.08], bufCube, 36);
+                }
+                roomLamps();
+
                 /* Knocked off its bracket and leaning on the west jamb. x is
                    2.10 out so it sits clear of the 3.0 m doorway gap and the
                    player never walks through it. */
@@ -3602,13 +3579,11 @@
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.depthMask(false);
-            /* the drive's pilot: green, coming up as the leaves part, and the
-               redder and the quicker the less there is left to hold with */
-            const pilot = bridge.wire ? 0 : bridge.active ? 1 : Math.max(0, leaf);
-            if (pilot > 0.001) {
-                const g = bridge.active ? 1 - bridge.power : 0, live = 0.65 + 0.35 * Math.sin(t * (4 + 12 * g));
-                glow(view, proj, [DRIVE[0] - 0.12, DRIVE[1] + 0.17, zN - DRIVE[2] + 0.18], [0.24, 0.24], g < 0.2 ? [0.20, 1.0, 0.45] : [1.0, 0.30, 0.12], (0.5 + 0.5 * g) * live * pilot);
-                glow(view, proj, [DRIVE[0] - 0.30, DRIVE[1], zN - DRIVE[2]], [1.6, 1.4], g < 0.2 ? [0.15, 0.8, 0.4] : [1.0, 0.22, 0.10], (0.10 + 0.16 * g * live) * pilot);
+            /* the lock on the shut leaf: red, and brighter for every watt it takes */
+            if (bridge.active && bridge.shut > 0.98) {
+                const grab = 0.35 + 0.65 * (1 - bridge.power), beatL = 0.7 + 0.3 * Math.sin(t * (4 + 9 * grab));
+                [-0.8, 0, 0.8].forEach(function (x) { glow(view, proj, [dx + x, 1.62, zN - 0.34], [0.7, 0.36], [1.0, 0.20, 0.10], grab * beatL); });
+                glow(view, proj, [dx, 1.62, zN - 0.5], [4.2, 2.6], [1.0, 0.16, 0.08], 0.28 * grab * beatL);
             }
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
             gl.useProgram(progScene.p);
@@ -5023,7 +4998,7 @@
             swimNow = leanNow = headOut = 0; sagNow[0] = sagNow[1] = sagNow[2] = 0;
             fans.forEach(function (f) { f.v = 0; f.out = 0; f.lit = 0; f.lift = 0; f.mode = "off"; });
             /* the bridge's black fade and fall outlived the run: the next one drew black */
-            bridge.active = false; bridge.fade = 0; bridge.partT = -1; bridge.cells = null; bridge.bits = []; bridge.stopT = -1; bridge.fallT = -1;
+            bridge.active = false; bridge.fade = 0; bridge.shut = 0; bridge.fallT = -1;
             bridge.hold = null; bridge.wire = false; bridge.onDone = null; bridge.onBeat = null;
             director = null;
             resetInput();
@@ -5203,7 +5178,6 @@
             playCutscene: playCutscene,
             playBridge: playBridge,
             endCue: endCue,
-            endFalling: function () { return bridge.fallT >= 0 || bridge.partT >= 0; },
             direct: direct, release: release, settled: settled, mode: mode, aim: aim, glance: glanceTo,
             wakeFace: wakeFace, wakeHold: wakeHold, wakeT: function () { return wk.t; }, WAKE_UP: WK_UP, knock: knock, knockEnd: knockEnd,
             onBridge: function () { return bridge.active; },

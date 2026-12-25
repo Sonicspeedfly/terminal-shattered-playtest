@@ -6051,30 +6051,31 @@
         /* ============================================================
            THE ENDING
            ------------------------------------------------------------
-           He takes one step out through the open airlock and is stopped at
-           the threshold: past it nothing has been drawn, and the passage he
-           saw from the hall comes apart in front of him. The voice is holding
-           the leaf open and the deck under his feet with what is left of her
-           buffer. The meter on screen counts it down, the lamps and the cracks
-           run on it (VoidScene.setPower). It overloads, the deck drops out of
-           its mesh from the lip to his feet, and he goes with it.
+           He walks out through the airlock and it drops behind him. What is
+           going wrong is one thing, and everybody in the scene says it: the
+           lock no longer listens to Alice and is pulling its current out of
+           the floor. She lets go of it and it will not let go of her; she is
+           losing the link to the circuit, and him with it; he tells her to
+           drop the door and hold the floor; there is nothing left to hold it
+           with. The meter on screen counts the same power down, the lamps and
+           the cracks run on it (VoidScene.setPower).
 
-           Tired and tense, never shouted. Four lines, the author's.
+           Both of them are frightened, and it has to be heard: raised voices,
+           short words, over the room (opts.loud). Nobody shrieks.
            ============================================================ */
         const END_LINES = [
-            /* line, who, where he looks (shot, s), what is left of the buffer after it;
-               turn: on these words he looks somewhere else (words, shot, s);
-               part: before this line the deck starts to go;
+            /* line, who, where he looks (shot, s), the floor's power after it;
                loss: how much of her voice the failing link takes away;
-               noise: what the drive and the deck do meanwhile.
+               noise: what the lock and the slab do meanwhile.
                The breath between two of them is the queue's (VOICE_GAP) */
-            { id: "demo.end.edge",  who: "alice",  shot: ["edge", 1.7],  power: 0.88 },
-            { id: "demo.end.drive", who: "neikon", shot: ["drive", 1.3], power: 0.72, noise: ["buzz"] },
-            { id: "demo.end.deck",  who: "alice",  shot: ["floor", 1.4], turn: [/… /, "drive", 1.1], power: 0.34, noise: ["creak"] },
-            { id: "demo.end.sorry", who: "alice",  shot: ["gap", 1.2],   power: 0, part: true, loss: 0.5 }
+            { id: "demo.end.ask",   who: "neikon", power: 0.92 },
+            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64, noise: ["buzz"] },
+            { id: "demo.end.let",   who: "neikon", power: 0.52, noise: ["creak"] },
+            { id: "demo.end.lost",  who: "alice",  shot: ["door", 1.0],  power: 0.31, noise: ["arc"], loss: 1 },
+            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17, noise: ["crack"] },
+            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06, noise: ["breaker", "creak"], loss: 0.5 }
         ];
-        const END_OVERLOAD = 900;                    // ms of it coming apart before she speaks
-        /* the drive's own read-out: who holds it, and what is left for the deck */
+        /* the lock's own read-out: what it holds, and what that costs the floor */
         function lockHud(power) {
             if (!elRoot) return;
             let el = elRoot.querySelector(".dg-lock-hud");
@@ -6099,18 +6100,6 @@
             let chain = Promise.resolve();
             END_LINES.forEach(function (l, n) {
                 chain = chain.then(function () {
-                    if (!on() || !l.part) return null;
-                    /* the overload: the read-out runs out, the deck starts to go */
-                    proSub("");
-                    VoidScene.setPower(0);
-                    lockHud(0);
-                    glitchWarning();
-                    if (GA) { GA.breaker(); GA.arc(); GA.crack(1.4); GA.shatter(0.8); }
-                    shake(true);
-                    VoidScene.endCue("part");
-                    VoidScene.endShot(l.shot[0], l.shot[1]);
-                    return new Promise(function (go) { setTimeout(go, END_OVERLOAD); });
-                }).then(function () {
                     if (!on()) return null;
                     const text = tx(l.id);
                     return VoiceQueue.playStep({
@@ -6118,21 +6107,26 @@
                         onStart: function () {
                             if (!on()) return;
                             proSub(text, l.who);
-                            if (!l.part) VoidScene.endShot(l.shot[0], l.shot[1]);
-                            const m = l.turn && l.turn[0].exec(text);
-                            if (m) setTimeout(function () { if (on() && !VoidScene.endFalling()) VoidScene.endShot(l.turn[1], l.turn[2]); }, (m.index + m[0].length) * 68);
+                            if (l.loss === 1 && elVoidSub) { elVoidSub.classList.add("torn"); elVoidSub.setAttribute("data-text", text); }
+                            if (l.shot) VoidScene.endShot(l.shot[0], l.shot[1]);
                             VoidScene.setPower(l.power);
                             lockHud(l.power);
-                            if (GA) { (l.noise || []).forEach(function (s) { GA[s](0.6); }); GA.heart(84 + n * 14); }
-                            if (n === 2) shake(false);
+                            if (GA) { (l.noise || []).forEach(function (s) { GA[s](0.6); }); GA.heart(96 + n * 12); }
+                            if (n >= 2) shake(n === 5);
                             if (l.who === "alice") logEvent("bad", "core0 :: " + text);
                         }
                     });
                 });
             });
             chain.then(function () {
-                /* a moment with nothing said, and nothing under him */
-                setTimeout(function () { if (on()) VoidScene.endCue("fall"); }, 380);
+                if (!on()) return;
+                VoidScene.setPower(0);
+                lockHud(0);
+                glitchWarning();
+                /* count from a painted frame, so a stall cannot eat the warning */
+                requestAnimationFrame(function () { requestAnimationFrame(function () {
+                    setTimeout(function () { if (on()) VoidScene.endCue("fall"); }, 420);
+                }); });
             });
         }
         function playEnding() {
@@ -6148,8 +6142,8 @@
 
             try { Audio.setAmbientIntensity(0); } catch (e) {}
 
-            /* He walks out himself (VoidScene.playBridge); the controls go
-               one step past the frame, where he is stopped. */
+            /* He walks out onto the bridge himself (VoidScene.playBridge);
+               the controls go only when the airlock comes down behind him. */
             VoiceQueue.preload(END_LINES.map(function (l) { return l.id; }));
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             neikonHush();
@@ -6160,14 +6154,19 @@
                 onBeat: function (name) {
                     if (/^(onBridge|talk|fall)$/.test(name)) emitJury("ending", { name: name });
                     if (name === "onBridge") {
-                        logEvent("warn", "sector :: airlock threshold");
+                        logEvent("warn", "sector :: corridor B, 14 m");
                     }
-                    if (name === "stop") {
-                        if (GA) { GA.creak(); GA.crackle(1.2); GA.shatter(0.45); GA.heart(78); }
-                        logEvent("bad", "sector :: nothing drawn past the deck");
+                    if (name === "slam") {
+                        if (GA) GA.slam();
+                        shake(true);
+                        logEvent("bad", "door0 :: sealed behind");
                     }
                     if (name === "talk") endTalk();
-                    if (name === "part") logEvent("bad", "sector :: deck is not solid");
+                    if (name === "crack") {
+                        if (GA) GA.crack(1);
+                        shake(false);
+                        logEvent("bad", "sector :: floor is not solid");
+                    }
                     if (name === "fall") {
                         proSub("");
                         lockHud(null);
@@ -6178,7 +6177,7 @@
                     if (name === "black") {
                         VoiceQueue.stop(300);
                         lockHud(null);
-                        if (elVoidSub) elVoidSub.classList.remove("on");
+                        if (elVoidSub) elVoidSub.classList.remove("on", "torn");
                         if (GA) GA.windStop(1.4);
                     }
                 },
