@@ -1534,6 +1534,7 @@
         let cwd = "/home/operator", cwdWas = cwd;       // the second one: `cd -`
         let history = [];
 
+        function operators() { return typeof PlaytestCredits !== "undefined" ? PlaytestCredits.file() : ""; }
         function buildFs(diff, tasks) {
             world.diff = diff;                 // ot() picks the texts of this difficulty
             const manPages = {
@@ -1565,6 +1566,8 @@
                        above the bug, which made the task a diff between two
                        adjacent lines; now the script only points here. */
                     "filters.conf": file(ot("filters"), { mode: "r--" }),
+                    /* the playtesters, as the system would keep them (js/core/12-credits.js) */
+                    "operators.thank": file(operators(), { mode: "r--" }),
                     core: dir({
                         "personality.cfg": file(coreCfg()),
                         "lucidity.state": file("<binary> 2.1 KiB — CORRUPT", { broken: true, mode: "r--" })
@@ -3184,6 +3187,8 @@
                 put("/dev/lamp2", "dev.lamp2");
                 put("/etc/void.conf", "conf");
                 put("/etc/filters.conf", "filters");
+                const op = lookup("/etc/operators.thank");
+                if (op) op.node.body = operators();
                 put("/home/operator/notes/00-old.txt", "note.old");
                 put("/var/log/recorder.log", "log.recorder");
                 if (world.remembered.sessions) put("/var/log/blackbox.log", "log.sessions");

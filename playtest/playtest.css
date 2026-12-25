@@ -33,6 +33,53 @@ body.pt .boot-menu .pt-minor { display: flex; gap: 10px; }
 body.pt .boot-menu .pt-minor .boot-btn { opacity: 0.7; font-size: 0.85em; flex: 1 1 auto; width: auto; min-width: 0; }
 body.pt .boot-menu .pt-minor .pt-lang { flex: 0 0 96px; justify-content: center; }
 
+/* ---- the bottom row: the thanks and the build ---- */
+.pt-foot {
+    position: absolute; left: 28px; bottom: 28px; z-index: 5;
+    display: flex; align-items: center; gap: 18px;
+    opacity: 0; animation: boot-fade-in 0.9s ease 1.4s forwards;
+}
+.pt-foot .boot-version { position: static; opacity: 1; animation: none; }
+.pt-thx {
+    padding: 9px 14px; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+    font: 700 12px/1.2 "Courier New", monospace; letter-spacing: 0.14em; color: var(--pt-cyan);
+    background: rgba(3, 8, 10, 0.5); border: 1px solid var(--pt-line);
+    transition: color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.pt-thx[hidden] { display: none; }
+.pt-thx:hover, .pt-thx:focus-visible { color: var(--pt-cyan-hi); border-color: var(--pt-cyan-hi); box-shadow: 0 0 14px rgba(126, 207, 196, 0.25); outline: none; }
+body.pt .boot-menu .pt-minor .pt-thx-in { display: none; }
+@media (max-width: 900px) {
+    /* no room for a row: the build goes back to its corner, the button joins the menu */
+    .pt-foot { display: contents; }
+    .pt-foot .boot-version { position: absolute; opacity: 0; animation: boot-fade-in 0.9s ease 0.1s forwards; }
+    .pt-thx { display: none; }
+    body.pt .boot-menu .pt-minor { gap: 8px; }
+    body.pt .boot-menu .pt-minor .boot-btn { padding-left: 6px; padding-right: 6px; letter-spacing: 0.06em; justify-content: center; }
+    body.pt .boot-menu .pt-minor .pt-thx-in { display: flex; order: 1; }
+    body.pt .boot-menu .pt-minor .pt-lang { flex: 0 0 64px; order: 2; }
+}
+
+/* ---- the window behind it: the playtesters first, the credits under them ---- */
+.pt-thanks .pt-panel { width: min(700px, 100%); display: flex; flex-direction: column; overflow: hidden; background-color: rgba(3, 8, 10, 0.985); }
+.pt-thanks-body { flex: 0 1 auto; min-height: 0; overflow: auto; padding-right: 6px; outline: none; }
+.pt-thanks .op-title { font-size: 14px; letter-spacing: 0.12em; }
+.pt-thanks .op-list { display: grid; gap: 14px; margin: 16px 0; }
+.pt-thanks .op-list li { padding-left: 14px; border-left: 1px solid rgba(91, 231, 255, 0.35); }
+.pt-thanks .op-handle { font-size: 15.5px; }
+.pt-thanks .op-note, .pt-thanks .op-all { text-wrap: pretty; }
+.pt-thanks .op-note { margin-top: 2px; font-size: 12.5px; line-height: 1.55; color: rgba(230, 240, 242, 0.82); }
+.pt-thanks .op-all { font-size: 12.5px; line-height: 1.55; }
+.pt-thanks .op-crew { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--pt-line); }
+.pt-thanks .op-crew .op-title { font-size: 12px; color: var(--pt-dim); text-shadow: none; }
+.pt-thanks .op-crew dl { margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+.pt-thanks .op-crew dt { font-size: 11px; letter-spacing: 0.1em; color: var(--pt-dim); }
+.pt-thanks .op-crew dd { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--pt-ink); }
+.pt-thanks .pt-back { flex: 0 0 auto; }
+@media (max-width: 620px) {
+    .pt-thanks .op-crew dl { grid-template-columns: 1fr; }
+}
+
 /* the interface's own scale (js/core/11b-ui-scale.js) reaches these layers too */
 .pt-drawer, .fb, .pt-cine .pt-back { zoom: var(--ui, 1); --vu: var(--ui-vu, 1); }
 

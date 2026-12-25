@@ -3232,6 +3232,23 @@
         margin: 90px auto 0; max-width: 520px;
         font-size: 13px; line-height: 1.7; color: var(--amber);
     }
+    /* the playtesters (js/core/12-credits.js): the same block in the roll and
+       in the window of the title screen (playtest/playtest.css) */
+    .op-title {
+        margin: 0; font: 400 14px/1.6 "Courier New", monospace; letter-spacing: 0.16em;
+        color: var(--amber, #ffb454); text-shadow: 0 0 14px rgba(255, 180, 84, 0.28);
+    }
+    .op-list { list-style: none; margin: 0; padding: 0; }
+    .op-handle {
+        display: block; font: 700 17px/1.4 "Courier New", monospace; letter-spacing: 0.06em;
+        color: var(--cyan, #5be7ff); text-shadow: 0 0 12px rgba(91, 231, 255, 0.32);
+    }
+    .op-note { display: block; margin-top: 4px; font: 13px/1.65 "Courier New", monospace; color: rgba(246, 236, 236, 0.80); }
+    .op-all { margin: 0; font: 13px/1.7 "Courier New", monospace; color: var(--amber, #ffb454); }
+    .demo-game .dg-cr-thanks { margin-top: 90px; }
+    .demo-game .dg-cr-thanks .op-title { padding: 18px 0; border: solid rgba(255, 180, 84, 0.35); border-width: 1px 0; font-size: 15px; }
+    .demo-game .dg-cr-thanks .op-list { margin: 44px 0 48px; display: grid; gap: 34px; }
+    .demo-game .dg-cr-thanks .op-note, .demo-game .dg-cr-thanks .op-all { max-width: 540px; margin-left: auto; margin-right: auto; text-wrap: balance; }
     .demo-game .dg-cr-secret {
         position: absolute; left: 50%; top: 50%;
         width: min(620px, calc(86vw / var(--vu, 1))); transform: translate(-50%, -50%);

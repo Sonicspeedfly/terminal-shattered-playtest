@@ -25,6 +25,9 @@
                                   architecture notes
      [ ОСТАВИТЬ ОТЗЫВ ]           the survey (feedback.js), also ?feedback=1
 
+     [ БЛАГОДАРНОСТИ ]            the bottom row, next to the build number: the
+                                  playtesters and the credits (js/core/12-credits.js)
+
    Built into a playtest folder by tools/build-playtest.js, which adds
    this file, playtest.css, feedback-config.js and feedback.js to the
    game's own index.html and sets <body class="pt">.
@@ -39,7 +42,7 @@
                 newTitle: "НОВАЯ ИГРА", newLead: "У вас есть незаконченное прохождение: {save}. Новая игра заменит его, когда вы дойдёте до комнаты с терминалом. До этого момента старое сохранение цело.",
                 newGo: "НАЧАТЬ ЗАНОВО И ВЫБРАТЬ СЛОЖНОСТЬ", newCont: "ПРОДОЛЖИТЬ СТАРОЕ", sandbox: "ТЕСТОВЫЙ ПОЛИГОН // SANDBOX", trailer: "ТРЕЙЛЕР",
                 archive: "СЕКРЕТНЫЕ ДАМПЫ // АРХИВ", feedback: "ОСТАВИТЬ ОТЗЫВ", settings: "настройки",
-                version: "playtest build · спасибо, что тестируете",
+                version: "playtest build {n} · спасибо, что тестируете",
                 back: "[ Вернуться в меню · ESC ]",
                 sbTitle: ">_ ТЕСТОВЫЙ ПОЛИГОН",
                 sbLead: "проверить отдельные механики без сюжета: комнату и задачи терминала на любой сложности, ИИ-стенд голосового ядра.",
@@ -62,7 +65,7 @@
                 newTitle: "NEW GAME", newLead: "You have an unfinished run: {save}. A new game replaces it once you reach the room with the terminal. Until then the old save is safe.",
                 newGo: "START OVER AND PICK A DIFFICULTY", newCont: "CONTINUE THE OLD ONE", sandbox: "TEST POLYGON // SANDBOX", trailer: "TRAILER",
                 archive: "SECRET DUMPS // ARCHIVE", feedback: "LEAVE FEEDBACK", settings: "settings",
-                version: "playtest build · thank you for testing",
+                version: "playtest build {n} · thank you for testing",
                 back: "[ Back to menu · ESC ]",
                 sbTitle: ">_ TEST POLYGON",
                 sbLead: "try single mechanics without the story: the room and the terminal tasks on any difficulty, the core's AI bench.",
@@ -88,7 +91,7 @@
         T.tj_col = T.tj;
         const DIFFS = [["easy", "Python"], ["medium", "C++"], ["hard", "C"]];
 
-        let menuMode = true, idleTimer = 0, cine = null, drawer = null, sbDiff = "medium";
+        let menuMode = true, idleTimer = 0, cine = null, drawer = null, backTo = null, sbDiff = "medium";
 
         function loc() { return (typeof settingsState !== "undefined" && settingsState.locale) || "ru"; }
         function s(k) { const l = T[loc()] || T.ru; return l[k] != null ? l[k] : (T.ru[k] != null ? T.ru[k] : k); }
@@ -114,12 +117,34 @@
                              item("play", "play", save ? "" : "pt-primary") + item("sandbox", "sandbox") + item("trailer", "trailer") +
                              item("archive", "archive") + item("feedback", "feedback") +
                              '<li class="pt-minor"><button class="boot-btn" data-action="pt-settings"><span class="arrow">&gt;</span><span>' + esc(s("settings")) +
-                             '</span></button><button class="boot-btn pt-lang" data-action="pt-lang"><span>' + esc(loc().replace("_col", "·col").toUpperCase()) + '</span></button></li>';
+                             '</span></button><button class="boot-btn pt-lang" data-action="pt-lang"><span>' + esc(loc().replace("_col", "·col").toUpperCase()) + '</span></button>' +
+                             (thanksWord() ? '<button class="boot-btn pt-thx-in" data-action="pt-thanks"><span>' + esc(thanksWord().replace(/[\[\]]/g, "").trim()) + '</span></button>' : "") + '</li>';
             const again = held && menu.querySelector('[data-action="' + held + '"]');
             if (again) again.focus();
-            const ver = document.querySelector(".boot-version");
-            if (ver) ver.textContent = s("version");
+            renderFoot();
             document.title = "terminal: shattered — playtest";   // the deck names the tab after itself
+        }
+
+        /* the bottom row: who tested it and which build this is. On a phone the
+           button stands in the last row of the menu instead (playtest.css) */
+        function thanksWord() { return typeof PlaytestCredits !== "undefined" ? PlaytestCredits.word("button") : ""; }
+        function renderFoot() {
+            const boot = document.getElementById("bootscreen"), ver = document.querySelector(".boot-version");
+            if (!boot || !ver) return;
+            let foot = document.getElementById("ptFoot");
+            if (!foot) {
+                foot = document.createElement("div");
+                foot.id = "ptFoot"; foot.className = "pt-foot";
+                const btn = document.createElement("button");
+                btn.type = "button"; btn.className = "pt-thx"; btn.dataset.action = "pt-thanks";
+                btn.addEventListener("click", function () { sfx("playClick"); openThanks(); });
+                foot.append(btn, ver);
+                boot.appendChild(foot);
+            }
+            const n = String((window.FEEDBACK_CONFIG || {}).BUILD || "").replace(/^\D+/, "");
+            ver.textContent = s("version").replace("{n}", n).replace("  ", " ");
+            foot.firstChild.textContent = thanksWord();
+            foot.firstChild.hidden = !thanksWord();
         }
 
         /* the run in this browser (05c-session.js) and how the menu puts it */
@@ -170,6 +195,7 @@
             else if (a === "feedback") { if (typeof Feedback !== "undefined") Feedback.open(); }
             else if (a === "settings") { if (typeof renderSettingsPopup === "function") renderSettingsPopup(); }
             else if (a === "lang") cycleLang();
+            else if (a === "thanks") openThanks();
         }
 
         function cycleLang() {
@@ -305,6 +331,20 @@
             drawer = null;
             d.classList.remove("on");
             setTimeout(function () { d.remove(); }, 250);
+            if (backTo && document.contains(backTo)) backTo.focus({ preventScroll: true });
+            backTo = null;
+        }
+
+        /* the playtesters and the credits (js/core/12-credits.js), without the ending */
+        function openThanks() {
+            if (typeof PlaytestCredits === "undefined") return;
+            const from = document.activeElement, d = openDrawer("pt-thanks", '<div class="pt-thanks-body" tabindex="0"></div>');
+            const body = d.querySelector(".pt-thanks-body");
+            body.append(PlaytestCredits.block(), PlaytestCredits.crew());
+            d.setAttribute("role", "dialog");
+            d.setAttribute("aria-label", PlaytestCredits.word("title"));
+            body.focus({ preventScroll: true });
+            backTo = from && from !== document.body ? from : null;
         }
 
         function openSandbox() {
