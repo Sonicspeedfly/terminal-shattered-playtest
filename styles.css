@@ -6420,8 +6420,8 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     50%      { box-shadow: inset 0 0 180px 70px rgba(150, 175, 185, 0.42); }
 }
 /* What the fans blow in (06-demo.js, THE AIR), over the windows of the desk.
-   --smoke is 0 … 1. Hard: soot, dark, down from the top. Medium (.mist): cold
-   vapour, pale, up from the bottom. The middle, where the code is, stays
+   --smoke is 0 … 1. Hard: soot, dark, down from the top. .mist: cold vapour, pale,
+   up from the bottom (nobody has it now, 05g-run.js). The middle, where the code is, stays
    readable at any of it. */
 .demo-game .dg-smoke { position: absolute; inset: 0; z-index: 84; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.6s linear; }
 .demo-game.smoky .dg-smoke {
@@ -6446,10 +6446,44 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
 .demo-game .dg-smoke i + i { top: auto; bottom: -46%; opacity: 0.7; animation-duration: 23s; animation-direction: alternate-reverse; }
 @keyframes dg-billow { from { transform: translate3d(-9%, -3%, 0) scale(1.02); } to { transform: translate3d(9%, 5%, 0) scale(1.14); } }
 .demo-game:not(.smoky) .dg-smoke i { animation: none; }
+/* Bare Core: soot, and it has to look like it. Two sheets of real smoke come
+   down from the ceiling as the air goes, on top of the dark above. */
+.demo-game.smoky:not(.mist) .dg-smoke i {
+    left: -14%; width: 128%; height: 118%; border-radius: 0; bottom: auto;
+    top: calc(-104% + var(--smoke, 0) * 104%);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='760' preserveAspectRatio='none' viewBox='0 0 1200 760'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0042 .0105' numOctaves='5' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .235 0 0 0 0 .245 0 0 0 0 .265 2.5 0 0 0 -.80'/%3E%3C/filter%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='1'/%3E%3Cstop offset='0.62' stop-color='%23fff' stop-opacity='0.92'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='1200' height='760' fill='url%28%23g%29'/%3E%3C/mask%3E%3Cg mask='url%28%23m%29'%3E%3Crect width='1200' height='760' filter='url%28%23s%29'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    opacity: calc(0.55 + var(--smoke, 0) * 0.35);
+    animation: dg-soot-a 21s ease-in-out infinite alternate;
+}
+.demo-game.smoky:not(.mist) .dg-smoke i + i {
+    top: calc(-90% + var(--smoke, 0) * 96%);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='760' preserveAspectRatio='none' viewBox='0 0 1200 760'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0062 .0140' numOctaves='5' seed='23'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 .345 0 0 0 0 .37 2.3 0 0 0 -.98'/%3E%3C/filter%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='0.18' stop-color='%23fff' stop-opacity='1'/%3E%3Cstop offset='0.7' stop-color='%23fff' stop-opacity='0.9'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='1200' height='760' fill='url%28%23g%29'/%3E%3C/mask%3E%3Cg mask='url%28%23m%29'%3E%3Crect width='1200' height='760' filter='url%28%23s%29'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: calc(0.40 + var(--smoke, 0) * 0.24);
+    animation: dg-soot-b 15s ease-in-out infinite alternate-reverse;
+}
+/* on foot, and while the room is on camera, the hall has smoke of its own,
+   with depth: only a breath of it here */
+.demo-game.smoky:not(.mist):is(:not(.at-desk), .room-beat) .dg-smoke i { opacity: calc(0.10 + var(--smoke, 0) * 0.20); }
+.demo-game.smoky:not(.mist):is(:not(.at-desk), .room-beat) .dg-smoke i + i { opacity: calc(0.06 + var(--smoke, 0) * 0.14); }
+@keyframes dg-soot-a { from { transform: translate3d(-7%, -2%, 0) scale(1.02); } to { transform: translate3d(7%, 3%, 0) scale(1.12); } }
+@keyframes dg-soot-b { from { transform: translate3d(8%, 1%, 0) scale(1.10); } to { transform: translate3d(-8%, -2%, 0) scale(1.00); } }
+/* his pulse and his cough at the edges of the sight (06-demo.js animates them) */
+.demo-game .dg-smoke b { position: absolute; inset: -2px; opacity: 0; }
+.demo-game .dg-smoke .throb   { background: radial-gradient(ellipse 72% 76% at 50% 52%, transparent 46%, rgba(20, 5, 7, 0.55) 78%, rgba(8, 2, 3, 0.95) 104%); }
+.demo-game .dg-smoke .squeeze { background: radial-gradient(ellipse 62% 66% at 50% 52%, transparent 34%, rgba(3, 4, 5, 0.62) 72%, rgba(0, 0, 0, 0.98) 100%); }
+#dgDeskAirChip.low { animation: dg-low-air 0.6s steps(1, end) 3; }
+@keyframes dg-low-air { 0%, 100% { background: rgba(255, 82, 82, 0.00); } 50% { background: rgba(255, 82, 82, 0.34); } }
 /* at the desk the top bar holds the air reading: the smoke thins over it */
 .demo-game.at-desk .dg-smoke {
     -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.26) 0, rgba(0, 0, 0, 0.26) 40px, rgba(0, 0, 0, 0.85) 96px);
             mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.26) 0, rgba(0, 0, 0, 0.26) 40px, rgba(0, 0, 0, 0.85) 96px);
+}
+/* the soot comes over the code as well: thinner where the lines are */
+.demo-game.at-desk.smoky:not(.mist):not(.room-beat) .dg-smoke {
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.26) 0, rgba(0, 0, 0, 0.26) 40px, #000 110px), radial-gradient(ellipse 46% 52% at 27% 42%, rgba(0, 0, 0, 0.46) 40%, #000 100%);
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.26) 0, rgba(0, 0, 0, 0.26) 40px, #000 110px), radial-gradient(ellipse 46% 52% at 27% 42%, rgba(0, 0, 0, 0.46) 40%, #000 100%);
+    -webkit-mask-composite: source-in;
+            mask-composite: intersect;
 }
 /* and the vapour, which lies low, over the row of buttons */
 .demo-game.at-desk.mist .dg-smoke {
@@ -6470,7 +6504,7 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
 }
 .demo-game.paused :is(.dg-faint, .dg-smoke i) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-    .demo-game .dg-smoke i { animation: none; }
+    .demo-game .dg-smoke i, .demo-game.smoky:not(.mist) .dg-smoke i, .demo-game.smoky:not(.mist) .dg-smoke i + i, #dgDeskAirChip.low { animation: none; }
     .demo-game .dg-faint.going  { animation: dg-faint-calm 1.5s linear forwards; }
     .demo-game .dg-faint.coming { animation: dg-faint-calm 2.0s linear reverse forwards; }
 }

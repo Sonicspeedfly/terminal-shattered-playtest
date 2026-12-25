@@ -128,6 +128,7 @@
         function duck(on) {
             if (!ready()) return;
             ducks = Math.max(0, ducks + (on ? 1 : -1));
+            if (on) hush(); else breathTo(0.8);                      // nobody coughs over a line
             amb.gain.cancelScheduledValues(now());
             amb.gain.setTargetAtTime(ducks > 0 ? DUCK : 1, now(), ducks > 0 ? 0.06 : 0.25);
         }
@@ -307,10 +308,13 @@
             hiss(t + rnd(0.08, 0.18), 0.22, "lowpass", 480 * k, 0.5, 0.022 * w, 0.09, out, 240);
         }
 
-        /* lub-dub; bpm 0 stops it. Not ducked: it is his own body. */
-        let heartVol = 1, heartOn = false;
-        function heart(bpm, vol) {
+        /* lub-dub; bpm 0 stops it. Not ducked: it is his own body. `near`: in
+           the ears, with a knock over the low end, which small speakers do not
+           play at all. `onBeat` is called on every beat: the picture's part. */
+        let heartVol = 1, heartOn = false, heartNear = false, heartCall = null;
+        function heart(bpm, vol, near, onBeat) {
             heartVol = vol == null ? 1 : vol;
+            heartNear = !!near; heartCall = onBeat || null;
             if (bpm && bpm === heartBpm && heartOn) return;          // the same pulse goes on
             heartBpm = bpm || 0;
             heartOn = false;
@@ -326,6 +330,12 @@
                     tone("sine", 58, 40, t, 0.55 * heartVol, 0.012, 0.13);
                     tone("sine", 50, 36, t + gap, 0.38 * heartVol, 0.012, 0.16);
                     hiss(t, 0.05, "lowpass", 160, 0.7, 0.10 * heartVol, 0.006);
+                    if (heartNear) {
+                        tone("triangle", 172, 92, t, 0.30 * heartVol, 0.006, 0.10);
+                        tone("triangle", 138, 78, t + gap, 0.19 * heartVol, 0.006, 0.12);
+                        hiss(t, 0.045, "bandpass", 340, 1.1, 0.16 * heartVol, 0.004);
+                    }
+                    if (heartCall) try { heartCall(gap); } catch (e) {}
                 }
                 heartTimer = setTimeout(beat, 60000 / heartBpm);
             };
@@ -575,6 +585,141 @@
             ex.b.frequency.setTargetAtTime((85 + 18 * k) * sp, t, slow);
             ex.blade.frequency.setTargetAtTime((8 + 5 * k) * sp, t, slow);
             ex.bp.frequency.setTargetAtTime((360 + 260 * k) * (race ? 1.9 : 1), t, slow);
+        }
+        /* ---- the chest: smoke on Bare Core (06-demo.js, THE AIR) ----
+           Recorded, not built: a cough made of noise is no cough. The clips are
+           one script, made by tools/pack-air.js and loaded the first time Bare
+           Core has smoke in the hall; it works from disk too.
+             cough(1..3)    a dry one, a fit, choking → { sec, hits } or null
+             breathe(0..1)  through cloth, quicker and harder with the smoke
+             dread(0..1)    strings held under it: they open, climb a little and
+                            a second, thin layer comes in on top
+             lowAir(n)      the monitor's own warning: n short dull tones
+             hush()         a line begins: the cough breaks off, the breath waits */
+        const AIR_SRC = "assets/audio/sfx/air.js";
+        let airLoad = null, airClips = null, lastCough = "", coughing = null, breath = null, bed = null;
+        function chest() {
+            if (airLoad) return airLoad;
+            airLoad = new Promise(function (res, rej) {
+                if (window.__airPack) { res(); return; }
+                const el = document.createElement("script");
+                el.src = AIR_SRC; el.async = true; el.onload = res; el.onerror = rej;
+                document.head.appendChild(el);
+            }).then(function () {
+                if (!ready()) throw new Error("no audio");
+                const pack = window.__airPack, out = {};
+                return Promise.all(Object.keys(pack).map(function (k) {
+                    const bin = atob(pack[k].mp3), b = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+                    return new Promise(function (ok, no) { ctx.decodeAudioData(b.buffer, ok, no); }).then(function (buf) {
+                        out[k] = { buf: pack[k].hits ? buf : seam(buf, k === "breath" ? 0.12 : 1.2), hits: pack[k].hits || null };
+                    });
+                })).then(function () { airClips = out; window.__airPack = null; });
+            });
+            airLoad.catch(function () { airLoad = null; });          // the next smoke asks again
+            return airLoad;
+        }
+        /* a loop without a join: its end is laid over its beginning */
+        function seam(buf, sec) {
+            const cutHead = Math.round(buf.sampleRate * 0.06), src = buf.getChannelData(0), f = Math.round(buf.sampleRate * sec);
+            const n = src.length - cutHead * 2 - f, out = ctx.createBuffer(1, n, buf.sampleRate), d = out.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = src[cutHead + i];
+            for (let i = 0; i < f; i++) {
+                const k = i / f;
+                d[i] = src[cutHead + i] * Math.sin(k * Math.PI / 2) + src[cutHead + n + i] * Math.cos(k * Math.PI / 2);
+            }
+            return out;
+        }
+        function cough(depth, vol) {
+            if (!ready() || !airClips || ctx.state !== "running") return null;
+            const n = Math.max(1, Math.min(3, Math.round(depth || 1)));
+            const all = Object.keys(airClips).filter(function (k) { return k.indexOf("cough" + n) === 0; });
+            const fresh = all.filter(function (k) { return k !== lastCough; }), k = (fresh.length ? fresh : all)[Math.floor(Math.random() * (fresh.length || all.length))];
+            if (!k) return null;
+            hush(0.05);
+            lastCough = k;
+            const c = airClips[k], t = now() + 0.02, src = ctx.createBufferSource(), g = ctx.createGain(), rate = rnd(0.95, 1.03);
+            src.buffer = c.buf; src.playbackRate.value = rate;
+            g.gain.value = (vol == null ? 1 : vol) * [0, 0.56, 0.72, 0.86][n];
+            src.connect(g).connect(sfxIn);
+            src.start(t);
+            const mine = coughing = { src: src, g: g };
+            const sec = c.buf.duration / rate;
+            src.onended = function () { if (coughing === mine) { coughing = null; breathTo(0.5); } };
+            breathTo(0.08);                                           // he cannot do both at once
+            return { sec: sec, hits: c.hits.map(function (h) { return h / rate; }), depth: n };
+        }
+        function hush(sec) {
+            if (!ctx) return;
+            const c = coughing, t = now();
+            coughing = null;
+            if (c) {
+                c.g.gain.cancelScheduledValues(t);
+                c.g.gain.setTargetAtTime(0, t, (sec || 0.16) / 3);
+                try { c.src.stop(t + (sec || 0.16) * 2); } catch (e) {}
+            }
+            breathTo(0.12);
+        }
+        /* what the breath may have right now: nothing under a cough or a line */
+        function breathTo(sec) {
+            if (!breath) return;
+            breath.g.gain.setTargetAtTime(coughing || ducks > 0 ? 0 : 0.07 + 0.37 * breath.level, now(), sec);
+        }
+        function breathe(level) {
+            if (!(level > 0)) {
+                if (!breath || !ctx) return;
+                const old = breath, t = now();
+                breath = null;
+                old.g.gain.cancelScheduledValues(t);
+                old.g.gain.setTargetAtTime(0, t, 0.5);
+                try { old.src.stop(t + 3); } catch (e) {}
+                return;
+            }
+            if (!ready() || !airClips || !airClips.breath) return;
+            if (!breath) {
+                const src = ctx.createBufferSource(), g = ctx.createGain();
+                src.buffer = airClips.breath.buf; src.loop = true; g.gain.value = 0.0001;
+                src.connect(g).connect(sfxIn);
+                src.start(now());
+                breath = { src: src, g: g, level: 0 };
+            }
+            breath.level = Math.min(1, level);
+            breath.src.playbackRate.setTargetAtTime(0.88 + 0.24 * breath.level, now(), 1.5);
+            breathTo(0.8);
+        }
+        function dread(level) {
+            if (!(level > 0)) {
+                if (!bed || !ctx) return;
+                const old = bed, t = now();
+                bed = null;
+                old.out.gain.cancelScheduledValues(t);
+                old.out.gain.setTargetAtTime(0, t, 0.6);
+                old.all.forEach(function (n) { try { n.stop(t + 4); } catch (e) {} });
+                return;
+            }
+            if (!ready() || !airClips || !airClips.strings) return;
+            const t = now(), k = Math.min(1, level);
+            if (!bed) {
+                const out = ctx.createGain(), lp = ctx.createBiquadFilter(), a = ctx.createBufferSource(), b = ctx.createBufferSource(), ga = ctx.createGain(), gb = ctx.createGain();
+                out.gain.value = 0.0001; gb.gain.value = 0; lp.type = "lowpass"; lp.Q.value = 0.8; lp.frequency.value = 800;
+                a.buffer = airClips.strings.buf; a.loop = true; b.buffer = airClips.strain.buf; b.loop = true;
+                a.playbackRate.value = 0.80;
+                a.connect(lp).connect(ga).connect(out); b.connect(gb).connect(out); out.connect(amb);
+                a.start(t); b.start(t, 3);
+                bed = { out: out, lp: lp, a: a, b: b, gb: gb, all: [a, b] };
+                bed.out.gain.setTargetAtTime(0.21 + 0.24 * k, t, 1.6);
+            } else bed.out.gain.setTargetAtTime(0.21 + 0.24 * k, t, 1.0);
+            bed.lp.frequency.setTargetAtTime(1000 * Math.pow(5, k), t, 1.2);
+            bed.a.playbackRate.setTargetAtTime(0.80 + 0.20 * k, t, 2.5);          // nearly four semitones from first to last
+            bed.gb.gain.setTargetAtTime(Math.max(0, k - 0.30) * 1.0, t, 1.5);
+        }
+        function lowAir(n) {
+            if (!ready()) return;
+            const t = now() + 0.02;
+            for (let i = 0; i < (n || 1); i++) {
+                tone("square", 610, 604, t + i * 0.30, 0.040, 0.006, 0.15, amb);
+                tone("triangle", 1220, 1208, t + i * 0.30, 0.030, 0.006, 0.12, amb);
+            }
         }
         /* one fan taking its command: a relay, then the wheel. dir 1 the right
            way (it runs up clean), -1 backwards (it labours) */
@@ -1049,6 +1194,7 @@
             stopRoom();
             heart(0);
             exhaust(0);
+            hush(); breathe(0); dread(0);
             if (ctx) muffle(OPEN_HZ, 0);
         }
 
@@ -1059,7 +1205,7 @@
             setListener: setListener,
             step: step, heart: heart, sinceBeat: sinceBeat, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
             gasp: gasp, creak: creak, reply: reply, pen: pen, rustle: rustle, palm: palm, tinnitus: tinnitus,
-            buzz: buzz, arc: arc, breaker: breaker, fans: fans, exhaust: exhaust, fanTurn: fanTurn, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
+            buzz: buzz, arc: arc, breaker: breaker, fans: fans, exhaust: exhaust, chest: chest, cough: cough, breathe: breathe, dread: dread, lowAir: lowAir, hush: hush, fanTurn: fanTurn, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,
             stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle, record: record,

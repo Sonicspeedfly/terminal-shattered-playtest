@@ -13,8 +13,8 @@
  "loudnorm": "I=-16:TP=-1.5:LRA=7",
  "totals": {
   "ru": {
-   "voiced": 137,
-   "recorded": 137,
+   "voiced": 139,
+   "recorded": 139,
    "missing": 0,
    "chars": 0,
    "ofThem_StandardAndBareCoreRecords": {
@@ -23,30 +23,30 @@
    }
   },
   "en": {
-   "voiced": 116,
+   "voiced": 118,
    "recorded": 85,
-   "missing": 31,
-   "chars": 4013,
+   "missing": 33,
+   "chars": 4039,
    "ofThem_StandardAndBareCoreRecords": {
     "missing": 0,
     "chars": 0
    }
   },
   "tj": {
-   "voiced": 118,
+   "voiced": 120,
    "recorded": 87,
-   "missing": 31,
-   "chars": 3647,
+   "missing": 33,
+   "chars": 3683,
    "ofThem_StandardAndBareCoreRecords": {
     "missing": 0,
     "chars": 0
    }
   },
   "tj_col": {
-   "voiced": 118,
+   "voiced": 120,
    "recorded": 87,
-   "missing": 31,
-   "chars": 3600,
+   "missing": 33,
+   "chars": 3642,
    "ofThem_StandardAndBareCoreRecords": {
     "missing": 0,
     "chars": 0
@@ -212,51 +212,75 @@
   },
   {
    "lang": "en",
-   "id": "demo.end.edge",
-   "speaker": "core",
-   "reason": "no take",
-   "subtitleText": "Stay at the threshold, don't take a step… There is nothing past the leaf: the sector outside isn't drawn, it just breaks off.",
-   "ttsPayload": "[low, tense voice] Stay at the threshold, don't take a step… There is nothing past the leaf: the sector outside isn't drawn, it just breaks off.",
-   "chars": 144,
-   "fx": "bus",
-   "file": "voice/en/demo.end.edge.mp3",
-   "mark": "baff897972d16a0df60dcb3875c7d71bc700bc4c90c29cf5e55e4041885e697b"
-  },
-  {
-   "lang": "en",
-   "id": "demo.end.drive",
+   "id": "demo.end.ask",
    "speaker": "operator",
    "reason": "no take",
-   "subtitleText": "The airlock is open, the automatics gave it green. What are you doing? Why are you holding the drive?",
-   "ttsPayload": "[low, tense voice] The airlock is open, the automatics gave it green. What are you doing? Why are you holding the drive?",
-   "chars": 120,
+   "subtitleText": "Hey… The door! Why did you shut it?",
+   "ttsPayload": "[startled, urgent voice] Hey… The door. Why did you shut it?",
+   "chars": 60,
    "fx": "",
-   "file": "voice/en/demo.end.drive.mp3",
-   "mark": "871b98cf05c17a10414c377c8cd818148eb72e3fcc8fb06098f3edc2404663d2"
+   "file": "voice/en/demo.end.ask.mp3",
+   "mark": "4f84897fde4947a6e7f96f9b5bd90c0d19243b5751e210f600f15e1ab5e14b7c"
   },
   {
    "lang": "en",
-   "id": "demo.end.deck",
+   "id": "demo.end.lock",
    "speaker": "core",
    "reason": "no take",
-   "subtitleText": "It isn't the automatics, it's me holding the deck under your feet with what's left of the buffer… Don't pull the lock towards you, the circuit is about to tear loose…",
-   "ttsPayload": "[low, tense voice] It isn't the automatics, it's me holding the deck under your feet with what's left of the buffer… Don't pull the lock towards you, the circuit is about to tear loose…",
-   "chars": 185,
+   "subtitleText": "It wasn't me! The lock won't listen to me… It's pulling current out of the floor, right from under you!",
+   "ttsPayload": "[scared, urgent voice] It wasn't me. The lock won't listen to me… It's pulling current out of the floor, right from under you.",
+   "chars": 126,
    "fx": "bus",
-   "file": "voice/en/demo.end.deck.mp3",
-   "mark": "ecc9664f5b3b1d22432835a5fb50b05633395625b75b0c5ea9deccc182d911f9"
+   "file": "voice/en/demo.end.lock.mp3",
+   "mark": "575ef22b39988ebfc5d64637e8d680d4e36ffce53acff883de6e1aa8e9b9f67f"
   },
   {
    "lang": "en",
-   "id": "demo.end.sorry",
+   "id": "demo.end.let",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Then let it go! Let that door go!",
+   "ttsPayload": "[urgent, raised voice] Then let it go. Let that door go.",
+   "chars": 56,
+   "fx": "",
+   "file": "voice/en/demo.end.let.mp3",
+   "mark": "110c8330df44816d4277b6a85753179aed1d32c7c229c3a9e8e9cde2fe7e6313"
+  },
+  {
+   "lang": "en",
+   "id": "demo.end.lost",
    "speaker": "core",
    "reason": "no take",
-   "subtitleText": "I couldn't hold it… Forgive me.",
-   "ttsPayload": "[quiet, tired voice] I couldn't hold it… Forgive me.",
-   "chars": 52,
+   "subtitleText": "I'm letting go, but it won't… I'm losing the link to the circuit! I can hardly hear you…",
+   "ttsPayload": "[scared, voice breaking] I'm letting go, but it won't… I'm losing the link to the circuit. I can hardly hear you…",
+   "chars": 113,
+   "fx": "static",
+   "file": "voice/en/demo.end.lost.mp3",
+   "mark": "183092abdbb80a1fcdd8cdcea4a389d25cb00b6edb6c8a440a54cc0f73dcdb8d"
+  },
+  {
+   "lang": "en",
+   "id": "demo.end.hold",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "To hell with the door! Hold the floor! Can you hear me?",
+   "ttsPayload": "[urgent, raised voice] To hell with the door. Hold the floor. Can you hear me?",
+   "chars": 78,
+   "fx": "",
+   "file": "voice/en/demo.end.hold.mp3",
+   "mark": "040a7dff34f98aedb0fe9a924af5b1dc9c6bf6bdc1c20b127e7b2c3c5addd968"
+  },
+  {
+   "lang": "en",
+   "id": "demo.end.gone",
+   "speaker": "core",
+   "reason": "no take",
+   "subtitleText": "I'm holding… holding… No. No, no! There's nothing under you any more…",
+   "ttsPayload": "[scared, voice breaking] I'm holding… holding… No. No, no. There's nothing under you any more…",
+   "chars": 94,
    "fx": "bus",
-   "file": "voice/en/demo.end.sorry.mp3",
-   "mark": "b72a3ca7c8f3342581b58df8177b07b7ef9f9eaccc24f07ce2cb4a6d9b3708a2"
+   "file": "voice/en/demo.end.gone.mp3",
+   "mark": "e32b2349eb2ce2ea76ed4f948676d8362b1d29afbb61695729654488b16c4e3b"
   },
   {
    "lang": "en",
@@ -584,51 +608,75 @@
   },
   {
    "lang": "tj",
-   "id": "demo.end.edge",
-   "speaker": "core",
-   "reason": "no take",
-   "subtitleText": "Дар остона ист, қадам намон… Паси табақа холист: сектори берун кашида нашудааст, он ҷо канда мешавад.",
-   "ttsPayload": "[low, tense voice] Дар остона ист, қадам намон… Паси табақа холист: сектори берун кашида нашудааст, он ҷо канда мешавад.",
-   "chars": 120,
-   "fx": "bus",
-   "file": "voice/tj/demo.end.edge.mp3",
-   "mark": "013c36f5211bfb7365d806bd8051c4c673f5aa166affa118a26bcdae485e48a4"
-  },
-  {
-   "lang": "tj",
-   "id": "demo.end.drive",
+   "id": "demo.end.ask",
    "speaker": "operator",
    "reason": "no take",
-   "subtitleText": "Шлюз кушода аст, автоматика чароғи сабз дод. Ту чӣ кор карда истодаӣ, чаро муҳаррикро дошта истодаӣ?",
-   "ttsPayload": "[low, tense voice] Шлюз кушода аст, автоматика чароғи сабз дод. Ту чӣ кор карда истодаӣ, чаро муҳаррикро дошта истодаӣ?",
-   "chars": 119,
+   "subtitleText": "Эй… Дар! Чаро онро бастӣ?",
+   "ttsPayload": "[startled, urgent voice] Эй… Дар. Чаро онро бастӣ?",
+   "chars": 50,
    "fx": "",
-   "file": "voice/tj/demo.end.drive.mp3",
-   "mark": "43008c425c701461771787ce78519a9008cac4cc519a81e2b97474b20aacdace"
+   "file": "voice/tj/demo.end.ask.mp3",
+   "mark": "12b4adf8b374dd50b1b00327b04ab0bbbde24249efc8cd016cfcd94c1bf93b22"
   },
   {
    "lang": "tj",
-   "id": "demo.end.deck",
+   "id": "demo.end.lock",
    "speaker": "core",
    "reason": "no take",
-   "subtitleText": "Ин автоматика не, ин манам: фарши зери поятро бо боқимондаи буфер нигоҳ медорам… Қулфро ба худ накаш, ҳозир контур канда мешавад…",
-   "ttsPayload": "[low, tense voice] Ин автоматика не, ин манам: фарши зери поятро бо боқимондаи буфер нигоҳ медорам… Қулфро ба худ накаш, ҳозир контур канда мешавад…",
-   "chars": 148,
+   "subtitleText": "Ин ман не! Қулф маро гӯш намекунад… Вай барқро аз фарш мекашад, рост аз зери поят!",
+   "ttsPayload": "[scared, urgent voice] Ин ман не. Қулф маро гӯш намекунад… Вай барқро аз фарш мекашад, рост аз зери поят.",
+   "chars": 105,
    "fx": "bus",
-   "file": "voice/tj/demo.end.deck.mp3",
-   "mark": "7f39646818a910554bd821fb353e206c078949dcb3c8e159337ec8e62ee294c1"
+   "file": "voice/tj/demo.end.lock.mp3",
+   "mark": "4b1595d3b1539c8d0c1eba32297845bf3aca8996aec818bc90a076aedd9280b0"
   },
   {
    "lang": "tj",
-   "id": "demo.end.sorry",
+   "id": "demo.end.let",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Пас раҳояш кун! Ҳамин дарро раҳо кун!",
+   "ttsPayload": "[urgent, raised voice] Пас раҳояш кун. Ҳамин дарро раҳо кун.",
+   "chars": 60,
+   "fx": "",
+   "file": "voice/tj/demo.end.let.mp3",
+   "mark": "817dead863224c276bcdfa225bdc69de9f2d4d012d0f2bd734fcc9312170ea5d"
+  },
+  {
+   "lang": "tj",
+   "id": "demo.end.lost",
    "speaker": "core",
    "reason": "no take",
-   "subtitleText": "Нигоҳ дошта натавонистам… Маро бубахш.",
-   "ttsPayload": "[quiet, tired voice] Нигоҳ дошта натавонистам… Маро бубахш.",
-   "chars": 59,
+   "subtitleText": "Раҳо мекунам, вай намегузорад… Алоқаро бо контур гум карда истодаам! Туро қариб намешунавам…",
+   "ttsPayload": "[scared, voice breaking] Раҳо мекунам, вай намегузорад… Алоқаро бо контур гум карда истодаам. Туро қариб намешунавам…",
+   "chars": 117,
+   "fx": "static",
+   "file": "voice/tj/demo.end.lost.mp3",
+   "mark": "29754544f94e195d898d22d792143b678b2275c06ef23bd7da65ac8d41b2df38"
+  },
+  {
+   "lang": "tj",
+   "id": "demo.end.hold",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Дарро ба ҷаҳаннам! Фаршро нигоҳ дор! Маро мешунавӣ?",
+   "ttsPayload": "[urgent, raised voice] Дарро ба ҷаҳаннам. Фаршро нигоҳ дор. Маро мешунавӣ?",
+   "chars": 74,
+   "fx": "",
+   "file": "voice/tj/demo.end.hold.mp3",
+   "mark": "053e1ff92ec2dbb5d6f6ecac11cf37ce238dd15ad02393b8b9015e6fdd21dab4"
+  },
+  {
+   "lang": "tj",
+   "id": "demo.end.gone",
+   "speaker": "core",
+   "reason": "no take",
+   "subtitleText": "Дорам… дорам… Не. Не, не! Зери поят аллакай холист…",
+   "ttsPayload": "[scared, voice breaking] Дорам… дорам… Не. Не, не. Зери поят аллакай холист…",
+   "chars": 76,
    "fx": "bus",
-   "file": "voice/tj/demo.end.sorry.mp3",
-   "mark": "67d2c3f1455d82687ad49d8522eb75787e53a8f171ef1a503852dd997c3a8047"
+   "file": "voice/tj/demo.end.gone.mp3",
+   "mark": "877155cf01f7ef7e18ad5bfef835cfda49dc01a7b546cd1df5f0512960beb7e3"
   },
   {
    "lang": "tj",
@@ -956,51 +1004,75 @@
   },
   {
    "lang": "tj_col",
-   "id": "demo.end.edge",
-   "speaker": "core",
-   "reason": "no take",
-   "subtitleText": "Дар остона ист, қадам намон… Он тарафи дар холӣ: сектори берун кашида нашудагӣ, он ҷо канда мешавад.",
-   "ttsPayload": "[low, tense voice] Дар остона ист, қадам намон… Он тарафи дар холӣ: сектори берун кашида нашудагӣ, он ҷо канда мешавад.",
-   "chars": 119,
-   "fx": "bus",
-   "file": "voice/tj_col/demo.end.edge.mp3",
-   "mark": "00b8d635376230a9e0cf7e03e8964af1a38d0e06f53bb8ed2bead290506168cc"
-  },
-  {
-   "lang": "tj_col",
-   "id": "demo.end.drive",
+   "id": "demo.end.ask",
    "speaker": "operator",
    "reason": "no take",
-   "subtitleText": "Шлюз кушода, автоматика чароғи сабз дод. Ту чӣ кор карда истодаӣ, чаро муҳаррикро дошта истодаӣ?",
-   "ttsPayload": "[low, tense voice] Шлюз кушода, автоматика чароғи сабз дод. Ту чӣ кор карда истодаӣ, чаро муҳаррикро дошта истодаӣ?",
-   "chars": 115,
+   "subtitleText": "Эй… Дар! Чаро онро бастӣ?",
+   "ttsPayload": "[startled, urgent voice] Эй… Дар. Чаро онро бастӣ?",
+   "chars": 50,
    "fx": "",
-   "file": "voice/tj_col/demo.end.drive.mp3",
-   "mark": "eb9e939c52cfcb65e8ca7b3bad3599cdb88393afc072e5655c488199f0074272"
+   "file": "voice/tj_col/demo.end.ask.mp3",
+   "mark": "cc748b71bb0c1531e187cfed8be7c56ac41b0d1228abf0c2c7b831777f6d83d0"
   },
   {
    "lang": "tj_col",
-   "id": "demo.end.deck",
+   "id": "demo.end.lock",
    "speaker": "core",
    "reason": "no take",
-   "subtitleText": "Ин автоматика не, ин манам: фарши зери потро бо боқимондаи буфер дошта истодаам… Қулфро ба тарафи худат накаш, ҳозир контур канда мешавад…",
-   "ttsPayload": "[low, tense voice] Ин автоматика не, ин манам: фарши зери потро бо боқимондаи буфер дошта истодаам… Қулфро ба тарафи худат накаш, ҳозир контур канда мешавад…",
-   "chars": 157,
+   "subtitleText": "Ин ман не! Қулф маро гӯш намекунад… Вай барқро аз фарш мекашад, рост аз зери поят!",
+   "ttsPayload": "[scared, urgent voice] Ин ман не. Қулф маро гӯш намекунад… Вай барқро аз фарш мекашад, рост аз зери поят.",
+   "chars": 105,
    "fx": "bus",
-   "file": "voice/tj_col/demo.end.deck.mp3",
-   "mark": "4d066548d187f109313773c163ee639e2905823634560f1b7842346ed1e11abd"
+   "file": "voice/tj_col/demo.end.lock.mp3",
+   "mark": "59505b6c14354d2725428e3c7b4ce0cc7608390ea1b96a20909163f1dc62eb86"
   },
   {
    "lang": "tj_col",
-   "id": "demo.end.sorry",
+   "id": "demo.end.let",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Пас раҳояш кун! Ҳамин дарро раҳо кун!",
+   "ttsPayload": "[urgent, raised voice] Пас раҳояш кун. Ҳамин дарро раҳо кун.",
+   "chars": 60,
+   "fx": "",
+   "file": "voice/tj_col/demo.end.let.mp3",
+   "mark": "f5b03ee4652ae0b46ba0661de56a57ca936bb9b03608ac4b5ee330c72293c7b7"
+  },
+  {
+   "lang": "tj_col",
+   "id": "demo.end.lost",
    "speaker": "core",
    "reason": "no take",
-   "subtitleText": "Дошта натонистам… Маро бахш.",
-   "ttsPayload": "[quiet, tired voice] Дошта натонистам… Маро бахш.",
-   "chars": 49,
+   "subtitleText": "Раҳо мекунам, вай намегузорад… Алоқаро бо контур гум карда истодаам! Туро қариб намешунавам…",
+   "ttsPayload": "[scared, voice breaking] Раҳо мекунам, вай намегузорад… Алоқаро бо контур гум карда истодаам. Туро қариб намешунавам…",
+   "chars": 117,
+   "fx": "static",
+   "file": "voice/tj_col/demo.end.lost.mp3",
+   "mark": "6885b290c645f7e2511161e5385868aaa0207fae8aa1394f5de51cfda3b9924b"
+  },
+  {
+   "lang": "tj_col",
+   "id": "demo.end.hold",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Дарро ба ҷаҳаннам! Фаршро нигоҳ дор! Маро мешунавӣ?",
+   "ttsPayload": "[urgent, raised voice] Дарро ба ҷаҳаннам. Фаршро нигоҳ дор. Маро мешунавӣ?",
+   "chars": 74,
+   "fx": "",
+   "file": "voice/tj_col/demo.end.hold.mp3",
+   "mark": "246e6ca7676bb0b6b420805915b12acc4729c2fbc5afadec87f627d211307087"
+  },
+  {
+   "lang": "tj_col",
+   "id": "demo.end.gone",
+   "speaker": "core",
+   "reason": "no take",
+   "subtitleText": "Дорам… дорам… Не. Не, не! Зери поят аллакай холист…",
+   "ttsPayload": "[scared, voice breaking] Дорам… дорам… Не. Не, не. Зери поят аллакай холист…",
+   "chars": 76,
    "fx": "bus",
-   "file": "voice/tj_col/demo.end.sorry.mp3",
-   "mark": "33ff083abc3fec910409bbb2fcf19658e6bfe5ae182d0f8f6b0ae95b3f8323f2"
+   "file": "voice/tj_col/demo.end.gone.mp3",
+   "mark": "3b3c24736400bb3757149c7ffb4c790daa08b202cb7c4d6848a7f6ae6367c281"
   },
   {
    "lang": "tj_col",

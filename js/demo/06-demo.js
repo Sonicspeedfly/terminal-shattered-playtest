@@ -2205,7 +2205,7 @@
                 VoidOS.restore(save.world);
                 /* a run saved before there was smoke: the fans have only just come up */
                 if (VoidOS.vent() === "back" && !VoidOS.world.smoke) VoidOS.world.smoke = Vent.AIR[diff].start;
-                if (Vent.AIR[diff].still) VoidOS.world.smoke = 0;                   // and one from when easy had it too
+                if (Vent.AIR[diff].still) VoidOS.world.smoke = 0;                   // and one from when easy and medium had it too
                 state.taskIdx = state.progress.tasksSolved = solvedCount();
             }
             /* A replay starts from a fresh world but the scene still holds
@@ -2671,6 +2671,7 @@
             const fog = !!(voidActive && state.stage === "void" && !air.out && !CutsceneDirector.on() && w && w.lamps && w.lamps.lamp1 &&
                            w.repaired && !w.repaired["room-fog"]);
             elRoot.classList.toggle("coolant", fog);
+            if (state.diff === "hard") { coughTick(now, smoke); return; }
             /* on foot always; at the desk once it is down to his face */
             if (!(fog || (smoke > 0.35 && !air.out && state.stage === "desk" && VoidOS.vent() === "back")) || state.beats > 0) coughAt = 0;
             else if (!coughAt) coughAt = now + 4000;
@@ -2679,6 +2680,56 @@
                 if (typeof GameAudio !== "undefined") GameAudio.gasp();
             }
         }, 250);
+
+        /* Bare Core: the soot is in his throat from the first minute. A dry cough
+           while there is air, a fit at half of it, choking at the end, and less
+           and less time between them. Never over a line, never in the notes. */
+        function coughTick(now, smoke) {
+            const w = VoidOS.world, there = voidActive && /^(void|desk)$/.test(state.stage) && w && w.repaired && !w.repaired["room-fog"];
+            if (there && typeof GameAudio !== "undefined") GameAudio.chest().catch(function () {});
+            const on = there && smoke > 0.08 && (VoidOS.vent() === "back" || smoke > 0.3) &&
+                       !air.out && !journalOn && !(state.beats > 0) && !CutsceneDirector.on();
+            if (!on) { coughAt = 0; return; }
+            if (VoiceQueue.busy()) { coughAt = Math.max(coughAt, now + 900); return; }
+            if (!coughAt) coughAt = now + 2600;
+            if (now < coughAt) return;
+            const thick = smoke + (Math.random() - 0.5) * 0.2, c = coughNow(thick < 0.34 ? 1 : (thick < 0.68 ? 2 : 3));
+            coughAt = now + (c ? c.sec * 1000 : 0) + (11000 - 7000 * smoke) * (0.8 + 0.4 * Math.random());
+        }
+        /* it is heard, and it bends him: the desk dips, the edges close in; on
+           foot the head goes down and comes back by itself, the look stays his */
+        function coughNow(depth) {
+            if (typeof GameAudio === "undefined") return null;
+            const c = GameAudio.cough(depth);
+            if (!c) { GameAudio.gasp(); return null; }               // the clips are not here yet
+            if (stillPicture()) return c;
+            const px = [0, 2.5, 4, 6][c.depth], span = c.sec * 1000 + 300, dip = [{ offset: 0, transform: "none" }], shut = [{ offset: 0, opacity: 0 }];
+            c.hits.forEach(function (h, i) {
+                const at = h * 1000, next = i + 1 < c.hits.length ? c.hits[i + 1] * 1000 : span, k = 1 - 0.09 * i;
+                const down = at + 70, up = Math.min(next, at + 330);
+                [[at, 0], [down, k], [up, 0]].forEach(function (f) {
+                    const o = Math.min(1, f[0] / span);
+                    if (o <= dip[dip.length - 1].offset) return;
+                    dip.push({ offset: o, transform: f[1] ? "translateY(" + (px * f[1]).toFixed(1) + "px) rotate(" + ((i % 2 ? -0.05 : 0.05) * px / 4).toFixed(3) + "deg)" : "none" });
+                    shut.push({ offset: o, opacity: f[1] * [0, 0.30, 0.50, 0.75][c.depth] });
+                });
+                if (state.stage === "void" || state.beats > 0) setTimeout(function () { try { VoidScene.jolt(k * [0, 0.4, 0.7, 1][c.depth]); } catch (e) {} }, at);
+            });
+            dip.push({ offset: 1, transform: "none" }); shut.push({ offset: 1, opacity: 0 });
+            if (state.stage === "desk" && elDesk && elDesk.animate) elDesk.animate(dip, { duration: span });
+            const edge = elRoot.querySelector(".dg-smoke .squeeze");
+            if (edge && edge.animate) edge.animate(shut, { duration: span });
+            return c;
+        }
+        const stillPicture = function () { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); };
+        /* his pulse, at the edges of what he sees */
+        function pulseSeen(gap) {
+            const edge = elRoot && elRoot.querySelector(".dg-smoke .throb");
+            if (!edge || !edge.animate || stillPicture()) return;
+            const k = Math.max(0, Math.min(1, ((VoidOS.world.smoke || 0) - 0.12) / 0.78));
+            edge.animate([{ opacity: 0 }, { opacity: 0.16 + 0.50 * k, offset: 0.14 }, { opacity: 0.05 + 0.15 * k, offset: 0.36 },
+                          { opacity: 0.10 + 0.32 * k, offset: 0.50 }, { opacity: 0 }], { duration: Math.max(300, gap * 2400), easing: "ease-out" });
+        }
 
         /* the room after waking: each thought on what he actually sees */
         const WAKE_IDLE = 55000;         // ms before he tells himself to go to the light
@@ -5487,7 +5538,7 @@
 
         /* what each repaired region does to the room */
         const TASK_BEATS = {
-            "room-lamp":      { kind: "power", target: "lamp1", sound: ventSound },      // easy: LAMP_ALONE
+            "room-lamp":      { kind: "power", target: "lamp1", sound: sootSound },      // easy, medium: LAMP_ALONE
             "room-fog":       { kind: "vent", target: "fans", mode: "clear", sound: ventSound },
             "room-interlock": { kind: "interlock", target: "barrier",
                                 sound: function (GA, n) { if (n === "act") GA.thud(); } },
@@ -5503,27 +5554,29 @@
                                 sound: function (GA, n) { if (n === "act") GA.memoryFlash(); } }
         };
 
-        /* easy: the lamp and nothing else; the fans wait for his code */
+        /* easy, medium: the lamp and nothing else; the fans wait for his code */
         const LAMP_ALONE = { kind: "lamp", target: "lamp1", sound: function (GA, n) { if (n === "key") GA.arc(); } };
 
         /* ---- the air -------------------------------------------------------
-           Medium and hard. The lamp and the exhaust hang on one line: he lights
-           the hall, and the fans start the wrong way round. What they blow in,
-           and how fast, is Vent.AIR (05g-run.js): on medium cold vapour climbs
-           from the floor and gets in the way, on hard soot comes down from the
-           ceiling: two minutes of it, and he comes to with his face on the keys,
-           his code untouched. On easy there is only the old fog of the coolant.
+           Hard only. The lamp and the exhaust hang on one line: he lights the
+           hall, and the fans start the wrong way round and hit him with soot
+           (sootSound). How fast it comes is Vent.AIR (05g-run.js): two minutes,
+           and he comes to with his face on the keys, his code untouched. On
+           easy and medium the fans stand still, there is only the old fog of
+           the coolant.
 
            It stands still whenever he is not free to do anything about it: in
            the pause menu, over the notes, while the room is on camera, and
            until his own line about the fans has been said. There is no counter
            on screen: the edge of the smoke comes down, the pulse goes up, and
            the monitor gives the air in per cent. */
-        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0 };
+        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0, dread: 0, breath: 0, word: null };
         function airReset() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (GA) airQuiet(GA);
             if (GA && (air.out || air.pulse)) { GA.heart(0); if (air.out) GA.muffle(18000, 0.4); }      // left while he was out
             air.gen++;
+            air.word = null;
             moor.last = ""; moor.groan = -1;                        // the pylons' own, with the rest of the hall
             Object.assign(air, { wait: true, from: GameClock.now() + 3500, last: GameClock.now() + 20000, at: 0, out: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0 });
             if (!elRoot) return;
@@ -5584,18 +5637,26 @@
             }
             const pct = bad || smoke > 0.02 ? airPercent() : -1;
             if (pct !== air.pct) {
+                /* Bare Core: the monitor sounds at a half, a quarter and a tenth */
+                const past = air.pct < 0 || pct < 0 || !bad || state.diff !== "hard" ? -1 : [50, 25, 10].findIndex(function (n) { return air.pct > n && pct <= n; });
+                if (past >= 0 && GA) {
+                    GA.lowAir(past + 1);
+                    const c = document.getElementById("dgDeskAirChip");
+                    if (c) { c.classList.remove("low"); void c.offsetWidth; c.classList.add("low"); }
+                }
                 air.pct = pct;
                 const chip = document.getElementById("dgDeskAirChip"), val = document.getElementById("dgMeterAirVal");
                 if (chip) chip.hidden = pct < 0;
                 if (val) { val.textContent = pct + "%"; val.className = pct < 45 ? "bad" : (pct < 75 ? "warn" : "ok"); }
                 paintMonitor();
             }
+            if (GA) airWeighs(smoke, bad, GA);
             if (!GA || state.beats > 0) return;                      // a beat has its own sounds (ventSound)
             const drone = bad ? 0.35 + 0.75 * smoke : 0;
             if (Math.abs(drone - air.droning) > 0.03 || (!drone && air.droning)) { air.droning = drone; GA.exhaust(drone); }
             const over = bad ? smoke - rule.heart : -1;
             const pulse = over < 0 ? 0 : Math.round((68 + (state.diff === "hard" ? 64 : 24) * over / (rule.top - rule.heart)) / 6) * 6;
-            if (pulse !== air.pulse) { air.pulse = pulse; GA.heart(pulse, state.diff === "hard" ? 0.55 + 0.45 * smoke : 0.4); }
+            if (pulse !== air.pulse) { air.pulse = pulse; if (state.diff === "hard") GA.heart(pulse, 0.40 + 0.60 * smoke, true, pulseSeen); else GA.heart(pulse, 0.4); }
             /* his own words for it, once: the line has been in the script all along */
             if (bad && smoke > 0.5 && !state.airSaid && state.diff !== "easy" && !VoiceQueue.busy()) {
                 state.airSaid = true;
@@ -5604,6 +5665,15 @@
                 });
             }
         }
+        /* Bare Core: strings under the drone, and his breathing. Both follow the
+           smoke that is on screen, so when the fans turn round they let go with it. */
+        function airWeighs(smoke, bad, GA) {
+            const on = state.diff === "hard" && (bad || state.beats > 0) && smoke > 0.02;
+            const dread = on ? smoke * (journalOn ? 0.5 : 1) : 0, breath = on && !journalOn ? Math.max(0, (smoke - 0.13) / 0.77) : 0;
+            if (Math.abs(dread - air.dread) > 0.012 || (!dread && air.dread)) { air.dread = dread; GA.dread(dread); }
+            if (Math.abs(breath - air.breath) > 0.02 || (!breath && air.breath)) { air.breath = breath; GA.breathe(breath); }
+        }
+        function airQuiet(GA) { air.dread = air.breath = 0; GA.hush(); GA.breathe(0); GA.dread(0); }
         /* hard: no air left. Not the end of the run and not a window over it:
            the picture swims, goes, and comes back over the keyboard. */
         function airFaint() {
@@ -5619,13 +5689,14 @@
             hintPending = "";
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
             if (lid) lid.className = "dg-faint going";
-            if (GA) { GA.gasp(); GA.muffle(360, 1.2); GA.heart(48); GA.exhaust(0.12); }
+            if (GA) { GA.breathe(0); air.breath = 0; coughNow(3); GA.muffle(360, 1.2); GA.heart(48); GA.exhaust(0.12); }
             if (onFoot) {
                 const p = VoidScene.pose();
                 VoidScene.direct({ x: p.x, y: 0.62, z: p.z, yaw: p.yaw + 0.22, pitch: 0.42, roll: 0.55 }, 1.35);
             }
             setTimeout(function () {
                 if (!mine()) return;
+                if (GA) airQuiet(GA);
                 air.show = null;
                 try { pushWorldToScene(); } catch (e) {}
                 elRoot.style.setProperty("--smoke", w.smoke.toFixed(3));
@@ -5645,6 +5716,7 @@
                 if (!mine()) return;
                 if (lid) lid.className = "dg-faint coming";
                 if (GA) { GA.gasp(); GA.muffle(18000, 1.6); GA.heart(84); }
+                setTimeout(function () { if (mine()) coughNow(2); }, 700);
             }, 3700);
             setTimeout(function () {
                 if (!mine()) return;
@@ -5682,6 +5754,25 @@
             }
             playRoomReactionBeat({ kind: "vent", target: "fans", mode: room.mode, good: room.good, fromSmoke: from, fromVent: VoidOS.vent(), wait: true, sound: ventSound });
             setTimeout(function () { try { VoidScene.beatGo(); } catch (e) {} }, 850);
+        }
+        /* Bare Core, the lamp: the light holds, and then the fans go off like a
+           door. The soot reaches him, he coughs, and only after that is there
+           a voice in the speakers. */
+        function sootSound(GA, name, info) {
+            if (name === "kick") { GA.slam(); GA.bang(0.7); if (!stillPicture()) VoidScene.jolt(0.5); return; }
+            if (name === "soot") {
+                const c = coughNow(2);
+                setTimeout(airWord, (c ? c.sec * 1000 : 900) + 650);
+                return;
+            }
+            if (name === "thins") { air.droning = 0.42; GA.exhaust(0.42); return; }
+            ventSound(GA, name, info);
+        }
+        /* what was waiting for the end of the cough, once */
+        function airWord() {
+            const say = air.word;
+            air.word = null;
+            if (say && voidActive) say();
         }
         function ventSound(GA, name, info) {
             const s = airRule().still ? 0 : 0.35 + 0.75 * (VoidOS.world.smoke || 0);       // the drone they go back to
@@ -5960,30 +6051,31 @@
         /* ============================================================
            THE ENDING
            ------------------------------------------------------------
-           He takes one step out through the open airlock and is stopped at
-           the threshold: past it nothing has been drawn, and the passage he
-           saw from the hall comes apart in front of him. The voice is holding
-           the leaf open and the deck under his feet with what is left of her
-           buffer. The meter on screen counts it down, the lamps and the cracks
-           run on it (VoidScene.setPower). It overloads, the deck drops out of
-           its mesh from the lip to his feet, and he goes with it.
+           He walks out through the airlock and it drops behind him. What is
+           going wrong is one thing, and everybody in the scene says it: the
+           lock no longer listens to Alice and is pulling its current out of
+           the floor. She lets go of it and it will not let go of her; she is
+           losing the link to the circuit, and him with it; he tells her to
+           drop the door and hold the floor; there is nothing left to hold it
+           with. The meter on screen counts the same power down, the lamps and
+           the cracks run on it (VoidScene.setPower).
 
-           Tired and tense, never shouted. Four lines, the author's.
+           Both of them are frightened, and it has to be heard: raised voices,
+           short words, over the room (opts.loud). Nobody shrieks.
            ============================================================ */
         const END_LINES = [
-            /* line, who, where he looks (shot, s), what is left of the buffer after it;
-               turn: on these words he looks somewhere else (words, shot, s);
-               part: before this line the deck starts to go;
+            /* line, who, where he looks (shot, s), the floor's power after it;
                loss: how much of her voice the failing link takes away;
-               noise: what the drive and the deck do meanwhile.
+               noise: what the lock and the slab do meanwhile.
                The breath between two of them is the queue's (VOICE_GAP) */
-            { id: "demo.end.edge",  who: "alice",  shot: ["edge", 1.7],  power: 0.88 },
-            { id: "demo.end.drive", who: "neikon", shot: ["drive", 1.3], power: 0.72, noise: ["buzz"] },
-            { id: "demo.end.deck",  who: "alice",  shot: ["floor", 1.4], turn: [/… /, "drive", 1.1], power: 0.34, noise: ["creak"] },
-            { id: "demo.end.sorry", who: "alice",  shot: ["gap", 1.2],   power: 0, part: true, loss: 0.5 }
+            { id: "demo.end.ask",   who: "neikon", power: 0.92 },
+            { id: "demo.end.lock",  who: "alice",  shot: ["lock", 1.6],  power: 0.64, noise: ["buzz"] },
+            { id: "demo.end.let",   who: "neikon", power: 0.52, noise: ["creak"] },
+            { id: "demo.end.lost",  who: "alice",  shot: ["door", 1.0],  power: 0.31, noise: ["arc"], loss: 1 },
+            { id: "demo.end.hold",  who: "neikon", shot: ["floor", 0.8], power: 0.17, noise: ["crack"] },
+            { id: "demo.end.gone",  who: "alice",  shot: ["gap", 1.5],   power: 0.06, noise: ["breaker", "creak"], loss: 0.5 }
         ];
-        const END_OVERLOAD = 900;                    // ms of it coming apart before she speaks
-        /* the drive's own read-out: who holds it, and what is left for the deck */
+        /* the lock's own read-out: what it holds, and what that costs the floor */
         function lockHud(power) {
             if (!elRoot) return;
             let el = elRoot.querySelector(".dg-lock-hud");
@@ -6008,18 +6100,6 @@
             let chain = Promise.resolve();
             END_LINES.forEach(function (l, n) {
                 chain = chain.then(function () {
-                    if (!on() || !l.part) return null;
-                    /* the overload: the read-out runs out, the deck starts to go */
-                    proSub("");
-                    VoidScene.setPower(0);
-                    lockHud(0);
-                    glitchWarning();
-                    if (GA) { GA.breaker(); GA.arc(); GA.crack(1.4); GA.shatter(0.8); }
-                    shake(true);
-                    VoidScene.endCue("part");
-                    VoidScene.endShot(l.shot[0], l.shot[1]);
-                    return new Promise(function (go) { setTimeout(go, END_OVERLOAD); });
-                }).then(function () {
                     if (!on()) return null;
                     const text = tx(l.id);
                     return VoiceQueue.playStep({
@@ -6027,21 +6107,26 @@
                         onStart: function () {
                             if (!on()) return;
                             proSub(text, l.who);
-                            if (!l.part) VoidScene.endShot(l.shot[0], l.shot[1]);
-                            const m = l.turn && l.turn[0].exec(text);
-                            if (m) setTimeout(function () { if (on() && !VoidScene.endFalling()) VoidScene.endShot(l.turn[1], l.turn[2]); }, (m.index + m[0].length) * 68);
+                            if (l.loss === 1 && elVoidSub) { elVoidSub.classList.add("torn"); elVoidSub.setAttribute("data-text", text); }
+                            if (l.shot) VoidScene.endShot(l.shot[0], l.shot[1]);
                             VoidScene.setPower(l.power);
                             lockHud(l.power);
-                            if (GA) { (l.noise || []).forEach(function (s) { GA[s](0.6); }); GA.heart(84 + n * 14); }
-                            if (n === 2) shake(false);
+                            if (GA) { (l.noise || []).forEach(function (s) { GA[s](0.6); }); GA.heart(96 + n * 12); }
+                            if (n >= 2) shake(n === 5);
                             if (l.who === "alice") logEvent("bad", "core0 :: " + text);
                         }
                     });
                 });
             });
             chain.then(function () {
-                /* a moment with nothing said, and nothing under him */
-                setTimeout(function () { if (on()) VoidScene.endCue("fall"); }, 380);
+                if (!on()) return;
+                VoidScene.setPower(0);
+                lockHud(0);
+                glitchWarning();
+                /* count from a painted frame, so a stall cannot eat the warning */
+                requestAnimationFrame(function () { requestAnimationFrame(function () {
+                    setTimeout(function () { if (on()) VoidScene.endCue("fall"); }, 420);
+                }); });
             });
         }
         function playEnding() {
@@ -6057,8 +6142,8 @@
 
             try { Audio.setAmbientIntensity(0); } catch (e) {}
 
-            /* He walks out himself (VoidScene.playBridge); the controls go
-               one step past the frame, where he is stopped. */
+            /* He walks out onto the bridge himself (VoidScene.playBridge);
+               the controls go only when the airlock comes down behind him. */
             VoiceQueue.preload(END_LINES.map(function (l) { return l.id; }));
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             neikonHush();
@@ -6069,14 +6154,19 @@
                 onBeat: function (name) {
                     if (/^(onBridge|talk|fall)$/.test(name)) emitJury("ending", { name: name });
                     if (name === "onBridge") {
-                        logEvent("warn", "sector :: airlock threshold");
+                        logEvent("warn", "sector :: corridor B, 14 m");
                     }
-                    if (name === "stop") {
-                        if (GA) { GA.creak(); GA.crackle(1.2); GA.shatter(0.45); GA.heart(78); }
-                        logEvent("bad", "sector :: nothing drawn past the deck");
+                    if (name === "slam") {
+                        if (GA) GA.slam();
+                        shake(true);
+                        logEvent("bad", "door0 :: sealed behind");
                     }
                     if (name === "talk") endTalk();
-                    if (name === "part") logEvent("bad", "sector :: deck is not solid");
+                    if (name === "crack") {
+                        if (GA) GA.crack(1);
+                        shake(false);
+                        logEvent("bad", "sector :: floor is not solid");
+                    }
                     if (name === "fall") {
                         proSub("");
                         lockHud(null);
@@ -6087,7 +6177,7 @@
                     if (name === "black") {
                         VoiceQueue.stop(300);
                         lockHud(null);
-                        if (elVoidSub) elVoidSub.classList.remove("on");
+                        if (elVoidSub) elVoidSub.classList.remove("on", "torn");
                         if (GA) GA.windStop(1.4);
                     }
                 },
@@ -6956,24 +7046,26 @@
             /* and the room answers, on camera: the beat is armed before the
                world changes, so the fixture still looks as it did */
             const beat = task.id === "room-lamp" && airRule().still ? LAMP_ALONE : TASK_BEATS[task.id];
+            const whisper = { "room-lamp": 1, "room-fog": 2, "room-interlock": 3, "room-door": 4 }[task.id];
+            const word = function () {
+                sayScript("whisper.stage" + whisper);
+                if (hasScript()) VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { whisper: true });
+            };
+            air.word = beat && beat.kind === "power" ? word : null;          // she speaks when he can hear her again
             if (task.id === "room-fog") ventCurrent();
             if (beat) {
                 playRoomReactionBeat(Object.assign({}, beat, {
                     wait: true, fromFog: VoidOS.world.fog, fromH: (VoidOS.world.room || {}).h,
                     fromSmoke: VoidOS.world.smoke, fromVent: VoidOS.vent(), track: room && room.track, steps: room && room.steps
                 }, task.id === "room-anchors" ? anchorNow() : {}, {
-                    after: task.secret ? afterSecret : function () { neikonReact(task.id); if (task.id === "room-lamp") airStarted(); }
+                    after: task.secret ? afterSecret : function () { airWord(); neikonReact(task.id); if (task.id === "room-lamp") airStarted(); }
                 }));
             }
             VoidOS.repairDone(task.id, task.file);
-            /* the lamp's line is the fans' line too: they come up, backwards (easy: they do not) */
+            /* the lamp's line is the fans' line too: on hard they come up, backwards */
             if (task.id === "room-lamp") { air.wait = true; air.from = Infinity; VoidOS.world.smoke = Vent.AIR[state.diff].start; }
             VoidOS.applyEffect(task.effect);
-            const whisper = { "room-lamp": 1, "room-fog": 2, "room-interlock": 3, "room-door": 4 }[task.id];
-            if (whisper) setTimeout(function () {
-                sayScript("whisper.stage" + whisper);
-                if (hasScript()) VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { whisper: true });
-            }, 1100);
+            if (whisper && !air.word) setTimeout(word, 1100);
             if (beat) {
                 setTimeout(function () {
                     if (state.edOpen) closeEditor();
