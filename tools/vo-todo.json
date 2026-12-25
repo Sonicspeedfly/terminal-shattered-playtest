@@ -13,8 +13,8 @@
  "loudnorm": "I=-16:TP=-1.5:LRA=7",
  "totals": {
   "ru": {
-   "voiced": 136,
-   "recorded": 136,
+   "voiced": 137,
+   "recorded": 137,
    "missing": 0,
    "chars": 0,
    "ofThem_StandardAndBareCoreRecords": {
@@ -23,30 +23,30 @@
    }
   },
   "en": {
-   "voiced": 115,
+   "voiced": 116,
    "recorded": 85,
-   "missing": 30,
-   "chars": 3961,
+   "missing": 31,
+   "chars": 4013,
    "ofThem_StandardAndBareCoreRecords": {
     "missing": 0,
     "chars": 0
    }
   },
   "tj": {
-   "voiced": 117,
+   "voiced": 118,
    "recorded": 87,
-   "missing": 30,
-   "chars": 3597,
+   "missing": 31,
+   "chars": 3647,
    "ofThem_StandardAndBareCoreRecords": {
     "missing": 0,
     "chars": 0
    }
   },
   "tj_col": {
-   "voiced": 117,
+   "voiced": 118,
    "recorded": 87,
-   "missing": 30,
-   "chars": 3563,
+   "missing": 31,
+   "chars": 3600,
    "ofThem_StandardAndBareCoreRecords": {
     "missing": 0,
     "chars": 0
@@ -128,15 +128,27 @@
   },
   {
    "lang": "en",
+   "id": "wake.01_dream",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "A corridor, a voice… Did I dream that?",
+   "ttsPayload": "[quiet, tired voice] A corridor, a voice… Did I dream that?",
+   "chars": 59,
+   "fx": "",
+   "file": "voice/en/wake.01_dream.mp3",
+   "mark": "7c0c75c2b237962c07ca56a65ff242146f28b72f4346f3dbd1942feee7ee7af1"
+  },
+  {
+   "lang": "en",
    "id": "demo.react.room-lamp",
    "speaker": "operator",
    "reason": "text changed",
-   "subtitleText": "That voice in the speakers again… So I didn't imagine the corridor. She is here, inside the circuit.",
-   "ttsPayload": "[quiet, tired voice] That voice in the speakers again… So I didn't imagine the corridor. She is here, inside the circuit.",
-   "chars": 121,
+   "subtitleText": "That voice in the speakers again… And I took it for a dream. She is here, inside the circuit.",
+   "ttsPayload": "[quiet, tired voice] That voice in the speakers again… And I took it for a dream. She is here, inside the circuit.",
+   "chars": 114,
    "fx": "",
    "file": "voice/en/demo.react.room-lamp.mp3",
-   "mark": "0296983f7e7841247b1e2b518b021992e6a386ae2b029e940cdb9b1f53d6d004"
+   "mark": "43d5a61e7522cd0a04ed795148c7572ac86a956f7526fb235a79aea315840910"
   },
   {
    "lang": "en",
@@ -488,15 +500,27 @@
   },
   {
    "lang": "tj",
+   "id": "wake.01_dream",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Долон, овоз… Магар хоб дидам?",
+   "ttsPayload": "[quiet, tired voice] Долон, овоз… Магар хоб дидам?",
+   "chars": 50,
+   "fx": "",
+   "file": "voice/tj/wake.01_dream.mp3",
+   "mark": "fb48f905ca3a37e25f5b9fa4f8e35083a95fc72892b8bf681865a767e63ec545"
+  },
+  {
+   "lang": "tj",
    "id": "demo.react.room-lamp",
    "speaker": "operator",
    "reason": "text changed",
-   "subtitleText": "Боз ҳамон овоз дар динамикҳо… Пас, долон ба назарам нанамуда будааст. Вай ин ҷост, дар дохили контур.",
-   "ttsPayload": "[quiet, tired voice] Боз ҳамон овоз дар динамикҳо… Пас, долон ба назарам нанамуда будааст. Вай ин ҷост, дар дохили контур.",
+   "subtitleText": "Боз ҳамон овоз дар динамикҳо… Ман бошам, гумон кардам, ки хоб дидаам. Вай ин ҷост, дар дохили контур.",
+   "ttsPayload": "[quiet, tired voice] Боз ҳамон овоз дар динамикҳо… Ман бошам, гумон кардам, ки хоб дидаам. Вай ин ҷост, дар дохили контур.",
    "chars": 122,
    "fx": "",
    "file": "voice/tj/demo.react.room-lamp.mp3",
-   "mark": "3d2f36f8ed332c91ac46f3f4991add9507ed5aa96d4bd2a388722f02feccdd12"
+   "mark": "f27c180bacfb66bdbdbb8a70e4fa398af22f8e6680c6922be17566121f1f766a"
   },
   {
    "lang": "tj",
@@ -848,15 +872,27 @@
   },
   {
    "lang": "tj_col",
+   "id": "wake.01_dream",
+   "speaker": "operator",
+   "reason": "no take",
+   "subtitleText": "Долон, овоз… Хоб дидам, чӣ?",
+   "ttsPayload": "[quiet, tired voice] Долон, овоз… Хоб дидам, чӣ?",
+   "chars": 48,
+   "fx": "",
+   "file": "voice/tj_col/wake.01_dream.mp3",
+   "mark": "ace3fccda6207e8fa313163a00cbef41c5495f2cb27e8ac7d49b32aad4abb48d"
+  },
+  {
+   "lang": "tj_col",
    "id": "demo.react.room-lamp",
    "speaker": "operator",
    "reason": "text changed",
-   "subtitleText": "Боз ҳамон овоз дар динамик… Пас, долон ба назарам нанамудагӣ. Вай ҳамин ҷо, дар даруни контур.",
-   "ttsPayload": "[quiet, tired voice] Боз ҳамон овоз дар динамик… Пас, долон ба назарам нанамудагӣ. Вай ҳамин ҷо, дар даруни контур.",
-   "chars": 115,
+   "subtitleText": "Боз ҳамон овоз дар динамик… Ман гуфтам, хоб дидам. Вай ҳамин ҷо, дар даруни контур.",
+   "ttsPayload": "[quiet, tired voice] Боз ҳамон овоз дар динамик… Ман гуфтам, хоб дидам. Вай ҳамин ҷо, дар даруни контур.",
+   "chars": 104,
    "fx": "",
    "file": "voice/tj_col/demo.react.room-lamp.mp3",
-   "mark": "5177a2993d00ef694cdf78baa512864eeb73aa2c3599acb13499830e45049ab0"
+   "mark": "672b601b12f8d9257dd4878fe9f67dc69d7c41ae73b640d6f7119f31a86ae96b"
   },
   {
    "lang": "tj_col",

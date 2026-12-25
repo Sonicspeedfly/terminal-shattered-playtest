@@ -97,13 +97,16 @@
             return text.replace(/\{pressure\}/g, Number(g.pressure || 0).toFixed(1)).replace(/\{vent\}/g, Number(g.vent || 0).toFixed(1))
                        .replace(/\{A([123])\}/g, function (_, n) { return a[n - 1] || ""; });
         }
+        /* the corridor is a dream to him, and the voice in the speakers the one from
+           the dream; a run that began in the hall (?skipPrologue=1) has had no dream */
+        function keyOf(id, w) { return "demo.jr." + id + (id === "whisper" && !(w.heard || {}).corridor ? "0" : ""); }
         /* [{ sec, items: [{ id, text, fresh }] }], newest first in a section */
         function list(w, tr) {
             const seen = w.journalRead || 0;
             return SECTIONS.map(function (sec) {
                 const items = [];
                 (w.journal || []).forEach(function (id, n) {
-                    if (BY_ID[id] && BY_ID[id].sec === sec) items.unshift({ id: id, text: fill(tr("demo.jr." + id), w), fresh: n >= seen });
+                    if (BY_ID[id] && BY_ID[id].sec === sec) items.unshift({ id: id, text: fill(tr(keyOf(id, w)), w), fresh: n >= seen });
                 });
                 return { sec: sec, items: items };
             }).filter(function (b) { return b.items.length; });

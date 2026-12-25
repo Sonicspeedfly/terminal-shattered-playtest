@@ -2315,7 +2315,7 @@
             if (typeof GameAudio !== "undefined") GameAudio.unlock();
             if (typeof VoiceManager !== "undefined") VoiceManager.warmup();
             /* the corridor and the wake-up, decoded before their cue */
-            if (intro === "prologue") VoiceQueue.preload(COR_LINES.concat(["wake.01_floor", "wake.02_look_room", "wake.03_look_crt"]));
+            if (intro === "prologue") VoiceQueue.preload(COR_LINES.concat(["wake.01_floor", "wake.01_dream", "wake.02_look_room", "wake.03_look_crt"]));
 
             const started = VoidScene.start(elVoidCanvas, {
                 glitch:   voidGlitchAmount(),
@@ -2528,7 +2528,7 @@
         /* ---- waking, in three beats ----------------------------------------
            1. The body. Lids, a ceiling out of focus, the elbow, the floor
               under his hands, up on his feet: «Где это я?..» goes on over all
-              of it (stepWake, onWakeSeq).
+              of it (stepWake, onWakeSeq). Then the corridor: a dream, he thinks.
            2. The room. Something hits the partition from behind; it lights up
               along the top, his head goes there, and he says what it is.
            3. The way. The hum on his right: the picture comes sharp on the
@@ -2566,10 +2566,13 @@
             });
             VoidScene.wakeHold();
             proHint("");
-            VoiceQueue.preload(["wake.01_floor", "wake.02_look_room", "wake.03_look_crt"]);
+            VoiceQueue.preload(["wake.01_floor", "wake.01_dream", "wake.02_look_room", "wake.03_look_crt"]);
             me.until(function () { return VoidScene.wakeT() > 2.9; }, 9000)
                 .then(function () { return me.line("wake.01_floor", "neikon", function () { state.woke = true; }); })
                 .then(function () { return me.until(function () { return VoidScene.wakeT() > VoidScene.WAKE_UP + 0.1; }, 20000); })
+                /* the corridor was a dream to him: he puts it aside, and iron on
+                   iron is what is real (the voice comes back with the first lamp) */
+                .then(function () { return me.line("wake.01_dream", "neikon"); })
                 .then(function () { proSub(""); return me.wait(350); })
                 .then(function () { bang(); return me.wait(320); })
                 .then(function () {

@@ -3327,14 +3327,6 @@
    "fx": "bus",
    "duration": 6.53
   },
-  "ru:neikon:demo.react.room-lamp:fb8e67ac": {
-   "file": "voice/ru/demo.react.room-lamp.mp3",
-   "text": "[quiet, tired voice] Опя́ть э́тот го́лос в дина́миках… Зна́чит, коридо́р мне не помере́щился. Она́ здесь, внутри́ ко́нтура.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 7.45
-  },
   "ru:neikon:read.plate.gauge2.a@easy:600e6f96": {
    "file": "voice/ru/read.plate.gauge2.a_easy.mp3",
    "text": "[reading flatly] Авари́йный преде́л: три и семь деся́тых ба́ра. Разблокиро́вка при давле́нии ни́же преде́ла.",
@@ -3536,6 +3528,22 @@
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 34.43
+  },
+  "ru:neikon:wake.01_dream:c4584c4b": {
+   "file": "voice/ru/wake.01_dream.mp3",
+   "text": "[quiet, tired voice] Коридо́р, го́лос… Присни́лось, что ли.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.79
+  },
+  "ru:neikon:demo.react.room-lamp:579a4316": {
+   "file": "voice/ru/demo.react.room-lamp.mp3",
+   "text": "[quiet, tired voice] Опя́ть э́тот го́лос в дина́миках… А я реши́л, что присни́лось. Она́ здесь, внутри́ ко́нтура.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 6.9
   }
  }
 }
