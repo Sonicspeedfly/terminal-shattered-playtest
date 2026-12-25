@@ -3,9 +3,11 @@
 
        node tools/pack-air.js
 
-   Coughs of three weights, heavy breathing through cloth and two beds of
-   strings, all made as sound effects (no words in them). They are cut to the
-   sound itself, brought to one loudness and packed into one script, because a
+   Coughs of three weights in the operator's own voice: text-to-speech with
+   VOICES.neikon and the settings of tools/gen-vo.js, the text being a tag and
+   small sounds («[coughs] Кха. Кха-кха. Кхм.»), so the man who coughs is the man
+   who speaks. Heavy breathing through cloth and two beds of strings are made as
+   sound effects (no words in them). They are cut to the sound itself, brought to one loudness and packed into one script, because a
    page opened from disk (file://) may load a script and may not fetch an mp3.
    js/core/22-game-audio.js (THE CHEST) loads it when Bare Core needs it and
    nobody else pays for it.

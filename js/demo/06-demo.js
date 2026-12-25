@@ -6191,7 +6191,8 @@
 
         /* ------------------------------------------------------------ */
         /*  CREDITS                                                     */
-        /*  Black, one column rolling up at a reading pace, the         */
+        /*  Black, one column rolling up at a reading pace: who made    */
+        /*  it, who tested it (js/core/12-credits.js), and the          */
         /*  difficulty's epilogue last. Music: the file if it ships,    */
         /*  GameAudio's own theme if not. On HARD the roll is followed  */
         /*  by an intercepted transmission — «Цикл 42», Alice's voice.  */
@@ -6208,6 +6209,8 @@
             const body = document.getElementById("dgCrBody");
             const epi = document.getElementById("dgCrEpi");
             if (body) body.textContent = tx("demo.cr.body");
+            const thanks = document.getElementById("dgCrThanks");
+            if (thanks && typeof PlaytestCredits !== "undefined") thanks.replaceChildren(PlaytestCredits.block());
             if (epi) epi.textContent = tx("demo.cr.epi." + (state.diff || "easy"));
             const sec = document.getElementById("dgCrSecret");
             if (sec) sec.classList.remove("on");
