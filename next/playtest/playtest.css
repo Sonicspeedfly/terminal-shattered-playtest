@@ -174,14 +174,26 @@ body.pt .boot-menu .pt-minor .pt-lang { flex: 0 0 96px; justify-content: center;
 
 /* ---- the studio's logo and the menu -----------------------------------------
    The logo is a link now, so it may not lie on a button: in a low window the
-   seven rows of this menu reach the corner where it stands. There it moves to
-   the free side, under the title, or on a narrow screen beside it. Should some
-   window still bring the two together, the button is on top. */
+   seven rows of this menu reach the corner where it stands. On a desktop its
+   place is the bottom right corner at any size: where the room beside the menu
+   is short it gives up «DEV BY», then stands in two rows. On a narrow screen it
+   goes beside the title. Should some window still bring the two together, the
+   button is on top. */
 .boot-stage { z-index: 6; pointer-events: none; }
 .boot-stage .boot-menu { pointer-events: auto; }
 
-@media (min-width: 901px) and (max-width: 1660px) and (max-height: 719px) {
-    .boot-brand { right: auto; left: calc(max(0px, (100% - 1180px) / 2) + 74px); }
+/* the hidden build's mark (editions.js): on a line of its own, the crystal is beside the title */
+html.ed-next .boot-title::after { display: block; margin: 0.5em 0 0; }
+
+@media (min-width: 901px) and (max-width: 1400px) and (max-height: 719px) {
+    .boot-brand .by { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1260px) and (max-height: 719px) {
+    .boot-brand { right: 12px; bottom: 14px; }
+    .boot-brand .brand-lockup { flex-direction: column; align-items: flex-end; gap: 4px; padding: 0; }
+    .boot-brand .brand-lockup::before { display: none; }        /* its glow is measured for the row */
+    .boot-brand .brand-mark { width: 54px; }
+    .boot-brand .brand-word { width: calc(9vw - 18px); }        /* 63px at 901, 95px at 1260 */
 }
 @media (max-width: 820px) {
     /* sized by width: the fade-in ends with a transform of its own and takes the scale away */

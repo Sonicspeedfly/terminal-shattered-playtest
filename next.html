@@ -45,26 +45,16 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
     <div class="boot-cave"></div>
     <div class="boot-rain" id="bootRain"></div>
 
-    <!-- floating cave crystal -->
-    <!-- Big floating cave crystal on the title screen (decorative,
-         NOT the studio logo).  Keeping the original solid hex crystal
-         with a teal gradient — only the corner brand mark is the cluster. -->
+    <!-- The soul crystal of the title screen (decorative, NOT the studio logo):
+         drawn in the logo's hand by tools/build-soul.js, with a light inside and
+         a piece broken off. Five sheets of one size; styles.css moves them whole. -->
     <div class="boot-crystal" aria-hidden="true">
-        <svg viewBox="0 0 110 140" preserveAspectRatio="xMidYMid meet">
-            <defs>
-                <linearGradient id="cg" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%"  stop-color="#cdfdf3" stop-opacity="0.95"/>
-                    <stop offset="55%" stop-color="#7ecfc4" stop-opacity="0.85"/>
-                    <stop offset="100%" stop-color="#1d4a4e" stop-opacity="0.95"/>
-                </linearGradient>
-            </defs>
-            <polygon points="55,4 92,38 86,118 55,134 24,118 18,38"
-                     fill="url(#cg)" stroke="#e6fffa" stroke-width="1.2"/>
-            <polyline points="55,4 55,134" stroke="#ffffff" stroke-width="0.7" opacity="0.5"/>
-            <polyline points="24,38 86,38" stroke="#ffffff" stroke-width="0.7" opacity="0.5"/>
-            <polyline points="18,38 55,68 92,38" stroke="#ffffff" stroke-width="0.7" opacity="0.55"/>
-            <polyline points="24,118 55,68 86,118" stroke="#ffffff" stroke-width="0.7" opacity="0.45"/>
-        </svg>
+        <i class="bc-halo"></i>
+        <img class="bc-light" src="assets/soul/light.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-body" src="assets/soul/body.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-shard s1" src="assets/soul/shard-1.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-shard s2" src="assets/soul/shard-2.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-shard s3" src="assets/soul/shard-3.svg" alt="" draggable="false" loading="lazy">
     </div>
 
     <div class="boot-scan"></div>
