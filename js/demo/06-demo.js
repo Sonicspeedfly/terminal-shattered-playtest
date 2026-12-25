@@ -4424,9 +4424,11 @@
             elTermIn.focus({ preventScroll: true });
         }
 
+        let filesSay = "";              // why the script did not start; the list is redrawn under it
         function openFilesApp(path) {
             const w = WM.spawn("files", appTitle("files"), "app-files");
             if (!w) return;
+            filesSay = "";
             if (path) filesCwd = path;
             renderFiles(w.body);
         }
@@ -4441,6 +4443,7 @@
             up.disabled = filesCwd === "/";
             up.addEventListener("click", function () {
                 filesCwd = filesCwd.replace(/\/[^/]+$/, "") || "/";
+                filesSay = "";
                 renderFiles(body);
             });
             const crumb = document.createElement("span");
@@ -4449,6 +4452,10 @@
             bar.appendChild(up); bar.appendChild(crumb);
             body.appendChild(bar);
 
+            const say = document.createElement("p");
+            say.className = "fm-say";
+            say.setAttribute("aria-live", "polite");
+            say.textContent = filesSay;
             const list = document.createElement("ul");
             list.className = "fm-list";
             (listing || []).forEach(function (row) {
@@ -4458,9 +4465,16 @@
                              + '<span class="nm"></span>'
                              + '<span class="mt">' + (row.broken && !row.locked ? "CORRUPT" : row.meta) + '</span>';
                 li.querySelector(".nm").textContent = row.name;
+                if (row.runnable) {                         // started from the list as well, without opening it
+                    li.classList.add("script");
+                    const go = runBtn(row.path, function (text) { filesSay = text; renderFiles(body); });
+                    go.classList.add("fm-run");
+                    li.insertBefore(go, li.querySelector(".mt"));
+                }
                 li.addEventListener("click", function () {
                     if (row.kind === "dir") {
                         filesCwd = row.path;
+                        filesSay = "";
                         renderFiles(body);
                     } else if (row.taskId && !row.locked) {
                         osDo("edit " + row.path);
@@ -4477,6 +4491,28 @@
                 list.appendChild(li);
             }
             body.appendChild(list);
+            body.appendChild(say);
+        }
+
+        /* A script started by the mouse, from the list of files or from its own
+           text: the same as `run <path>`, and the terminal shows it that way.
+           say(text): where a refusal is told */
+        function runBtn(path, say) {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "os-run";
+            b.textContent = "▶ " + tx("demo.app.editor.run");
+            b.addEventListener("click", function (e) {
+                e.stopPropagation();
+                if (state.beats > 0) return;                // the camera is in the room
+                deskEcho("run " + path);
+                const res = osDo("run " + path);
+                deskPrint(res.cls, res.lines);
+                if (res.cls === "bad" || res.cls === "sys") { say(res.lines[res.lines.length - 1].replace(/^\/\/ /, "")); return; }
+                /* it talks in the terminal: that window comes forward */
+                WM.close("editor"); WM.close("files");
+                openTerminalApp();
+            });
+            return b;
         }
 
         /* --- Notepad :: read, and write where the volume allows ------ */
@@ -4498,6 +4534,7 @@
             head.querySelector(".np-path").textContent = path || tx("demo.app.editor.empty");
             const aloud = file && aloudBtn(file.path, file.body);
             if (aloud) head.appendChild(aloud);
+            if (file && file.runnable) head.appendChild(runBtn(file.path, function (text) { status.textContent = text; status.classList.add("no"); }));
             w.body.appendChild(head);
 
             const ta = document.createElement("textarea");
@@ -4514,19 +4551,6 @@
             status.textContent = !file ? tx("demo.app.editor.pick")
                                : (file.readonly ? tx("demo.app.editor.ro") : tx("demo.app.editor.rw"));
             foot.appendChild(status);
-            /* a script is started from here too: `run <path>` by mouse */
-            if (file && file.runnable) {
-                const run = document.createElement("button");
-                run.type = "button"; run.className = "np-save np-run";
-                run.textContent = "▶ " + tx("demo.app.editor.run");
-                run.addEventListener("click", function () {
-                    playerActed();
-                    const res = osDo("run " + file.path);
-                    if (res.cls === "bad") status.textContent = res.lines[res.lines.length - 1].replace(/^\/\/ /, "");
-                    else WM.close("editor");
-                });
-                foot.appendChild(run);
-            }
             if (file && !file.readonly) {
                 const save = document.createElement("button");
                 save.type = "button"; save.className = "np-save";
@@ -4534,6 +4558,7 @@
                 save.addEventListener("click", function () {
                     const res = VoidOS.writeFile(path, ta.value);
                     status.textContent = res;
+                    status.classList.remove("no");
                     refreshDeskPanels();
                 });
                 foot.appendChild(save);
@@ -4861,16 +4886,16 @@
             const res = osDo(raw);
             emitJury("cmd", { line: raw, ok: res.cls !== "bad", said: res.cls === "bad" && res.lines ? String(res.lines[0] || "") : "" });
             if (res.cls !== "bad") {
-                Assist.note(VoidOS.world, raw);
+                (res.did || [raw]).forEach(function (l) { Assist.note(VoidOS.world, l); });
                 if (!known) VoidOS.world.termDone = true;       // the closing words have been read
             }
             renderLesson();
-            if (res.signal === "clear") { elTermOut.innerHTML = ""; paintMonitor(); return; }
+            if (res.signal === "clear") { elTermOut.innerHTML = ""; if (!res.lines.length) { paintMonitor(); return; } }
             if (res.signal === "exit")  { standUp(); return; }
             if (res.signal === "look")  { standUp(); return; }
             if (res.lines && res.lines.length) deskPrint(res.cls, res.lines);
             else paintMonitor();
-            const catArg = raw.trim().match(/^cat\s+(\S+)\s*$/);
+            const catArg = (res.as || raw).trim().match(/^cat\s+(\S+)\s*$/);     // `less readme.txt` is this as well
             if (catArg && res.cls !== "bad") {
                 const path = deskAbsPath(catArg[1]), body = res.lines.join("\n"), aloud = aloudBtn(path, body);
                 fileOpened(path);
@@ -5577,6 +5602,7 @@
                 if (kind === "recover") {
                     runRecovery();
                 }
+                if (kind === "notepad") openEditorApp(data.path);        // nano, vim: a file that is no repair
                 if (state.edDiag) showDiagnostics(false);
                 refreshDeskPanels();
                 paintMonitor();

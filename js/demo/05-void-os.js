@@ -77,7 +77,8 @@
 
 "man.recover":
 "RECOVER                   сборка голосового ядра\n\n" +
-"  run /home/operator/recover.sh\n\n" +
+"  run /home/operator/recover.sh\n" +
+"  bash /home/operator/recover.sh\n\n" +
 "Собирает голос из исправленных файлов. Не запустится, пока\n" +
 "fsck находит хотя бы одно повреждение.",
 
@@ -132,7 +133,6 @@
 "out.repairable":  "  [починить: edit ",
 "out.rebuilds":    "  [соберётся сам]",
 "out.recoverRefuse":"// сначала исправь всё, что нашёл fsck.",
-"out.runSegv":     "// в зале что-то дрогнуло.",
 "out.rmDevice":    "// это была часть зала. лучше так не делать.",
 "out.rmRegion":    "// это была часть её.",
 "out.unknownCmd":  "// такой команды нет. список: help",
@@ -269,7 +269,8 @@
 
 "man.recover":
 "RECOVER(8)                core restore procedure\n\n" +
-"  run /home/operator/recover.sh\n\n" +
+"  run /home/operator/recover.sh\n" +
+"  bash /home/operator/recover.sh\n\n" +
 "Rebuilds /dev/core0 from the repaired source regions and starts\n" +
 "her. Refuses while fsck still reports damage. This is the last\n" +
 "thing you do here.",
@@ -332,7 +333,6 @@
 "out.repairable":  "  [repairable: edit ",
 "out.rebuilds":    "  [rebuilds from the others]",
 "out.recoverRefuse":"// repair every region it lists first.",
-"out.runSegv":     "// something in the room reacted to that.",
 "out.rmDevice":    "// you just unplugged part of the room. it noticed.",
 "out.rmRegion":    "// that region was part of her.",
 "out.unknownCmd":  "// `help` lists what this shell knows. guessing costs you.",
@@ -464,7 +464,8 @@
 
 "man.recover":
 "RECOVER(8)                тартиби барқарорсозии голос ядра\n\n" +
-"  run /home/operator/recover.sh\n\n" +
+"  run /home/operator/recover.sh\n" +
+"  bash /home/operator/recover.sh\n\n" +
 "/dev/core0-ро аз минтақаҳои таъмиршуда дубора месозад ва ӯро\n" +
 "оғоз мекунад. То fsck аз вайронӣ хабар диҳад, рад мекунад.\n" +
 "Ин охирин коре, ки ту ин ҷо мекунӣ.",
@@ -527,7 +528,6 @@
 "out.repairable":  "  [таъмир мешавад: edit ",
 "out.rebuilds":    "  [аз дигарҳо ҷамъ мешавад]",
 "out.recoverRefuse":"// аввал ҳар минтақаеро, ки номбар кард, таъмир кун.",
-"out.runSegv":     "// чизе дар ҳуҷра ба ин вокуниш нишон дод.",
 "out.rmDevice":    "// ту ҳозир як порчаи ҳуҷраро кандӣ. ӯ инро пайхас кард.",
 "out.rmRegion":    "// он минтақа қисми ӯ буд.",
 "out.unknownCmd":  "// `help` мегӯяд, ки ин восита чиро медонад. тахмин кардан гарон меафтад.",
@@ -659,7 +659,8 @@
 
 "man.recover":
 "RECOVER(8)                тартиби баргардонидани голос ядра\n\n" +
-"  run /home/operator/recover.sh\n\n" +
+"  run /home/operator/recover.sh\n" +
+"  bash /home/operator/recover.sh\n\n" +
 "/dev/core0-ро аз ҷойҳои таъмиршуда ҷамъ мекунад ва сар медиҳад.\n" +
 "То fsck аз вайронӣ гӯяд, рад мекунад. Ин охирин коре, ки ту ин\n" +
 "ҷо мекунӣ.",
@@ -722,7 +723,6 @@
 "out.repairable":  "  [дуруст мешавад: edit ",
 "out.rebuilds":    "  [аз дигарҳо ҷамъ мешавад]",
 "out.recoverRefuse":"// аввал ҳар ҷойеро, ки номбар кард, дуруст кун.",
-"out.runSegv":     "// чизе дар хона ба ин ҷавоб дод.",
 "out.rmDevice":    "// ту ҳозир як порчаи хонаро кандӣ. ӯ пайхас кард.",
 "out.rmRegion":    "// он ҷой қисми ӯ буд.",
 "out.unknownCmd":  "// `help` мегӯяд ин оболочка чиро медонад. тахмин кардан гарон меафтад.",
@@ -1527,7 +1527,7 @@
         }
 
         let ROOT = null;
-        let cwd = "/home/operator";
+        let cwd = "/home/operator", cwdWas = cwd;       // the second one: `cd -`
         let history = [];
 
         function buildFs(diff, tasks) {
@@ -1668,6 +1668,7 @@
 
         /* ---------- path handling ---------------------------------- */
         function norm(p) {
+            p = String(p).replace(/^(~|\$HOME)(?=\/|$)/, "/home/operator");
             const abs = p.charAt(0) === "/" ? p : cwd + "/" + p;
             const out = [];
             abs.split("/").forEach(function (seg) {
@@ -1688,14 +1689,6 @@
             }
             return { node: node, path: path };
         }
-        function parentOf(p) {
-            const path = norm(p);
-            const i = path.lastIndexOf("/");
-            const base = path.slice(i + 1);
-            const par = lookup(i === 0 ? "/" : path.slice(0, i));
-            return par ? { parent: par.node, base: base, path: path } : null;
-        }
-
         /* ---------- corruption / anomalies -------------------------- */
         function anomaly(amount, reason) {
             world.corruption = Math.max(0, Math.min(100, world.corruption + amount));
@@ -2232,13 +2225,14 @@
                 ["set <имя> <число>", "поменять настройку зала в /etc/void.conf"],
                 ["fsck", "найти повреждённые файлы"],
                 ["edit <файл>", "открыть повреждённый файл и починить"],
-                ["run <файл>", "запустить готовый скрипт"],
+                ["run <файл>", "запустить готовый скрипт. bash, sh и ./ тоже подойдут"],
                 ["unlock <слово>", "открыть запертый файл"], "",
                 "ещё",
                 ["man <команда>", "подробнее о команде"],
                 ["history", "что я уже набирал"],
                 ["clear", "очистить экран"],
-                ["exit", "встать из-за стола"]],
+                ["exit", "встать из-за стола"], "",
+                "привычные команды Linux тоже работают: less, nano, sudo, systemctl, &&, |"],
             en: ["commands of this terminal. type one and press Enter", "",
                 "the disk",
                 ["ls", "what is in this folder"],
@@ -2255,13 +2249,14 @@
                 ["set <name> <number>", "change a setting of the hall in /etc/void.conf"],
                 ["fsck", "find the damaged files"],
                 ["edit <file>", "open a damaged file and repair it"],
-                ["run <file>", "start a finished script"],
+                ["run <file>", "start a finished script. bash, sh and ./ work too"],
                 ["unlock <word>", "open a locked file"], "",
                 "also",
                 ["man <command>", "more about a command"],
                 ["history", "what I have typed so far"],
                 ["clear", "clear the screen"],
-                ["exit", "get up from the desk"]],
+                ["exit", "get up from the desk"], "",
+                "the usual Linux commands work too: less, nano, sudo, systemctl, &&, |"],
             tj: ["фармонҳои терминал. бо лотинӣ навис, дар охир Enter", "",
                 "диск",
                 ["ls", "дар ин папка чӣ ҳаст"],
@@ -2278,25 +2273,50 @@
                 ["set <ном> <рақам>", "иваз кардани танзими толор дар /etc/void.conf"],
                 ["fsck", "ёфтани файлҳои вайрон"],
                 ["edit <файл>", "кушодан ва таъмири файли вайрон"],
-                ["run <файл>", "ба кор андохтани скрипти тайёр"],
+                ["run <файл>", "ба кор андохтани скрипти тайёр. bash, sh ва ./ ҳам мешавад"],
                 ["unlock <калима>", "кушодани файли қулфшуда"], "",
                 "боз",
                 ["man <фармон>", "муфассалтар дар бораи фармон"],
                 ["history", "он чи аллакай навиштаам"],
                 ["clear", "тоза кардани экран"],
-                ["exit", "аз паси миз хестан"]]
+                ["exit", "аз паси миз хестан"], "",
+                "фармонҳои маъмули Linux ҳам кор мекунанд: less, nano, sudo, systemctl, &&, |"]
         };
         /* what to type next, under an error. {n}: the name he used, {s}: a guess */
         const NUDGE = {
             ru: { none: "// такого имени здесь нет. что есть: ls", near: "// может быть: {s}",
                   isDir: "// это папка. заглянуть: ls {n}   зайти: cd {n}", isFile: "// это файл. прочитать: cat {n}",
-                  what: "// нужно имя файла. например: cat readme.txt" },
+                  what: "// нужно имя файла. например: cat readme.txt",
+                  script: "// нужно имя скрипта. например: run recover.sh",
+                  shell: "// оболочка уже открыта. запустить скрипт: bash recover.sh",
+                  absent: "// в аварийном режиме этой программы нет. что есть: help",
+                  broken: "// файл повреждён, запускать рано. починить: edit {n}",
+                  works: "// он исправлен и уже работает.",
+                  keep: "// этот файл ещё пригодится.",
+                  redirect: "// записать вывод в файл отсюда не выйдет. править файлы можно в «Блокноте».",
+                  one: "// файлы открываются по одному. следующий: cat {n}" },
             en: { none: "// there is no such name here. to see what there is: ls", near: "// did you mean: {s}",
                   isDir: "// this is a folder. look inside: ls {n}   go in: cd {n}", isFile: "// this is a file. read it: cat {n}",
-                  what: "// a file name is needed. for example: cat readme.txt" },
+                  what: "// a file name is needed. for example: cat readme.txt",
+                  script: "// the name of a script is needed. for example: run recover.sh",
+                  shell: "// the shell is open already. to start a script: bash recover.sh",
+                  absent: "// safe mode has no such program. what there is: help",
+                  broken: "// the file is damaged, too early to start it. to repair: edit {n}",
+                  works: "// it is repaired and running already.",
+                  keep: "// this file will be needed yet.",
+                  redirect: "// output cannot be written to a file from here. files are edited in Notepad.",
+                  one: "// files open one at a time. the next one: cat {n}" },
             tj: { none: "// ин ҷо чунин ном нест. чӣ ҳаст: ls", near: "// шояд: {s}",
                   isDir: "// ин папка аст. дидан: ls {n}   даромадан: cd {n}", isFile: "// ин файл аст. хондан: cat {n}",
-                  what: "// номи файл лозим. масалан: cat readme.txt" }
+                  what: "// номи файл лозим. масалан: cat readme.txt",
+                  script: "// номи скрипт лозим. масалан: run recover.sh",
+                  shell: "// оболочка аллакай кушода аст. скриптро ба кор андохтан: bash recover.sh",
+                  absent: "// дар реҷаи бехатар ин барнома нест. чӣ ҳаст: help",
+                  broken: "// файл вайрон аст, ба кор андохтан барвақт. таъмир: edit {n}",
+                  works: "// вай дуруст шудааст ва аллакай кор мекунад.",
+                  keep: "// ин файл ҳанӯз лозим мешавад.",
+                  redirect: "// аз ин ҷо ба файл навиштан намешавад. файлҳоро дар «Дафтарча» иваз кардан мумкин.",
+                  one: "// файлҳо якто-якто кушода мешаванд. баъдӣ: cat {n}" }
         };
         function inLocale(table) {
             let loc = "ru";
@@ -2318,14 +2338,23 @@
             }
             return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
         }
-        const OTHER_SHELLS = { dir: "ls", type: "cat", more: "cat", less: "cat", open: "cat", read: "cat", start: "run", sh: "run", bash: "run",
-                               vim: "edit", vi: "edit", nano: "edit", cls: "clear", quit: "exit", systemctl: "svc", service: "svc" };
+        const SIGNALS = ["clear", "exit", "look"];         // the desk does these itself (06-demo.js)
+        function hasCmd(c) { return Object.prototype.hasOwnProperty.call(CMDS, c) || SIGNALS.indexOf(c) >= 0; }
+        function names() { return Object.keys(CMDS).concat(SIGNALS, typeof Habits !== "undefined" ? Habits.TAB : []); }
+        /* the disk, as 05h-habits.js asks about it */
+        const DISK = {
+            has: hasCmd,
+            service: function (n) { return !!n && Object.prototype.hasOwnProperty.call(SERVICES, n); },
+            kind: function (p) {
+                const hit = p && lookup(p);
+                return !hit ? "" : hit.node.t === "d" ? "dir" : hit.node.script ? "script" : hit.node.taskId ? "region" : "file";
+            }
+        };
         function meant(cmd) {
-            if (OTHER_SHELLS[cmd]) return OTHER_SHELLS[cmd];
             const m = /^(cd|ls|cat)([.\/].*)$/.exec(cmd);           // «cd..», «ls/etc»
             if (m) return m[1] + " " + m[2];
             if (cmd.length < 2) return "";
-            return Object.keys(CMDS).concat(["clear", "exit", "look"]).filter(function (c) { return slip(cmd, c); })[0] || "";
+            return names().filter(function (c) { return slip(cmd, c); })[0] || "";
         }
         /* the name next to the one he typed, in the same folder */
         function nearName(path) {
@@ -2367,7 +2396,7 @@
             if (!hit) return noSuch("ls", target);
             if (hit.node.t === "f") return ok(fmtRow(hit.path.split("/").pop(), hit.node));
             const kids = hit.node.kids;
-            const showHidden = args.indexOf("-a") >= 0;
+            const showHidden = args.some(function (a) { return /^-\w*a|^--all$/i.test(a); });
             const names = Object.keys(kids).filter(function (n) {
                 return showHidden || !kids[n].hidden;
             }).sort();
@@ -2382,10 +2411,11 @@
         }
 
         CMDS.cd = function (args) {
-            const target = args[0] || "/home/operator";
+            const target = args[0] === "-" ? cwdWas : args[0] || "/home/operator";
             const hit = lookup(target);
             if (!hit) return noSuch("cd", target);
             if (hit.node.t !== "d") return bad(["cd: " + target + ": not a directory", nudge("isFile", target)]);
+            if (hit.path !== cwd) cwdWas = cwd;
             cwd = hit.path;
             return ok([]);
         };
@@ -2405,11 +2435,14 @@
             }
             return ok(hit.node.body.split("\n"));
         };
-        CMDS.head = function (args) {
-            const r = CMDS.cat(args);
+        /* the first or the last lines: head readme.txt, tail -n 5 kern.log */
+        function part(args, end) {
+            const c = Habits.count(args), r = CMDS.cat(c.files);
             if (r.cls !== "out" && r.cls !== "warn") return r;
-            return { cls: r.cls, lines: r.lines.slice(0, 12) };
-        };
+            return { cls: r.cls, lines: end ? r.lines.slice(-c.n) : r.lines.slice(0, c.n) };
+        }
+        CMDS.head = function (args) { return part(args, false); };
+        CMDS.tail = function (args) { return part(args, true); };
 
         CMDS.tree = function (args) {
             const hit = lookup(args[0] || cwd);
@@ -2428,24 +2461,45 @@
 
         CMDS.find = function (args) {
             if (!args.length) return bad("find: what am i looking for?");
-            const needle = args[0].toLowerCase();
+            /* find / -name "*.sh", find /etc, and here a piece of a name is enough */
+            const at = args.indexOf("-name") >= 0 ? args.indexOf("-name") : args.indexOf("-iname");
+            const from = args[0][0] !== "-" && /^[\/.~]/.test(args[0]) ? lookup(args[0]) : null;
+            const under = from && from.node.t === "d" && from.path !== "/" ? from.path + "/" : "";
+            const mask = at >= 0 ? args[at + 1] || "" : from && from.node.t === "d" ? "" : args.filter(function (a) { return a[0] !== "-"; })[0] || "";
+            const needle = mask.toLowerCase();
+            const like = /[*?]/.test(needle)
+                ? new RegExp("^" + needle.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$") : null;
+            const fits = function (path) {
+                const low = path.toLowerCase();
+                return low.indexOf(under) === 0 && (like ? like.test(low.slice(low.lastIndexOf("/") + 1)) : low.indexOf(needle) >= 0);
+            };
             const hits = [];
             (function walk(node, path) {
                 if (node.t === "d") {
                     Object.keys(node.kids).forEach(function (n) {
                         walk(node.kids[n], path === "/" ? "/" + n : path + "/" + n);
                     });
-                } else if (path.toLowerCase().indexOf(needle) >= 0) {
+                } else if (fits(path)) {
                     hits.push(path + (node.broken ? "  ** CORRUPT **" : ""));
                 }
             })(ROOT, "/");
-            return hits.length ? ok(hits) : sys("find: nothing matches '" + args[0] + "'");
+            return hits.length ? ok(hits) : sys("find: nothing matches '" + (mask || args[0]) + "'");
         };
 
         CMDS.grep = function (args) {
             if (args.length < 2) return bad("grep: grep <text> <file>");
             const hit = lookup(args[1]);
-            if (!hit || hit.node.t !== "f") return bad("grep: " + args[1] + ": no such file");
+            if (!hit) return noSuch("grep " + args[0], args[1]);
+            if (hit.node.t === "d") {                       // grep -r word /etc
+                const all = [], word = args[0].toLowerCase();
+                (function walk(node, path) {
+                    if (node.t === "d") Object.keys(node.kids).forEach(function (n) { walk(node.kids[n], (path === "/" ? "" : path) + "/" + n); });
+                    else if (!node.locked && !node.hidden) node.body.split("\n").forEach(function (l) {
+                        if (l.toLowerCase().indexOf(word) >= 0) all.push(path + ": " + l.trim());
+                    });
+                })(hit.node, hit.path);
+                return all.length ? ok(all) : sys("grep: no match");
+            }
             if (hit.node.locked) { shadowSeen(); return warn(ot("out.shadowLocked")); }
             const needle = args[0].toLowerCase();
             const found = hit.node.body.split("\n").filter(function (l) {
@@ -2618,10 +2672,16 @@
             return warn(["unlock: refused", ot("out.shadowWrong")]);
         };
 
-        CMDS.edit = function (args) {
-            if (!args.length) return bad("edit: which region?");
+        CMDS.edit = function (args, step) {
+            if (!args.length) return bad(["edit: which region?", nudge("what").replace(/cat readme\.txt$/, "edit /opt/room/lamp.cfg")]);
             const hit = lookup(args[0]);
-            if (!hit) return bad("edit: " + args[0] + ": no such file");
+            if (!hit) return noSuch("edit", args[0]);
+            /* nano /etc/void.conf: any other file opens in the Notepad window */
+            if (step && step.pad && !hit.node.taskId) {
+                if (hit.node.t === "d") return bad([step.name + ": " + args[0] + ": is a directory", nudge("isDir", args[0])]);
+                emit("notepad", { path: hit.path });
+                return sys(step.name + ": " + hit.path);
+            }
             if (!hit.node.taskId) return warn(ot("out.editNotRegion"));
             if (world.repaired[hit.node.taskId]) return sys("edit: " + hit.path + " is already clean.");
             if (hit.node.locked) { shadowSeen(); return warn(ot("out.shadowLocked")); }
@@ -2631,11 +2691,18 @@
             return sys("edit: opening " + hit.path + " ...");
         };
 
-        CMDS.run = function (args) {
-            if (!args.length) return bad("run: run what?");
+        /* run recover.sh, and every other way to start a script: bash, sh,
+           ./recover.sh, its bare name (05h-habits.js). A wrong name or a file
+           that is no script is a slip, not a fault: it costs nothing */
+        CMDS.run = function (args, step) {
+            const as = step && !step.bare ? step.name : "run";
+            if (!args.length) return bad([as + ": run what?", nudge("script")]);
             const hit = lookup(args[0]);
-            if (!hit) return bad("run: " + args[0] + ": not found");
-            if (hit.node.script === "recover") {
+            if (!hit) return noSuch(as, args[0]);
+            const node = hit.node, said = as + ": " + hit.path + ": ";
+            if (node.t === "d") return bad([said + "is a directory", nudge("isDir", args[0])]);
+            if (node.script === "recover") {
+                if (world.aliceState === "alive") return sys("recover.sh: /dev/core0 is up already.");
                 if (!allRepaired()) {
                     return bad(["recover.sh: fsck still reports damage — refusing.",
                                 ot("out.recoverRefuse")]);
@@ -2643,17 +2710,19 @@
                 emit("recover", {});
                 return ok(["recover.sh: rebuilding /dev/core0 from clean regions ..."]);
             }
-            if ((hit.node.mode || "").indexOf("x") < 0) {
-                return bad("run: " + hit.path + ": not executable");
+            /* the scripts of the hall start by themselves once they are whole */
+            if (node.locked) { shadowSeen(); return warn([said + "locked", ot("out.shadowLocked")]); }
+            if (node.taskId) {
+                if (world.repaired[node.taskId]) return sys([said + "ok", nudge("works")]);
+                return warn([said + "damaged", taskUnlocked(node.taskId) ? nudge("broken", hit.path) : ot("out.editLocked")]);
             }
-            anomaly(7, "executed an unknown binary: " + hit.path);
-            return bad(["run: " + hit.path + ": segmentation fault", ot("out.runSegv")]);
+            return bad([said + "not executable", nudge("isFile", args[0])]);
         };
 
         CMDS.rm = function (args) {
             if (!args.length) return bad("rm: what?");
             const hit = lookup(args[0]);
-            if (!hit) return bad("rm: " + args[0] + ": no such file");
+            if (!hit) return noSuch("rm", args[0]);
             if (hit.node.taskId === "room-shadow") return warn("rm: " + hit.path + ": operation not permitted");
             if (hit.node.dev) {
                 anomaly(12, "removed a live device node: " + hit.path);
@@ -2663,9 +2732,9 @@
                 anomaly(15, "deleted a corrupt region before repairing it: " + hit.path);
                 return bad(["rm: " + hit.path + " removed.", ot("out.rmRegion")]);
             }
-            const p = parentOf(hit.path);
-            if (p && p.parent.kids[p.base]) delete p.parent.kids[p.base];
-            return sys("rm: " + hit.path + " removed.");
+            /* the rest of the disk is his notes, the logs and the script that
+               brings the voice back: without them the way out is gone */
+            return warn(["rm: " + hit.path + ": operation not permitted", nudge("keep")]);
         };
 
         CMDS.ps = function () {
@@ -2731,9 +2800,31 @@
             ]);
         };
 
+        CMDS.echo = function (args) { return ok([args.join(" ")]); };
+
         CMDS.uname = function () {
             return ok("void 6.9.0-void #1 SMP PREEMPT_DYNAMIC crystalfs x86_64");
         };
+
+        /* one step of a typed line (05h-habits.js) */
+        function doStep(s) {
+            if (s.say) return (s.say === "none" ? bad : sys)(nudge(s.say));
+            if (!s.cmd) return ok([]);
+            if (SIGNALS.indexOf(s.cmd) >= 0) return { cls: "sys", lines: [], signal: s.cmd };
+            if (!hasCmd(s.cmd)) {
+                const front = s.name + ": command not found";
+                if (s.real) return bad([front, nudge("absent")]);
+                const m = s.script ? "run" : meant(s.cmd);
+                /* a slip of the finger costs nothing; guessing does */
+                if (!m) anomaly(2, "unknown command: " + s.cmd);
+                return bad([front, m ? nudge("near", "", [m].concat(s.script ? [s.script] : s.args).join(" ")) : ot("out.unknownCmd")]);
+            }
+            const r = CMDS[s.cmd](s.args, s);
+            let lines = r.lines;
+            if (r.cls !== "bad") s.pipe.forEach(function (f) { lines = Habits.filter(lines, f); });
+            if (s.more) lines = lines.concat(["", nudge("one", s.more)]);
+            return { cls: r.cls, lines: lines };
+        }
 
         return {
             /* did the player read and look at everything there is? */
@@ -2857,19 +2948,20 @@
                 if (!line) return { cls: "out", lines: [] };
                 history.push(line);
                 world.lastLine = line;
-                const parts = line.split(/\s+/);
-                const cmd = parts[0].toLowerCase();
-                const args = parts.slice(1);
-
-                let res;
-                if (CMDS[cmd]) res = CMDS[cmd](args);
-                else if (cmd === "clear" || cmd === "exit" || cmd === "look") res = { cls: "sys", lines: [], signal: cmd };
-                else {
-                    const s = meant(cmd);
-                    /* a slip of the finger costs nothing; guessing does */
-                    if (!s) anomaly(2, "unknown command: " + cmd);
-                    res = bad([cmd + ": command not found", s ? nudge("near", "", [s].concat(args).join(" ")) : ot("out.unknownCmd")]);
-                }
+                const res = { cls: "out", lines: [], did: [] };
+                const steps = Habits.read(line, DISK);
+                steps.forEach(function (s) {
+                    if (res.signal === "exit" || res.signal === "look") return;
+                    if ((s.glue === "&&" && res.cls === "bad") || (s.glue === "||" && res.cls !== "bad")) return;
+                    const r = doStep(s);
+                    res.cls = r.cls;
+                    if (r.signal === "clear") res.lines = [];
+                    if (r.signal) res.signal = r.signal;
+                    res.lines = res.lines.concat(r.lines);
+                    /* what it was in the words of this shell: `bash x.sh` is `run x.sh` */
+                    if (s.cmd && r.cls !== "bad") res.did.push(Habits.plain(s));
+                });
+                res.as = steps.length === 1 && !steps[0].pipe.length ? Habits.plain(steps[0]) : line;
                 world.lastOut = (res.lines || []).slice(-4);
                 emit("exec", { line: line, res: res });
                 return res;
@@ -3070,6 +3162,7 @@
                         kind: k.t === "d" ? "dir" : (k.dev ? "dev" : "file"),
                         broken: !!k.broken,
                         locked: !!k.locked,
+                        runnable: k.script === "recover",
                         taskId: k.taskId || null,
                         hidden: !!k.hidden,
                         meta: k.t === "d"
@@ -3150,8 +3243,10 @@
             world: world,
             onChange: onChange,
             complete: function (prefix) {
-                const names = Object.keys(CMDS).concat(["clear", "exit", "look"]);
-                return names.filter(function (n) { return n.indexOf(prefix) === 0; });
+                /* ./rec, ~/no, and a file by its bare name */
+                if (/[\/~]/.test(prefix)) return this.pathComplete(prefix);
+                const hits = names().filter(function (n) { return n.indexOf(prefix) === 0; });
+                return hits.length || !prefix ? hits : this.pathComplete(prefix);
             },
             pathComplete: function (prefix) {
                 const i = prefix.lastIndexOf("/");
