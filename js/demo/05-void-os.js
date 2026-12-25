@@ -1633,6 +1633,7 @@
             ROOT = fs;
             cwd = "/home/operator";
             history = [];
+            anomalyLines = anomalyRead = 0;
             world.manPages = manPages;
             return fs;
         }
@@ -1691,6 +1692,7 @@
         /* he has this file open in front of him */
         function sawFile(path) {
             world.visited[path] = true;
+            if (path === ANOMALY_LOG) anomalyRead = anomalyLines;
             if (typeof Depth !== "undefined") Depth.opened(world, path);
         }
 
@@ -1717,11 +1719,29 @@
             }
             return { node: node, path: path };
         }
+        /* What has come to /var/log since he woke. Four files lie there from
+           the start; any other is new until it has been opened. The anomaly log
+           is one of the four, but it grows: `lines` is what he has not read. */
+        const LOGS_AT_START = ["kern.log", "core.log", "recorder.log", "anomaly.log"];
+        const ANOMALY_LOG = "/var/log/anomaly.log";
+        let anomalyLines = 0, anomalyRead = 0;
+        function logsNew() {
+            const log = lookup("/var/log");
+            const names = log && log.node.t === "d" ? Object.keys(log.node.kids).sort() : [];
+            return {
+                files: names.filter(function (n) { return log.node.kids[n].t === "f" && LOGS_AT_START.indexOf(n) < 0; })
+                            .map(function (n) { return "/var/log/" + n; })
+                            .filter(function (p) { return !world.visited[p]; }),
+                lines: names.indexOf("anomaly.log") < 0 ? 0 : anomalyLines - anomalyRead
+            };
+        }
+
         /* ---------- corruption / anomalies -------------------------- */
         function anomaly(amount, reason) {
             world.corruption = Math.max(0, Math.min(100, world.corruption + amount));
-            const log = lookup("/var/log/anomaly.log");
+            const log = lookup(ANOMALY_LOG);
             if (log && reason) {
+                anomalyLines++;
                 if (log.node.body === ot("log.anomaly.armed")) log.node.body = ot("log.anomaly.short");
                 log.node.body += "\n[" + String(world.corruption).padStart(3, " ") + "] " + reason;
             }
@@ -3095,6 +3115,7 @@
                 emit("world", { what: "alice" });
             },
             syncCore: syncCore,
+            logsNew: logsNew,
             coreHead: function () { return ot("core.head"); },
             coreLog: function () { return ot("log.sessions"); },
             anomaly: anomaly,

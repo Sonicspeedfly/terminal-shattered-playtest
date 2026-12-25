@@ -1,0 +1,9 @@
+{
+  "core.1@medium": {"take": "34b37422", "first": 0, "cuts": [[7.5,8.12,6], [10.15,10.93, "closed"], [12.79,13.37,8]]},
+  "core.2@medium": {"take": "0853d9d0", "first": 3, "cuts": [[3.52,4.32,7], [6.93,7.62,8], [10.23,null, "closed"]]},
+  "core.3@medium": {"take": "2679bd22", "first": 6, "cuts": [[5.6,6.13,11], [10.18,10.78,6]]},
+  "core.4@medium": {"take": "8d162d8d", "first": 8, "cuts": [[11.06,null, "closed"]]},
+  "core.5@medium": {"take": "e2ecebeb", "first": 9, "cuts": [[6.43,7.38,14], [14.05,null,7]]},
+  "core.6@medium": {"take": "21eb3839", "first": 11, "cuts": [[6.31,7.35,6], [11.05,11.91,6]]},
+  "core.7@medium": {"take": "887a2959", "first": 13, "cuts": [[1.16,1.95,2], [17.37,18.08,12], [19.58,null,3]]}
+}
