@@ -3178,28 +3178,33 @@
             gl.uniform3fv(progScene.u.uSmokeCol, smokeColor());
             gl.uniform1f(progScene.u.uCorrupt, Math.min(1, wstate.corruption / 100));
             gl.uniform3f(progScene.u.uLampTint, 1, 1, 1);
-            gl.uniform3f(progScene.u.uL0, TERMINAL[0], 1.15, TERMINAL[2]);
-            gl.uniform3f(progScene.u.uL1, PYLON1[0], 2.6, PYLON1[2]);
-            /* While pylon 2 is dark its light slot belongs to the overhead
-               duty lamp (drawCeiling): a faint pool on the beams he wakes up
-               under. The moment the pylon starts, the slot is its again. */
-            if (wstate.lamps.lamp2 || lampFailT.lamp2 > 0 || vo.lamp2 != null) gl.uniform3f(progScene.u.uL2, PYLON2[0], 2.6, PYLON2[2]);
-            else gl.uniform3f(progScene.u.uL2, 1.1, hNow - 0.9, -4.9);
-            /* null-deref anomaly: the lamps reach for something that is
-               not there. Each one drops out on its own rhythm, so it reads
-               as failing hardware rather than as a global dimmer. */
+            /* the hall's three lamps. The passage past the last door borrows
+               their slots for its own and gives them back (roomLamps again) */
             const gl_ = wstate.glitches;
-            const flick = function (seed) {
-                if (!gl_.flicker) return 1;
-                const n = Math.sin(t * (7.3 + seed * 2.1)) * Math.sin(t * (3.1 + seed));
-                return n > -0.35 ? 1 : 0.05;
-            };
-            gl.uniform1f(progScene.u.uI0, (wstate.lamps.lamp0 ? 1 : 0) * flick(0));
             const lv1 = lampLevel("lamp1", t), lv2 = lampLevel("lamp2", t);
             const kn = lv1 < 0.01 ? knockLight(t) : 0;
-            if (kn > 0.01) gl.uniform3f(progScene.u.uL1, -3.4, 2.5, BARRIER_Z() + 1.5);
-            gl.uniform1f(progScene.u.uI1, kn > 0.01 ? 2.6 * kn : lv1 * flick(1));
-            gl.uniform1f(progScene.u.uI2, (vo.lamp2 != null || wstate.lamps.lamp2 || lampFailT.lamp2 > 0 ? lv2 : DUTY_LAMP) * flick(2));
+            const roomLamps = function () {
+                gl.uniform3f(progScene.u.uL0, TERMINAL[0], 1.15, TERMINAL[2]);
+                gl.uniform3f(progScene.u.uL1, PYLON1[0], 2.6, PYLON1[2]);
+                /* While pylon 2 is dark its light slot belongs to the overhead
+                   duty lamp (drawCeiling): a faint pool on the beams he wakes up
+                   under. The moment the pylon starts, the slot is its again. */
+                if (wstate.lamps.lamp2 || lampFailT.lamp2 > 0 || vo.lamp2 != null) gl.uniform3f(progScene.u.uL2, PYLON2[0], 2.6, PYLON2[2]);
+                else gl.uniform3f(progScene.u.uL2, 1.1, hNow - 0.9, -4.9);
+                /* null-deref anomaly: the lamps reach for something that is
+                   not there. Each one drops out on its own rhythm, so it reads
+                   as failing hardware rather than as a global dimmer. */
+                const flick = function (seed) {
+                    if (!gl_.flicker) return 1;
+                    const n = Math.sin(t * (7.3 + seed * 2.1)) * Math.sin(t * (3.1 + seed));
+                    return n > -0.35 ? 1 : 0.05;
+                };
+                gl.uniform1f(progScene.u.uI0, (wstate.lamps.lamp0 ? 1 : 0) * flick(0));
+                if (kn > 0.01) gl.uniform3f(progScene.u.uL1, -3.4, 2.5, BARRIER_Z() + 1.5);
+                gl.uniform1f(progScene.u.uI1, kn > 0.01 ? 2.6 * kn : lv1 * flick(1));
+                gl.uniform1f(progScene.u.uI2, (vo.lamp2 != null || wstate.lamps.lamp2 || lampFailT.lamp2 > 0 ? lv2 : DUTY_LAMP) * flick(2));
+            };
+            roomLamps();
             /* bad-compare anomaly: the floor stops agreeing with itself */
             gl.uniform1f(progScene.u.uDrift, gl_.drift ? 1 : 0);
             /* runaway loop: the door's own animation clock races */
@@ -3476,18 +3481,19 @@
                conduit hanging out of the lip, and the warning plate that
                came off its bracket.
 
-               Gated on proximity so it costs nothing for the first two
-               thirds of the episode — the doorway cannot be on screen from
-               the desk end of the room anyway. Deliberately NOT gated on
-               the door being open: the tear and the plate are the clue, and
-               they have to exist before the door does. Through the failing
-               portal (alpha 0.62..1.0) the player catches flickers of the
-               break long before he can reach it. That is free foreshadowing.
+               Always drawn, from any distance: it used to begin nine metres
+               from the wall, and the passage, the plate and the light on both
+               jumped into view in one frame as he walked up. What is not in
+               the doorway is behind the wall and fails the depth test. NOT
+               gated on the door being open either: the tear and the plate are
+               the clue, and they have to exist before the door does. Through
+               the failing portal (alpha 0.62..1.0) the player catches flickers
+               of the break long before he can reach it.
 
                +14 draw calls here, all from bufCube / bufQuadXZ / bufQuadXY
                with a different matrix. Zero buffers, textures or programs
                allocated — same rule as the anomalies. */
-            if (cam.z < zN + 9.0) {
+            {
                 /* The void itself: the same floor quad, far below, tracking
                    the camera down so the fall never reaches a bottom. A fixed
                    y would put the plane in his face at t = 5.6 s, because
@@ -3555,6 +3561,7 @@
                     part(mx - 0.13, my - 0.02, mz - 0.20, 0.03, 0.30, 0.03, [0.42, 0.30, 0.08]);      // the handle
                     [-0.17, 0.13].forEach(function (y) { part(mx - 0.08, my + y, mz - 0.20, 0.12, 0.03, 0.03, [0.42, 0.30, 0.08]); });
                     if (bridge.bits.length) { gl.uniform1f(U9.uCompile, 0.985); drawBits(bridge.bits); }
+                    roomLamps();
                 }
                 /* Knocked off its bracket and leaning on the west jamb. x is
                    2.10 out so it sits clear of the 3.0 m doorway gap and the
@@ -3585,12 +3592,13 @@
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.depthMask(false);
-            /* the drive's pilot: green when he comes through, and the redder
-               and the quicker the less there is left to hold with */
-            if (bridge.active && !bridge.wire) {
-                const g = 1 - bridge.power, live = 0.65 + 0.35 * Math.sin(t * (4 + 12 * g));
-                glow(view, proj, [DRIVE[0] - 0.12, DRIVE[1] + 0.17, zN - DRIVE[2] + 0.18], [0.24, 0.24], g < 0.2 ? [0.20, 1.0, 0.45] : [1.0, 0.30, 0.12], (0.5 + 0.5 * g) * live);
-                glow(view, proj, [DRIVE[0] - 0.30, DRIVE[1], zN - DRIVE[2]], [1.6, 1.4], g < 0.2 ? [0.15, 0.8, 0.4] : [1.0, 0.22, 0.10], 0.10 + 0.16 * g * live);
+            /* the drive's pilot: green, coming up as the leaves part, and the
+               redder and the quicker the less there is left to hold with */
+            const pilot = bridge.wire ? 0 : bridge.active ? 1 : Math.max(0, leaf);
+            if (pilot > 0.001) {
+                const g = bridge.active ? 1 - bridge.power : 0, live = 0.65 + 0.35 * Math.sin(t * (4 + 12 * g));
+                glow(view, proj, [DRIVE[0] - 0.12, DRIVE[1] + 0.17, zN - DRIVE[2] + 0.18], [0.24, 0.24], g < 0.2 ? [0.20, 1.0, 0.45] : [1.0, 0.30, 0.12], (0.5 + 0.5 * g) * live * pilot);
+                glow(view, proj, [DRIVE[0] - 0.30, DRIVE[1], zN - DRIVE[2]], [1.6, 1.4], g < 0.2 ? [0.15, 0.8, 0.4] : [1.0, 0.22, 0.10], (0.10 + 0.16 * g * live) * pilot);
             }
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
             gl.useProgram(progScene.p);

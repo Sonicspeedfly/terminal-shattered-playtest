@@ -3402,62 +3402,6 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "duration": 16.43
   },
-  "ru:alice:core.1@medium:fdf93503": {
-   "file": "voice/ru/core.1_medium.mp3",
-   "text": "[quiet, tired voice] …опять не ложится. Четвёртую ночь за этим столом. Говорю ему: наверху у тебя комната с табличкой… [short pause] Смеётся. Лампу оставил. [short pause] …если спросит, сколько раз мы уже… [short pause] промолчать.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 14.27
-  },
-  "ru:alice:core.2@medium:05eedc40": {
-   "file": "voice/ru/core.2_medium.mp3",
-   "text": "[quiet, tired voice] Пробита внешняя магистраль. Направление удара… [short pause] Он: «Это я? Это я…» [short pause] Я: «Пото́м. Сейчас дыши».",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 10.4
-  },
-  "ru:alice:core.3@medium:fdb00b66": {
-   "file": "voice/ru/core.3_medium.mp3",
-   "text": "[quiet, tired voice] Перегородку в зале опустила я. Две́ри второго этажа тоже я. Иначе… [short pause] добралась бы до них. Они стучали. Пото́м сработал… [short pause] три раза подряд.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 12.05
-  },
-  "ru:alice:core.4@medium:00213fae": {
-   "file": "voice/ru/core.4_medium.mp3",
-   "text": "[quiet, tired voice] За шлюзом переход в соседний блок, сорок метров. Я собираю его заново и каждый раз застреваю на шестидесяти процентах. Дальше у меня записано только, как он…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 11.21
-  },
-  "ru:alice:core.5@medium:f9b53bae": {
-   "file": "voice/ru/core.5_medium.mp3",
-   "text": "[quiet, tired voice] Он кладёт руку на рубильник. Я говорю: «Не надо, сте́ны не выдержат». Он говорит… [short pause] Питание пришло ко мне. Всё, что было. Имя дежурного закрыла я. Рано ему. Пусть сначала…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 14.19
-  },
-  "ru:alice:core.6@medium:4a648082": {
-   "file": "voice/ru/core.6_medium.mp3",
-   "text": "[quiet, tired voice] Шестнадцать на двадцать шесть. На бо́льшее меня не хватило. Сте́ны я сложила из… [short pause] Взять было больше не́где. Когда проснусь, я его не… [short pause] Пусть не обижается.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 13.19
-  },
-  "ru:alice:core.7@medium:7515897d": {
-   "file": "voice/ru/core.7_medium.mp3",
-   "text": "[quiet, tired voice] Пробуждение… [short pause] Поднялся. Дошёл до стола. Прочёл записку. Свет, воздух, перегородка, шлюз. Всё как в прошлый раз. Сейчас спросит, кто я. Отвечу, что не помню, и не совру́. За шлюз ему нельзя. Там… [short pause] Но другой две́ри у меня…",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 19.96
-  },
   "ru:alice:core.1@hard:3c214e30": {
    "file": "voice/ru/core.1_hard.mp3",
    "text": "[quiet, tired voice] Фильтр выключен, так что читай как есть. За этим столом каждую ночь сидел человек и собирал меня по кускам. Наверху у него была комната с табличкой, до неё он почти не доходил: засыпал тут, щекой на клавиатуре. Лампу не гасил. Говорил, что забывает. Я проверяла, он помнил. Ниже всё, что я записала о той ночи. Он бы попросил стереть. Я оставила.",
@@ -3545,6 +3489,62 @@ window.VO_MANIFEST = {
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 14.03
+  },
+  "ru:alice:core.1@medium:fdf93503": {
+   "file": "voice/ru/core.1_medium.mp3",
+   "text": "[quiet, tired voice] …опять не ложится. Четвёртую ночь за этим столом. Говорю ему: наверху у тебя комната с табличкой… [short pause] Смеётся. Лампу оставил. [short pause] …если спросит, сколько раз мы уже… [short pause] промолчать.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 15.31
+  },
+  "ru:alice:core.2@medium:05eedc40": {
+   "file": "voice/ru/core.2_medium.mp3",
+   "text": "[quiet, tired voice] Пробита внешняя магистраль. Направление удара… [short pause] Он: «Это я? Это я…» [short pause] Я: «Пото́м. Сейчас дыши».",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 11.6
+  },
+  "ru:alice:core.3@medium:fdb00b66": {
+   "file": "voice/ru/core.3_medium.mp3",
+   "text": "[quiet, tired voice] Перегородку в зале опустила я. Две́ри второго этажа тоже я. Иначе… [short pause] добралась бы до них. Они стучали. Пото́м сработал… [short pause] три раза подряд.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 12.57
+  },
+  "ru:alice:core.4@medium:00213fae": {
+   "file": "voice/ru/core.4_medium.mp3",
+   "text": "[quiet, tired voice] За шлюзом переход в соседний блок, сорок метров. Я собираю его заново и каждый раз застреваю на шестидесяти процентах. Дальше у меня записано только, как он…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 12.33
+  },
+  "ru:alice:core.5@medium:f9b53bae": {
+   "file": "voice/ru/core.5_medium.mp3",
+   "text": "[quiet, tired voice] Он кладёт руку на рубильник. Я говорю: «Не надо, сте́ны не выдержат». Он говорит… [short pause] Питание пришло ко мне. Всё, что было. Имя дежурного закрыла я. Рано ему. Пусть сначала…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 14.81
+  },
+  "ru:alice:core.6@medium:4a648082": {
+   "file": "voice/ru/core.6_medium.mp3",
+   "text": "[quiet, tired voice] Шестнадцать на двадцать шесть. На бо́льшее меня не хватило. Сте́ны я сложила из… [short pause] Взять было больше не́где. Когда проснусь, я его не… [short pause] Пусть не обижается.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 12.78
+  },
+  "ru:alice:core.7@medium:7515897d": {
+   "file": "voice/ru/core.7_medium.mp3",
+   "text": "[quiet, tired voice] Пробуждение… [short pause] Поднялся. Дошёл до стола. Прочёл записку. Свет, воздух, перегородка, шлюз. Всё как в прошлый раз. Сейчас спросит, кто я. Отвечу, что не помню, и не совру́. За шлюз ему нельзя. Там… [short pause] Но другой две́ри у меня…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 20.22
   }
  }
 };

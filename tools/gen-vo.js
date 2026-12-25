@@ -45,6 +45,7 @@ const vm = require("vm");
 const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 const { sandbox, manifestJs } = require("./build-vo.js");
+const holes = require("./voice-holes.js");                         // the words cut out of the core's memory
 
 const ROOT = path.resolve(__dirname, "..");
 const MANIFEST = path.join(ROOT, "assets", "audio", "vo", "manifest.json");
@@ -98,7 +99,7 @@ function plan(whole) {
             if (why) missing++;
             return why && !later(l.id) && (whole || !ONLY.length || ONLY.includes(l.id)) ? Object.assign(l, { why, lang: LANG }) : null;
         }).filter(Boolean);
-    return { all: list.length, missing, todo };
+    return { all: list.length, list, missing, todo };
 }
 /* everything that has made the voice shout, or would be read aloud */
 function checkLine(l) {
@@ -255,7 +256,9 @@ function store(l, raw) {
         fs.mkdirSync(path.dirname(keep), { recursive: true });
         fs.copyFileSync(old, keep);
     }
-    const got = level(raw, path.join(ROOT, file), filters(l.fx));
+    const cut = path.join(os.tmpdir(), "vo-cut-" + process.pid + ".wav");
+    const got = level(LANG === "ru" && holes.punch(l.id, raw, cut) ? cut : raw, path.join(ROOT, file), filters(l.fx));
+    fs.rmSync(cut, { force: true });
     const m = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
     const slot = LANG + ":" + l.who + ":" + l.id + ":";
     const hash = crypto.createHash("sha256").update(l.send + (l.fx ? "|fx:" + l.fx : "") + "|" + VOICES[l.who] + "|" + LANG).digest("hex").slice(0, 8);
@@ -303,6 +306,19 @@ async function generate() {
     console.log("\nготово: " + count(p.todo.length, "реплика", "реплики", "реплик") + " (" + LANG + "), отправлено символов: " + spent);
 }
 
+/* the lines with words cut out, put together again from the takes on disk */
+function punchAll() {
+    LANG = "ru";
+    const list = plan(true).list;
+    Object.keys(holes.table()).forEach(id => {
+        const l = list.find(x => x.id === id);
+        const raw = l && path.join(RAW, crypto.createHash("sha256").update(l.send + "|" + VOICES[l.who]).digest("hex").slice(0, 16) + ".mp3");
+        if (!raw || !fs.existsSync(raw)) { console.log("  ✗ " + id + ": исходного дубля нет в tools/tts-cache/raw"); return; }
+        const got = store(l, raw);
+        console.log("  + " + id + "  " + got.I.toFixed(1) + " LUFS, пик " + got.TP.toFixed(1) + " dBTP, громче всего " + got.M.toFixed(1));
+    });
+}
+
 /* ---- what is on disk already --------------------------------------------- */
 function takes() {
     const m = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
@@ -341,6 +357,7 @@ function normalize() {
 (async function main() {
     if (has("generate")) { for (LANG of LANGS) await generate(); if (fs.existsSync(TODO)) writeTodo(); }
     else if (has("manifest")) writeTodo();
+    else if (has("holes")) punchAll();
     else if (has("normalize")) { for (LANG of LANGS) { normalize(); check(); } }
     else if (has("check")) { for (LANG of LANGS) if (check()) process.exitCode = 1; }
     else {
