@@ -403,6 +403,20 @@
             }
             tone("sine", 210, 96, t + len * 0.76, 0.03, 0.01, 0.35);
         }
+        /* a ballpoint on paper over a table: short strokes, a lift between the
+           frame and the bars. sec: as long as VoidScene.pane draws */
+        function pen(sec) {
+            if (!ready()) return;
+            const t = now() + 0.02, len = sec || 5;
+            for (let at = 0; at < len; ) {
+                const u = at / len, d = rnd(0.07, 0.26);
+                if (u > 0.43 && u < 0.56) { at = len * 0.565; continue; }
+                hiss(t + at, d, "bandpass", rnd(2300, 4300), 1.1, rnd(0.030, 0.062), 0.012, undefined, rnd(1800, 3600));
+                hiss(t + at, 0.012, "lowpass", 420, 1, 0.05, 0.001);         // the tip touching the board
+                at += d + rnd(0.03, 0.15);
+            }
+            hiss(t + len + 0.35, 0.03, "lowpass", 700, 1, 0.09, 0.001);      // he puts it down
+        }
         /* wood and steel giving way under a step: the floor's first warning */
         function creak() {
             if (!ready()) return;
@@ -1030,7 +1044,7 @@
             settleRoom: settleRoom,
             setListener: setListener,
             step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
-            gasp: gasp, creak: creak, rustle: rustle, palm: palm, tinnitus: tinnitus,
+            gasp: gasp, creak: creak, pen: pen, rustle: rustle, palm: palm, tinnitus: tinnitus,
             buzz: buzz, arc: arc, breaker: breaker, fans: fans, exhaust: exhaust, fanTurn: fanTurn, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,

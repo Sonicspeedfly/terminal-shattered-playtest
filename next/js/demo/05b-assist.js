@@ -228,6 +228,10 @@
             { id: "fsck",   put: function () { return "fsck"; }, when: function (w) { return Object.keys(w.repaired).length > 1; } },
             { id: "unlock", put: function () { return "unlock "; }, now: true,
               when: function (w) { return !!w.visited[HOME + "/notes/00-old.txt"] && !!(w.examined || {}).fusebox && !w.secretOpen; } },
+            /* the west wall has been seen standing on a table; on hard he has to
+               have come across the file with the sizes himself */
+            { id: "set",    put: function () { return "set room.width "; }, now: true,
+              when: function (w) { const e = w.examined || {}; return !!e.nook && !e.wide && (w.diff !== "hard" || !!w.visited["/etc/void.conf"]); } },
             { id: "run",    put: function () { return "run " + HOME + "/recover.sh"; }, now: true,
               when: function (w) { return w.aliceState !== "alive" && !!(w.tasks || []).length &&
                                           w.tasks.every(function (x) { return !!w.repaired[x.id] || x.id === "room-override"; }); } }

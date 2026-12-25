@@ -357,6 +357,8 @@ const Trace = (function () {
         else if (kind === "glitch" && d.kind !== "cleared") add("glitch", { kind: d.kind });
         else if (kind === "world" && d.what === "lampFail") add("lamp_fail", { id: d.id });
         else if (kind === "world" && d.what === "secretOpen") { run.secret = "open"; add("secret", {}); }
+        else if (kind === "world" && d.what === "room" && d.from !== undefined) add("room", { field: d.field, from: d.from, to: d.to, slip: d.slip ? true : undefined });
+        else if (kind === "world" && d.what === "pane") { run.table = "solved"; add("pane", {}); }
         else if (kind === "recover") add("recover", {});
         else if (kind === "doorOpen") add("door", {});
     }
@@ -390,7 +392,9 @@ const Trace = (function () {
                 const w = VoidOS.world;
                 run.solved = Object.keys(w.repaired || {}).filter(function (id) { return id !== "room-shadow"; }).length;
                 if ((w.repaired || {})["room-shadow"]) run.secret = "solved";
-                run.examined = Object.keys(w.examined || {});
+                const ex = w.examined || {};
+                run.table = w.pane ? "solved" : ex.sheet ? "sheet" : ex.wide ? "wide" : ex.nook ? "edge" : "";
+                run.examined = Object.keys(ex);
                 run.smoke = Math.round((w.smoke || 0) * 100);
                 run.walked = Math.round(VoidScene.walked());
             }

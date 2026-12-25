@@ -1534,7 +1534,7 @@
            the room stands still under it and the mouse comes back with the
            key that closes it.
            ============================================================ */
-        let journalOn = false, journalMode = "", journalBack = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [];
+        let journalOn = false, journalMode = "", journalBack = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [], memoryTimer = 0;
         const elJournal = document.getElementById("dgJournal");
         const elJrBody = document.getElementById("dgJrBody");
         const elJrTitle = document.getElementById("dgJrTitle");
@@ -1624,7 +1624,7 @@
             const core = coreCard();
             if (core) elJrBody.appendChild(core);
             Journal.list(w, txd).forEach(function (block) {
-                if (block.sec === "secret") return;              // a case of its own, below
+                if (block.items.every(function (it) { return Journal.inCase(it.id); })) return;      // cases of their own, below
                 const sec = jrEl("section", "jr-sec jr-" + block.sec);
                 /* her name is not his to write down before she has said it */
                 const named = w.aliceState === "alive" || state.aliceWindowSeen;
@@ -1639,34 +1639,33 @@
                 sec.appendChild(ul);
                 elJrBody.appendChild(sec);
             });
-            const file = Journal.caseFile(w);
-            if (file) elJrBody.appendChild(caseCard(file));
+            Journal.caseFiles(w).forEach(function (file) { elJrBody.appendChild(caseCard(file)); });
             Journal.read(w);
         }
         /* The hidden file as a case (05d-journal.js, caseFile): what it is,
            how far he has got, and the one question he is on. */
         function caseCard(file) {
             const box = jrEl("section", "jr-case" + (file.closed ? " closed" : "")), head = jrEl("header");
-            head.appendChild(jrEl("h3", "", tx("demo.journal.sec.secret")));
+            head.appendChild(jrEl("h3", "", tx("demo.journal.sec." + file.name)));
             head.appendChild(jrEl("span", "n", tx("demo.case.count").replace("{n}", file.done).replace("{m}", file.of)));
             box.appendChild(head);
-            box.appendChild(jrEl("p", "jr-case-lead", tx(file.closed ? "demo.case.done" : "demo.case.lead")));
+            box.appendChild(jrEl("p", "jr-case-lead", tx(file.closed ? "demo.case.done" : file.name === "table" ? "demo.case.leadTable" : "demo.case.lead")));
             const ol = jrEl("ol");
             file.steps.forEach(function (st) {
                 const li = jrEl("li", (st.done ? "done" : st.now ? "now" : "later") + (st.fresh ? " fresh" : ""));
                 li.appendChild(jrEl("span", "mk", st.done ? "✓" : "?"));
                 const say = jrEl("div");
                 if (st.fresh) say.appendChild(jrEl("i", "", tx("demo.journal.new")));
-                say.appendChild(document.createTextNode(onTouch(tx(st.text))));
+                say.appendChild(document.createTextNode(onTouch(txd(st.text))));
                 if (st.solve) {
                     say.appendChild(jrEl("p", "", tx("demo.jr.cipher")));
                     say.appendChild(jrEl("code", "abc", tx("demo.case.abc")));
                     say.appendChild(jrEl("p", "", tx("demo.case.where")));
                 }
-                if (st.id === "light" && st.done) {
-                    const b = jrEl("button", "jr-more", tx("demo.secret.lore"));
+                if (/^(light|pane)$/.test(st.id) && st.done) {
+                    const which = st.id === "pane" ? "lore2" : "lore", b = jrEl("button", "jr-more", tx("demo.secret." + which));
                     b.type = "button";
-                    b.addEventListener("click", function () { openJournal("lore"); });
+                    b.addEventListener("click", function () { openJournal(which); });
                     say.appendChild(b);
                 }
                 li.appendChild(say);
@@ -1753,17 +1752,40 @@
         }
         /* no keyboard, no «(Esc)» */
         function onTouch(text) { return elRoot.classList.contains("touch") ? text.replace(/ \(Esc\)/g, "") : text; }
-        function renderLore() {
+        /* A memory on its card is one text with its recording: the script line
+           mem.lamp / mem.window of this difficulty, a paragraph per line. She
+           reads it while the card is up, after whatever is being said already,
+           and falls silent when he closes it. On hard the second one is dated;
+           the date is not read. */
+        const MEMORY_BREATH = 700;
+        function memoryId(which) { return (which === "lore2" ? "mem.window@" : "mem.lamp@") + state.diff; }
+        function renderLore(which) {
             elJrBody.innerHTML = "";
-            Secret.lore(curLoc()).forEach(function (par) { elJrBody.appendChild(jrEl("p", "jr-lore", par)); });
+            if (which === "lore2" && state.diff === "hard") {
+                elJrBody.appendChild(jrEl("p", "jr-lore-n", tx("demo.secret.wake").replace("{N}", VoidOS.world.wakes || Depth.FIRST_WAKE + 1)));
+            }
+            tx(memoryId(which)).split("\n").forEach(function (par) { elJrBody.appendChild(jrEl("p", "jr-lore", par)); });
+        }
+        function sayMemory(which) {
+            hushMemory();
+            memoryTimer = setTimeout(function () {
+                const x = hasScript() ? VO_SCRIPTS[curLoc()][memoryId(which)] : null;
+                if (!x || !journalOn || journalMode !== which || typeof VoiceQueue === "undefined") return;
+                VoiceQueue.say({ tag: "lore", text: x.sub, who: "alice", fallback: "neural", priority: "story_critical" });
+            }, MEMORY_BREATH);
+        }
+        function hushMemory() {
+            clearTimeout(memoryTimer);
+            if (typeof VoiceQueue !== "undefined") VoiceQueue.purge(["lore"], 260);
         }
         function openJournal(mode) {
-            const lore = mode === "lore", core = +(/^core:(\d)$/.exec(mode || "") || [0, 0])[1];
+            const lore = mode === "lore" || mode === "lore2", core = +(/^core:(\d)$/.exec(mode || "") || [0, 0])[1];
             if (!elJournal || (!journalOn && !canJournal())) return;
             if (!core || !journalOn) journalBack = false;       // opened from the notes: closing it is a step back to them
-            journalMode = core ? "core" : lore ? "lore" : "";
-            if (core) renderCore(core); else if (lore) renderLore(); else renderJournal();
-            elJrTitle.textContent = tx(core ? "demo.core.title." + state.diff : lore ? "demo.secret.lore" : "demo.journal.title");
+            if (/^lore/.test(journalMode)) hushMemory();
+            journalMode = core ? "core" : lore ? mode : "";
+            if (core) renderCore(core); else if (lore) renderLore(mode); else renderJournal();
+            elJrTitle.textContent = tx(core ? "demo.core.title." + state.diff : lore ? "demo.secret." + mode : "demo.journal.title");
             elJournal.classList.toggle("lore", lore);
             ["easy", "medium", "hard"].forEach(function (d) { elJournal.classList.toggle("core-" + d, !!core && d === state.diff); });
             const x = elJournal.querySelector("[data-journal-close]");
@@ -1781,12 +1803,15 @@
                 emitJury("journal", { on: true });
             }
             elJrBody.focus({ preventScroll: true });
+            if (lore) sayMemory(mode);
             journalSync();
             saveSoon();
         }
         function closeJournal() {
             if (!journalOn) return;
             if (journalBack) { openJournal(); return; }
+            if (/^lore/.test(journalMode)) hushMemory();
+            journalMode = "";
             journalOn = false;
             deskTouch = performance.now();                      // the next piece does not open on the heels of this one
             elJournal.hidden = true;
@@ -2272,7 +2297,7 @@
                 plates:   { jack: tx("demo.plate.jack"), jason: tx("demo.plate.jason"), zoum: tx("demo.plate.zoum") },
                 labels:   { gauge1: tx("demo.label.gauge1").replace("{p}", VoidOS.world.gauges.pressure.toFixed(1)).split("|"),
                             gauge2: tx("demo.label.gauge2").replace("{v}", VoidOS.world.gauges.vent.toFixed(1)).split("|"),
-                            fusebox: tx("demo.label.fusebox").split("|") },
+                            fusebox: tx("demo.label.fusebox").split("|"), sheet: tx("demo.label.sheet") },
                 onWake:   onVoidWake,
                 onMove:   onVoidMove,
                 onArrive: onVoidArrive,
@@ -3292,7 +3317,7 @@
             if (elVoidUse && near) {
                 const key = near.id === "terminal"
                     ? (state.osBooted ? "demo.void.sit" : "demo.void.use")
-                    : ("demo.void.examine." + (/^(door|gauge1|gauge2|pylon3|fusebox)$/.test(near.id) ? near.id : "pylon"));
+                    : ("demo.void.examine." + (near.id === "nook" ? "nook." + VoidOS.nook() : /^(door|gauge1|gauge2|pylon3|fusebox)$/.test(near.id) ? near.id : "pylon"));
                 const lbl = elVoidUse.querySelector("[data-i18n]");
                 if (lbl && lbl.getAttribute("data-i18n") !== key) {
                     lbl.setAttribute("data-i18n", key);
@@ -3350,6 +3375,7 @@
             plateNow = false;
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
+            if (res.state === "draw") { drawPane(); return; }
             /* anything legible is read in two steps, with the camera on it;
                a dark plate or a fogged dial is one line and no camera */
             if (first) { readSecond(id, res, first); return; }
@@ -3399,6 +3425,10 @@
             pylon2:  { b: "read.plate.pylon2.0" },
             pylon3:  { b: "read.plate.pylon3.0" },
             fusebox: { b: "sec.notch" },
+            /* the table: at the wall he looks at its end, past the wall he bends
+               over the sheet and straightens up again */
+            nook:    { wall: "sec.wall", sheet: "sec.sheet", dark: "sec.dark", think: "demo.think.nook.", tag: "demo.record.table",
+                       at: { sheet: "sheet", dark: "lamp", done: "sheet" }, look: 1300 },
             door:    { loop: "read.world.doorLook.0" }           // held, lock: thought, not said
         };
         function plateWords(lines) {
@@ -3432,7 +3462,8 @@
             const words = plateWords(lines);
             const half = t.half && !(VoidOS.world.examined || {})[PAIR[id]] ? t.half : "";
             const voiced = half ? "" : (t.b || t[res.state] || "");
-            const thought = tx(half || voiced || (res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
+            const at = (t.at && t.at[res.state]) || id, tag = t.a ? "" : t.tag || "demo.record.obj";
+            const thought = tx(half || voiced || (t.think ? t.think + res.state : res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
             playerActed();
             VoiceQueue.purge(["read", "react"], 150);
             VoiceQueue.preload([t.a, voiced].filter(Boolean));
@@ -3441,9 +3472,10 @@
             proSub("");
             const me = CutsceneDirector.open({
                 keys: ["Space", "KeyE", "Enter"],
+                pose: at !== id ? function () { return VoidScene.poseAt(id); } : null,
                 onEnd: function (how) {
                     if (how === "left") { recordShow(null); return; }
-                    if (how === "skip") recordShow(src, words, t.a ? "" : "demo.record.obj");      // perhaps before it was up
+                    if (how === "skip") recordShow(src, words, tag);      // perhaps before it was up
                     elRoot.querySelector(".dg-record").classList.add("past");
                     ownThought(thought, voiced, half || (PAIR[id] && id === "gauge1" ? voiced : ""));
                     syncQuestGuide();
@@ -3452,18 +3484,105 @@
             });
             deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
             deskPrint("ai", "// " + thought);
-            me.look(id)
-                .then(function () { return me.wait(t.settle || 250); })
+            me.look(at)
+                .then(function () { return me.wait(at !== id ? t.look : t.settle || 250); })      // a picture is looked at first
                 .then(function () {
                     if (!me.alive() || me.skipped) return null;
                     if (t.a) return me.line(t.a, "neikon", function () { proSub(""); recordShow(src, words); }, null, VoiceQueue.GAP.reading);
-                    recordShow(src, words, "demo.record.obj");
+                    recordShow(src, words, tag);
                     return me.wait(Math.min(5200, 1500 + words.length * 38));
                 })
                 .then(function () { return me.wait(t.pause || 800); })
+                .then(function () { return at !== id ? me.look(id) : null; })
                 .catch(function () {})
                 .then(function () { me.end(); });
         }
+        /* ---- the table: the window ------------------------------------------
+           The end of the second secret (05e-secret.js, Table). He bends over
+           the sheet, the pen goes: the frame, a breath, the bars and the sill.
+           Then light falls on the paper from the left. He looks up, and there
+           it is in the wall. She speaks only after he has seen it. The memory
+           opens as he straightens up. Only Space skips it: [E] is what he has
+           just pressed. */
+        const DRAW_S = 5.2;
+        function drawPane() {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            playerActed();
+            VoiceQueue.purge(["read", "react"], 150);
+            VoiceQueue.preload(["sec.window", memoryId("lore2")]);
+            clearTimeout(voidTextTimer);
+            thoughtOff();
+            proSub("");
+            const done = function () { VoidScene.paneFinish(); VoidOS.drawPane(); };
+            const me = CutsceneDirector.open({
+                pose: function () { return VoidScene.poseAt("nook"); },
+                onEnd: function (how) {
+                    proSub("");
+                    if (how === "left") return;
+                    done();
+                    syncQuestGuide();
+                    saveNow();
+                    voidLater(function () { if (state.stage === "void" && canJournal()) openJournal("lore2"); }, 450);
+                }
+            });
+            me.look("sheet")
+                .then(function () { return me.wait(700); })
+                .then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    VoidScene.pane(DRAW_S);
+                    if (GA) GA.pen(DRAW_S);
+                    return me.wait(DRAW_S * 1000 + 200);
+                })
+                .then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    done();
+                    return me.wait(900);
+                })
+                .then(function () { return me.look("pane"); })
+                .then(function () { return me.wait(1300); })
+                .then(function () { return me.line("sec.window", "alice"); })
+                .then(function () { return me.wait(1300); })
+                .then(function () { return me.look("nook"); })
+                .catch(function () {})
+                .then(function () { me.end(); });
+        }
+        /* ---- the walls travel ------------------------------------------------
+           A new width or length in void.conf. At the desk his head goes there
+           and he watches it; on foot it is heard. The first time the hall gets
+           wider he says what that means. */
+        const wall = { t: 0, creaked: false };
+        function roomMoved(d) {
+            const w = VoidOS.world, GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            wall.t = 0; wall.creaked = false;
+            logEvent("warn", "room :: " + ({ w: "width", d: "depth", h: "height" }[d.field] || "geometry") + " " + d.from + " -> " + d.to);
+            const says = d.field === "w" && d.to > d.from && !d.slip && !w.heard.move;
+            const first = function () { if (says && !w.heard.move) { w.heard.move = true; sayScript("sec.move", { desk: true }); } };
+            if (d.field !== "h" && !d.slip && state.stage === "desk" && !(state.beats > 0)) {
+                playRoomReactionBeat({
+                    kind: "walls", target: d.field === "w" ? "nook" : "door", after: first,
+                    sound: function (GA, n) { if (n === "act") GA.groan(); if (n === "set") { GA.thud(); shake(false); } }
+                });
+                return;
+            }
+            try { if (GA) { GA.groan(); if (d.field !== "h") setTimeout(function () { try { GA.thud(); } catch (e) {} }, 2300); } } catch (e) {}
+            shake(false);
+            if (says) setTimeout(first, 1200);
+        }
+        /* hard: a width that no pylon holds goes back by itself (Table.slips).
+           The clock stands while he is in there, and never leaves him less than
+           a few seconds to walk out */
+        function wallTick(dt) {
+            const w = VoidOS.world, GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (!Table.slips(w)) { wall.t = 0; wall.creaked = false; return; }
+            if (w.room.w > Table.WAS && state.stage === "void" && VoidScene.pose().x < 1.2 - Table.WAS / 2) { wall.t = Math.min(wall.t, Table.HOLD - 7); wall.creaked = false; return; }
+            wall.t += dt;
+            if (wall.t > Table.HOLD - 5 && !wall.creaked) { wall.creaked = true; if (GA) GA.creak(); }
+            if (wall.t < Table.HOLD || VoiceQueue.busy()) return;
+            deskPrint("bad", ["", VoidOS.roomSlip()]);
+            if (!w.heard.slip && state.stage === "void") { w.heard.slip = true; ownThought(tx("demo.think.slip")); }
+            saveSoon();
+        }
+
         /* ---- the second of the two instruments ------------------------------
            The gauge says what is, the valve plate says what may be, and only
            the two together say what to write. The first one he walks to is
@@ -3589,7 +3708,7 @@
                    dial answers "too dark to read" — that line is what sends
                    him back to the terminal for light, so it has to be said,
                    not hidden behind a missing prompt. */
-                ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door", "fusebox"].forEach(function (id) {
+                ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door", "fusebox", "nook"].forEach(function (id) {
                     VoidScene.setInteractable(id, !/^pylon/.test(id) || VoidOS.pylonsAwake());
                 });
             } catch (e) {}
@@ -4809,6 +4928,8 @@
                    here. */
                 e.preventDefault();
                 e.stopPropagation();
+                /* a card is up and the prompt has taken the keys back: the card first */
+                if (journalOn) { if (!e.repeat) closeJournal(); return; }
                 if (!WM.closeTop()) standUp();
                 return;
             }
@@ -5134,7 +5255,7 @@
             const vent = here ? VoidOS.vent() : "off", dt = air.at ? Math.min(0.6, (now - air.at) / 1000) : 0;
             air.at = now;
             if (air.out) return;                                     // he is out: airFaint has the room
-            if (here && state.stage !== "osboot" && !journalOn && !(state.beats > 0) && !document.hidden) anchorTick(dt, now);
+            if (here && state.stage !== "osboot" && !journalOn && !(state.beats > 0) && !document.hidden) { anchorTick(dt, now); wallTick(dt); }
             if (here && state.stage !== "osboot" && !journalOn && !(state.beats > 0) && !document.hidden && (vent !== "back" || !airHeld(now))) {
                 const was = w.smoke || 0, next = Vent.drift(was, vent, state.diff, w.faints, dt);
                 if (next !== was) {
@@ -5349,7 +5470,7 @@
             const w = VoidOS.world;
             VoidScene.setWorld({
                 fog: w.fog, corruption: w.corruption, door: w.door,
-                vent: VoidOS.vent(), smoke: air.show != null ? air.show : w.smoke || 0, mist: !!airRule().low,
+                pane: w.pane, vent: VoidOS.vent(), smoke: air.show != null ? air.show : w.smoke || 0, mist: !!airRule().low,
                 lamps: w.lamps, alice: w.aliceState === "alive",
                 glitches: w.glitches, room: w.room, warm: w.warm, bare: Depth.bare(w),
                 anchors: !!(w.repaired && w.repaired["room-anchors"]),
@@ -5394,10 +5515,7 @@
                         try { data.on ? Audio.playOpen() : Audio.playClose(); } catch (e) {}
                         logEvent(data.on ? "ok" : "warn", "svc " + data.id + " -> " + (data.on ? "up" : "down"));
                     } else if (data.what === "room") {
-                        /* the walls moved: steel under load */
-                        try { GameAudio.groan(); } catch (e) {}
-                        shake(false);
-                        logEvent("warn", "room :: " + (data.field || "geometry") + " rebuilt");
+                        roomMoved(data);
                     } else if (data.what === "barrier" && data.panels === 0 && !state.beats) {
                         try { GameAudio.thud(); } catch (e) {}
                     } else if (data.what === "door") {
@@ -5475,7 +5593,10 @@
                        (Assist.count(state.assist) ? "  (" + Assist.list(state.assist) + ")" : ""));
             beats.push(tx("demo.report.steps")  + paces);
             beats.push(tx("demo.report.tasks")  + state.taskIdx + " / " + state.tasks.length);
-            beats.push(tx("demo.report.secret") + tx("demo.report." + (VoidOS.world.repaired["room-shadow"] ? "secretYes" : (VoidOS.world.secretOpen ? "secretOpen" : "secretNo"))));
+            const w = VoidOS.world, light = !!w.repaired["room-shadow"];
+            beats.push(tx("demo.report.secret") + ((light ? 1 : 0) + (w.pane ? 1 : 0)) + " / 2, " +
+                       tx("demo.report." + (light ? "secretYes" : w.secretOpen ? "secretOpen" : "secretNo")) + ", " +
+                       tx("demo.report." + (w.pane ? "tableYes" : w.examined.sheet ? "tableSeen" : "tableNo")));
             beats.push(tx("demo.report.sanity") + Math.round(state.sanity));
             beats.push(tx("demo.report.fear")   + Math.round(state.fear));
             beats.push(tx("demo.report.cmds")   + deskHistory.length);
@@ -5744,6 +5865,7 @@
             sec.classList.add("on");
             const lines = [tx(meta || "demo.cr.secret")];
             if (hasScript() && VoidOS.world.repaired && VoidOS.world.repaired["room-shadow"]) lines.push(tx("sec.post"));
+            if (hasScript() && VoidOS.world.pane) lines.push(tx("sec.post2"));
             try { if (typeof GameAudio !== "undefined") GameAudio.stopTheme(1.2); } catch (e) {}
             if (credits.music) { try { credits.music.pause(); } catch (e) {} }
             const say = function (at) {
@@ -6571,11 +6693,14 @@
            a card, his to close (THE JOURNAL keeps it). */
         function afterSecret() {
             saveNow();
-            let shown = false;
+            let shown = false, tries = 0;
+            coreAfter = Math.max(coreAfter, performance.now() + 14000);      // the core's own pieces let this one go first
             const card = function () {
-                if (shown) return;
+                if (shown || !voidActive || state.stage !== "desk") return;
+                /* another card or the pause is up: when that is closed */
+                if (!canJournal()) { if (++tries < 40) setTimeout(card, 700); return; }
                 shown = true;
-                if (voidActive && state.stage === "desk") openJournal("lore");
+                openJournal("lore");
             };
             if (typeof VoiceQueue !== "undefined") VoiceQueue.stop(200);      // nothing older talks over this
             sayScript("sec.done", { desk: true, onEnd: function () { setTimeout(card, 400); } });

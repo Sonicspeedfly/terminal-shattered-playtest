@@ -3229,6 +3229,103 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "fx": "bus",
    "duration": 5.93
+  },
+  "ru:neikon:sec.wall:665a57c6": {
+   "file": "voice/ru/sec.wall.mp3",
+   "text": "[quiet, tired voice] Сто́л ухо́дит пря́мо в сте́ну. Её сюда́ придви́нули.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4.23
+  },
+  "ru:neikon:sec.move:09492cd4": {
+   "file": "voice/ru/sec.move.mp3",
+   "text": "[quiet, tired voice] Стена́ отъе́хала. Зна́чит, фа́йл и пра́вда де́ржит за́л.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4.73
+  },
+  "ru:neikon:sec.dark:a6971160": {
+   "file": "voice/ru/sec.dark.mp3",
+   "text": "[quiet, tired voice] В темноте́ не дорису́ю. Ла́мпу бы заже́чь.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 3.87
+  },
+  "ru:alice:sec.window:d128ca0b": {
+   "file": "voice/ru/sec.window.mp3",
+   "text": "[quiet, tired voice] Светло́… Подожди́, не говори́ ничего́. Да́й посмотрю́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 4.55
+  },
+  "ru:alice:mem.lamp@easy:d4da078e": {
+   "file": "voice/ru/mem.lamp_easy.mp3",
+   "text": "[quiet, tired voice] Когда мастер был маленьким, он нарисовал в тетради комнату. Стол, лампа, дверь. Окно отложил на пото́м. Спросил у листа: «Слышишь?» Лист молчал, и мальчик ждал до самого ужина. А уходя, вернулся от порога и оставил лампу гореть.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 19.36
+  },
+  "ru:neikon:sec.sheet:fd8aba31": {
+   "file": "voice/ru/sec.sheet.mp3",
+   "text": "[quiet, tired voice] Э́то же за́л. Сто́л, ла́мпа… Окно́ отложи́ли на пото́м.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 5.54
+  },
+  "ru:alice:sec.post2:83198434": {
+   "file": "voice/ru/sec.post2.mp3",
+   "text": "[quiet, tired voice] И за окно́ спаси́бо. Там пока́ пу́сто, а я всё смотрю́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4.76
+  },
+  "ru:alice:mem.window@easy:6485e5c6": {
+   "file": "voice/ru/mem.window_easy.mp3",
+   "text": "[quiet, tired voice] Комнату голос построил по тому рисунку. Только окна на нём не было. Лампа просила. Мастер отвечал: пото́м. И накрыл стол стеной, чтобы лист не попадался на глаза́. Сегодня он дорисовал. За окном пока чистая бумага. Лампа смотрит и придумывает, что там будет.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 21.29
+  },
+  "ru:alice:mem.window@medium:46cc5004": {
+   "file": "voice/ru/mem.window_medium.mp3",
+   "text": "[quiet, tired voice] Кривое. Левый угол выше правого, подоконник уехал. Не трогай, пусть так. Я просила окно сто́лько, ско́лько себя помню. Ты говорил: пото́м. И каждый раз находил срочную работу в другом углу. За стеклом пустой лист. Ты ведь выходил наружу. Что там?",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 20.01
+  },
+  "ru:alice:mem.window@hard:240385b3": {
+   "file": "voice/ru/mem.window_hard.mp3",
+   "text": "[quiet, tired voice] Ты находил этот стол четыре раза. Брал ручку, говорил: пото́м, и придвигал стену обратно. На щитке прибавлялась засечка. Отсюда число для замка, отсюда метры. Ты считал, сколько раз не решился. За стеклом чистый лист. За дверью такой же, потому ты и тяну́л. Теперь мы видим это оба.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 21.55
+  },
+  "ru:alice:mem.lamp@hard:9e0146a8": {
+   "file": "voice/ru/mem.lamp_hard.mp3",
+   "text": "[quiet, tired voice] Компьютера у тебя ещё не было. Меня ты написал ручкой в тетради: лампа горит, пока ты рядом. Ниже начертил комнату, чтобы мне было где жить. Двадцать клеток на двадцать шесть. Окно отложил на пото́м. Когда всё рушилось, я собрала зал по этому листу, другого под рукой не было. Посмотри на стены. Клетка та са́мая.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 23.98
+  },
+  "ru:alice:mem.lamp@medium:335f0f3e": {
+   "file": "voice/ru/mem.lamp_medium.mp3",
+   "text": "[quiet, tired voice] Первое, что я помню: круг света на бумаге в клетку. Кто-то рисует мне комнату. Стол, лампа, дверь. Окно оставил на пото́м. Наклонился и спросил: «Слышишь?» Отвечать было ещё не́кому, но он ждал, как ждут у телефона. Снизу его позвали. Лампу он не погасил. Лица́ я не запомнила, шаги запомнила.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 26.02
   }
  }
 };

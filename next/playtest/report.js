@@ -53,7 +53,7 @@ const PlayReport = (function () {
         desk: "терминал", editor: "редактор кода", notes: "окно заметок", scene: "сцена, камерой управляет игра", pause: "пауза", ending: "финал", credits: "титры", end: "итоговый экран"
     };
     const THING = { terminal: "терминал", pylon1: "первая опора", pylon2: "вторая опора", pylon3: "третья опора", gauge1: "прибор давления", gauge2: "табличка клапана",
-                    fusebox: "щиток у южной стены", door: "шлюз" };
+                    fusebox: "щиток у южной стены", nook: "стол в западной стене", door: "шлюз" };
     const FLAG = { highlight: "подсветка строк", tokens: "код по выбору", alice: "подсказки голосом", diagnostics: "ошибки простыми словами" };
     const HINT = { alice: "подсказка", memo: "«почему так»", diag: "диагностика", clue: "улика из файла" };
     const APP = { terminal: "терминал", files: "файлы", editor: "блокнот", system: "система", logs: "журналы", alice: "ядро" };
@@ -100,7 +100,7 @@ const PlayReport = (function () {
         const lastRun = from && from.runs[from.runs.length - 1];
         if (!lastRun) return { visits: all, run: null, others: [], from: null };
         const m = { id: lastRun.id, diff: lastRun.diff, assists: lastRun.assists, touched: lastRun.touched, sandbox: lastRun.sandbox, total: lastRun.total, end: "", steps: {}, tasks: {}, places: {},
-                    reads: [], cmds: 0, badCmds: 0, faints: 0, notes: 0, lockMiss: 0, anomaly: 0, walked: 0, solved: 0, secret: "", parts: 0 };
+                    reads: [], cmds: 0, badCmds: 0, faints: 0, notes: 0, lockMiss: 0, anomaly: 0, walked: 0, solved: 0, secret: "", table: "", parts: 0 };
         const others = [];
         all.forEach(function (tr) {
             tr.runs.forEach(function (r) {
@@ -111,6 +111,7 @@ const PlayReport = (function () {
                 m.solved = Math.max(m.solved, r.solved || 0);
                 m.end = r.end || m.end;
                 m.secret = r.secret || m.secret;
+                m.table = r.table || m.table;
                 m.skipped = m.skipped || r.skipped;
                 (r.reads || []).forEach(function (p) { if (m.reads.indexOf(p) < 0) m.reads.push(p); });
                 Object.keys(r.places || {}).forEach(function (p) { m.places[p] = (m.places[p] || 0) + r.places[p]; });
@@ -201,6 +202,8 @@ const PlayReport = (function () {
             case "glitch": return ["ЗАЛ", "аномалия после ошибки в коде (" + e.kind + ")"];
             case "faint": return ["ЗАЛ", "обморок от дыма, номер " + e.n + (e.onFoot ? ", на ногах" : ", за столом")];
             case "secret": return ["ЭТАП", "открыл закрытый файл (скрытая задача)"];
+            case "room": return ["ЗАЛ", (e.slip ? "стена вернулась сама (опора 01 не держит): " : "изменил размер зала: ") + ({ w: "ширина", d: "длина", h: "высота" }[e.field] || e.field) + " " + e.from + " -> " + e.to];
+            case "pane": return ["ЭТАП", "дорисовал окно на листе за стеной (вторая скрытая задача)"];
             case "recover": return ["ЭТАП", "запустил recover.sh"];
             case "door": return ["ЭТАП", "открыл шлюз"];
             case "ending": return ["ЭТАП", { onBridge: "финал: вышел за шлюз", talk: "финал: разговор", fall: "финал: падение" }[e.name] || e.name];
@@ -319,6 +322,8 @@ const PlayReport = (function () {
             });
             const sh = run.tasks["room-shadow"];
             if (run.secret || sh || run.lockMiss) put("[СКРЫТОЕ] закрытый файл: " + (run.secret === "solved" ? "нашёл и решил" : run.secret ? "открыл, не решил" : "нашёл, не открыл") + (run.lockMiss ? ", неверных слов: " + run.lockMiss : ""));
+            if (run.table) put("[СКРЫТОЕ] стол за стеной: " + { edge: "нашёл край стола, стену не двигал", wide: "раздвинул зал, до листа не дошёл",
+                sheet: "нашёл лист, окно не дорисовал", solved: "нашёл и дорисовал окно" }[run.table]);
         }
 
         /* --- the game's own faults --- */

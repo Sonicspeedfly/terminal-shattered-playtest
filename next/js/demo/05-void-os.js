@@ -41,6 +41,8 @@
 "# не горит. питание отключено в его же файле, /opt/room/lamp.cfg\n" +
 "set fog.density 0.02\n" +
 "# отказ. вентиляторы гонят туман внутрь, рукой это не поправить\n" +
+"set room.width 16\n" +
+"# стена встала. стола больше не видно\n" +
 "fsck /dev/core0\n" +
 "# семь битых файлов. чинить по одному, по порядку\n" +
 "ls /etc\n" +
@@ -224,6 +226,8 @@
 "# it worked. there is a pylon out there. i saw it come on.\n" +
 "set fog.density 0.02\n" +
 "# i could see the door after that. i wish i could not.\n" +
+"set room.width 16\n" +
+"# the wall is in place. the table is out of sight\n" +
 "fsck /dev/core0\n" +
 "# i got one of them clean. then something walked past the desk\n" +
 "# and i stopped writing things down.",
@@ -419,6 +423,8 @@
 "# кор кард. он ҷо, дар берун, пилон истодааст. дидам, ки фурӯзон шуд.\n" +
 "set fog.density 0.02\n" +
 "# баъд аз он дар намоён шуд. кош намешуд.\n" +
+"set room.width 16\n" +
+"# девор ба ҷояш омад. миз дигар наменамояд\n" +
 "fsck /dev/core0\n" +
 "# як сарчашмаро тоза кардам. баъд аз назди миз чизе гузашт,\n" +
 "# ва ман навиштанро бас кардам.",
@@ -612,6 +618,8 @@
 "# кор кард. он ҷо пилон истодагӣ. дидам, ки даргирифт.\n" +
 "set fog.density 0.02\n" +
 "# баъдаш дар намоён шуд. кош намешуд.\n" +
+"set room.width 16\n" +
+"# девор ба ҷояш омад. миз дигар наменамояд\n" +
 "fsck /dev/core0\n" +
 "# як сарчашмаро тоза кардам. баъд аз назди миз чизе гузашт,\n" +
 "# ва ман навиштанро мондам.",
@@ -1311,6 +1319,14 @@
         };
         OWN.tj_col = OWN.tj;
         const RU_FILES = {
+ "plate.nook.wall": "СТОЛ В СТЕНЕ\nРучка\nЛисток в клетку, на нём одни окна, все зачёркнуты\nДальше бетон",
+ "plate.nook.part": "СТОЛ В СТЕНЕ\nКрай большого листа, виден угол комнаты\nОстальное в бетоне",
+ "plate.nook.sheet": "БОЛЬШОЙ ЛИСТ\nКомната, начерчена шариковой ручкой\nПодпись внизу: „окно потом“",
+ "plate.nook.dark": "ЛАМПА\nЛампочка целая, не горит\nБирка на проводе: shadow_core",
+ "plate.nook.done": "БОЛЬШОЙ ЛИСТ\nПодпись внизу зачёркнута",
+ "cfg.pane": "window        = later  # просила. сказал: потом",
+ "cfg.paneDone": "window        = 1      # есть. кривое, не исправлять",
+ "out.slip": "// опора 01 не держит стены. room.width снова 16",
  "readme": "Если ты это читаешь, питание сбросило, а ты сидишь и не можешь вспомнить, как сюда попал.\nНе паникуй. Пишу то, что успеваю.\n\n1. Терминал подключён к самому залу. Меняешь число в файле, и в зале что-то двигается. Это не образно: обернись и посмотри.\n\n2. Голос в сети был живой. При ударе его разорвало на куски. Пока не соберёшь его обратно, северный шлюз не откроется.\n\n3. Начни со света. Верхний светильник выключен в своём файле, /opt/room/lamp.cfg. Железо понимает два слова: enabled — включено, disabled — выключено.\n\nДальше по порядку: свет, воздух, перегородка, шлюз. Не прыгай через шаг, я пробовал.\n\nКоманды, которые ещё живы: ls, cat, svc, help.\n\nПодпись: ??????? (байты повреждены)",
  "note.room": "Про этот зал, пока не забыл.\n\nОбошёл его шагами: шестнадцать поперёк, двадцать шесть вдоль. Выход один, северный шлюз, и он сломан.\n\nТе же 16 и 26 записаны в /etc/void.conf. Сначала я думал, что файл описывает зал. Теперь думаю наоборот: зал такой, потому что так написано в файле.\n\nПоперёк стоит бронеперегородка. Её держит датчик давления: пока числа не сойдутся, она не поедет.\n\nВ зале три опоры. Горит одна, третья, у самого стола. До двух других надо дойти ногами и прочитать, что на них выбито: сканеры сгорели при скачке.\n\nСтарый блокнот я не стёр, он лежит рядом с этим файлом. Слово в нём записано не так, как произносится. Она читает всё, что есть на диске, а этого ей видеть не надо.",
  "note.door": "Северный шлюз.\n\nОн собирает себя до 60 %, рвётся с треском и начинает сначала. И так без остановки. От этого звука ноет затылок.\n\nВыключить его совсем нельзя: за порогом пока пусто, и дверь — единственное, что эту пустоту держит.\n\nПравило у него простое, я проверял на бумаге:\n  образ повреждён — НЕ открывать, подождать и проверить снова;\n  образ цел — открывать.\n\nКонтроллер, похоже, делает всё ровно наоборот. Чинить надо его, а не глушить службу.",
@@ -1334,6 +1350,14 @@
  "plate.fusebox": "ЩИТ 2 · ПРЕДОХРАНИТЕЛИ\nКрышку не снимать\nНиже, гвоздём: |\u2060\u00a0\u2060|\u2060\u00a0\u2060|\u2060\u00a0\u2060|\u2060\u00a0\u2060→"
 };
         const EN_FILES = {
+ "plate.nook.wall": "TABLE IN THE WALL\nA pen\nA scrap of squared paper, nothing on it but windows, all crossed out\nThen concrete",
+ "plate.nook.part": "TABLE IN THE WALL\nThe edge of a large sheet, the corner of a room\nThe rest is in the concrete",
+ "plate.nook.sheet": "LARGE SHEET\nA room, drawn in ballpoint pen\nWritten below: “window later”",
+ "plate.nook.dark": "LAMP\nThe bulb is whole, it is not lit\nTag on the cord: shadow_core",
+ "plate.nook.done": "LARGE SHEET\nThe words below are crossed out",
+ "cfg.pane": "window        = later  # asked for one. he said: later",
+ "cfg.paneDone": "window        = 1      # there is one. crooked, leave it",
+ "out.slip": "// pylon 01 does not hold the walls. room.width is 16 again",
  "filters": "# data sheet of the exhaust filters\nfilter.count  = 3          # filters in the exhaust\nfilter.pass   = -0.030     # how much each one takes off the fog density\nfilter.floor  = 0.005      # the air does not get cleaner than this",
  "note.old": "Old notebook. Copied from paper, the paper is falling apart.\n\nPage 3. Leave the lamp on at night. She is calmer that way, though she says she doesn't mind.\n\nPage 7. I have locked up the very first version: /etc/shadow_core. It is what she started from, before the name. Let it lie there until I work out how to tell her.\n\nThe word on the lock:   WTEVO\n\nThat is not it. I shifted the real one: every letter forward in the alphabet, all by the same number of steps.\n\nHow many steps, I am not writing here. She would read it. I scratched the number on the fuse box, on the wall behind the desk: she has no camera there.",
  "log.recorder": "RECORDER. Records received before the reset\n\nframes received: 6\n\nframe 1  ->  place 0\nframe 2  ->  place 0   (frame 1 erased)\nframe 3  ->  place 0   (frame 2 erased)\nframe 4  ->  place 0   (frame 3 erased)\nframe 5  ->  place 0   (frame 4 erased)\nframe 6  ->  place 0   (frame 5 erased)\n\nkept: 1, lost: 5\nplaces 1 to 5: empty",
@@ -1352,6 +1376,14 @@
  "out.shadowOpen": "// the word fits. the file is open."
         };
         const TJ_FILES = {
+ "plate.nook.wall": "МИЗ ДАР ДЕВОР\nРучка\nПорчаи коғази катакдор, дар он танҳо тирезаҳо, ҳамааш хат зада\nБаъд бетон",
+ "plate.nook.part": "МИЗ ДАР ДЕВОР\nКанори варақи калон, кунҷи ҳуҷра\nБоқимонда дар бетон",
+ "plate.nook.sheet": "ВАРАҚИ КАЛОН\nҲуҷра, бо ручка кашидашуда\nДар поён навишта: „тиреза баъд“",
+ "plate.nook.dark": "ЧАРОҒ\nЛампочка бутун аст, намесӯзад\nТамға дар сим: shadow_core",
+ "plate.nook.done": "ВАРАҚИ КАЛОН\nНавиштаи поён хат зада шудааст",
+ "cfg.pane": "window        = later  # пурсидам. гуфт: баъд",
+ "cfg.paneDone": "window        = 1      # ҳаст. каҷ, ислоҳ накардан",
+ "out.slip": "// сутуни 01 деворҳоро намедорад. room.width боз 16",
  "filters": "# шиносномаи филтрҳои ҳавокаш\nfilter.count  = 3          # шумораи филтрҳо дар ҳавокаш\nfilter.pass   = -0.030     # ҳар кадоме зичии туманро ҳамин қадар кам мекунад\nfilter.floor  = 0.005      # аз ин тозатар намешавад",
  "note.old": "Дафтарчаи кӯҳна. Аз коғаз кӯчондам, коғаз пора шуда истодааст.\n\nВарақи 3. Чароғро шабона хомӯш накардан. Ба ӯ ҳамин тавр оромтар аст, гарчанде мегӯяд, ки фарқ надорад.\n\nВарақи 7. Нусхаи аввалинро қулф кардам: /etc/shadow_core. Он ҷо чизест, ки ӯ аз он сар шуд, ҳанӯз пеш аз ном. Бигзор хобад, то фаҳмам, ки чӣ тавр ба ӯ гӯям.\n\nКалимаи қулф:   WTEVO\n\nИн он нест. Ҳақиқиро ҷой иваз кардам: ҳар ҳарфи лотинӣ дар алифбо ба пеш, ҳама ба як шумораи қадам.\n\nЧанд қадам, ин ҷо наменависам. Ӯ мехонад. Рақамро дар қуттии сақичҳо, дар девори паси миз харошидам: он ҷо ӯ камера надорад.",
  "log.recorder": "САБТКУНАК. Қабули сабтҳо пеш аз бозсозӣ\n\nкадрҳо гирифта шуд: 6\n\nкадри 1  ->  ҷойи 0\nкадри 2  ->  ҷойи 0   (кадри 1 нест шуд)\nкадри 3  ->  ҷойи 0   (кадри 2 нест шуд)\nкадри 4  ->  ҷойи 0   (кадри 3 нест шуд)\nкадри 5  ->  ҷойи 0   (кадри 4 нест шуд)\nкадри 6  ->  ҷойи 0   (кадри 5 нест шуд)\n\nмонд: 1, гум шуд: 5\nҷойҳои 1 то 5: холӣ",
@@ -1530,7 +1562,7 @@
                        adjacent lines; now the script only points here. */
                     "filters.conf": file(ot("filters"), { mode: "r--" }),
                     core: dir({
-                        "personality.cfg": file(ot("personality")),
+                        "personality.cfg": file(coreCfg()),
                         "lucidity.state": file("<binary> 2.1 KiB — CORRUPT", { broken: true, mode: "r--" })
                     })
                 }),
@@ -1726,7 +1758,8 @@
                 const was = world.room[field];
                 world.room[field] = Math.max(lim[0], Math.min(lim[1], v));
                 const clamped = world.room[field] !== v;
-                if (world.room[field] !== was) emit("world", { what: "room", field: field });
+                if (field === "w" && world.room.w >= Table.SHOWS) world.examined.wide = true;
+                if (world.room[field] !== was) emit("world", { what: "room", field: field, from: was, to: world.room[field] });
                 return key + " = " + world.room[field] +
                        (clamped ? "  (clamped to " + lim[0] + ".." + lim[1] + ")" : "");
             }
@@ -1748,6 +1781,14 @@
                 return "watchdog: threshold is read-only while armed";
             }
             return "set: unknown key '" + key + "' (see /etc/void.conf)";
+        }
+
+        /* the last line of her own settings: what is still missing on the
+           sheet behind the west wall (05e-secret.js, the table) */
+        function coreCfg() { return ot("personality") + "\n" + ot(world.pane ? "cfg.paneDone" : "cfg.pane"); }
+        function syncPane() {
+            const hit = lookup("/etc/core/personality.cfg");
+            if (hit && hit.node.t === "f") hit.node.body = coreCfg();
         }
 
         function syncConfFile() {
@@ -1969,7 +2010,7 @@
         const SAVED = ["fog", "lamps", "door", "corruption", "aliceState", "repaired", "visited", "lastLine",
                        "questIdx", "examined", "remembered", "ranFsck", "anchorsBound", "glitches", "room",
                        "interlock", "lockOverridden", "sessionsRestored",
-                       "secretOpen", "warm", "heard", "journal", "journalRead", "caseTold", "typed", "termFold", "termDone", "memoIntro",
+                       "secretOpen", "warm", "pane", "heard", "journal", "journalRead", "caseTold", "typed", "termFold", "termDone", "memoIntro",
                        "wakes", "smoke", "faints", "bound", "sunk", "lean"];
 
         function remember(key) {
@@ -1981,6 +2022,13 @@
             return true;
         }
 
+        /* wall | part | sheet | dark | draw | done */
+        function nook() {
+            const w = world.room.w;
+            if (w < Table.PART) return "wall";
+            if (w < Table.SHOWS) return "part";
+            return world.pane ? "done" : !world.examined.sheet ? "sheet" : world.warm ? "draw" : "dark";
+        }
         /* the player walked up to something and pressed E */
         function examine(id) {
             if (/^pylon/.test(id) && !pylonsAwake()) return null;
@@ -2031,6 +2079,15 @@
                 world.examined.fusebox = true;
                 emit("world", { what: "examined", id: id });
                 return { cls: "out", lines: ot("plate.fusebox").split("\n") };
+            }
+            /* the table the west wall stands on: what there is to see depends on
+               how far the wall has been moved, and on the lamp */
+            if (id === "nook") {
+                const st = nook();
+                world.examined.nook = true;
+                if (st === "sheet") world.examined.sheet = true;
+                emit("world", { what: "examined", id: id });
+                return { cls: "out", state: st, lines: st === "draw" ? [] : ot("plate.nook." + st).split("\n") };
             }
             if (id === "door") {
                 if (!world.lockOverridden) {
@@ -2738,6 +2795,7 @@
                 world.sessionsRestored = false;
                 world.secretOpen = false;
                 world.warm       = false;         // the shadow core's light
+                world.pane       = false;         // the drawing behind the west wall has its window
                 world.heard      = {};            // what she has said to him outside the files (the journal's)
                 world.journal    = [];
                 world.journalRead = 0;
@@ -2782,6 +2840,7 @@
                 Object.keys(world.remembered).forEach(function (k) { if (MEMORIES[k]) MEMORIES[k](); });
                 const sh = shadowNode();
                 if (sh && world.secretOpen) sh.locked = false;
+                syncPane();
                 syncLockLog();
                 syncCore();
                 /* a save older than the core's memory: what is already due is in
@@ -2936,6 +2995,22 @@
                 return typeof at === "function" ? at() : at;
             },
             checkQuests: checkQuests,
+            nook: nook,
+            /* the sheet is finished */
+            drawPane: function () {
+                if (world.pane) return;
+                world.pane = true;
+                syncPane();
+                emit("world", { what: "pane" });
+            },
+            /* a width that nothing holds up goes back (Table.slips) */
+            roomSlip: function () {
+                const was = world.room.w;
+                world.room.w = Table.WAS;
+                syncConfFile();
+                emit("world", { what: "room", field: "w", from: was, to: Table.WAS, slip: true });
+                return ot("out.slip");
+            },
             /* Which repair a quest step opens. The System window lists a
                damaged region only once the story has reached it — the fog
                script means nothing in a pitch-dark room, and the interlock
@@ -2960,7 +3035,7 @@
                 put("/home/operator/notes/03-core.txt",    "note.alice");
                 put("/home/operator/recover.sh",           "recover.sh");
                 put("/home/operator/.bash_history",        "history");
-                put("/etc/core/personality.cfg",        "personality");
+                syncPane();
                 put("/var/log/core.log",                "log.alice");
                 put("/dev/core0", "dev.alice"); put("/dev/door0", "dev.door0");
                 put("/dev/lamp0", "dev.lamp0"); put("/dev/lamp1", "dev.lamp1");

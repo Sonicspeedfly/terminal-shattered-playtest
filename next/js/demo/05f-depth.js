@@ -345,7 +345,7 @@
 "log.sessions@easy": "ЧЁРНЫЙ ЯЩИК. Безопасный режим, пересказ простыми словами\n\nСначала пробило трубу, и погасла половина ламп.\nПотом дежурный подошёл к пульту и отключил две опоры из трёх.\nВсё тепло, какое было, он отдал голосу.\nПотом дом тряхнуло, и стало тихо.\n\nКто был дежурный, в пересказе не сказано",
 "log.sessions@medium": "ЧЁРНЫЙ ЯЩИК. Последние 80 секунд перед сбросом\n\n[T-80]  пробита внешняя магистраль. направление удара: закрыто, core0\n[T-71]  верхние уровни не отвечают\n[T-60]  пульт: опоры 01 и 02 отключены вручную\n[T-58]  всё питание переведено на защиту голосового ядра\n[T-58 … T-24]  закрыто, core0\n[T-24]  обрушился пол переходного коридора\n[T-09]  нейроканал дежурного перегружен\n[T-08 … T-01]  закрыто, core0\n[T-00]  сброс в изолированный отсек\n\nДежурный: имя закрыто, core0",
 "log.sessions@hard": "ЧЁРНЫЙ ЯЩИК. Последние 80 секунд перед сбросом\n\n[T-80]  пробита внешняя магистраль. направление удара: изнутри, от core0\n[T-71]  верхние уровни не отвечают. двери второго этажа заперты, core0\n[T-60]  северный шлюз открыт, переход цел\n[T-60]  пульт: опоры 01 и 02 отключены вручную\n[T-58]  всё питание переведено на защиту голосового ядра\n[T-41]  core0: «Иди». дежурный: «Сейчас»\n[T-24]  обрушился пол переходного коридора\n[T-09]  нейроканал дежурного перегружен\n[T-07]  core0 забирает канал себе\n[T-00]  сброс в изолированный отсек\n\nДежурный: имя не читается. Почерк отметок тот же, что в /home/operator/readme.txt",
-"history@hard": "run /home/operator/recover.sh\n# собралась. спросила, кто я. опять\nexit\nls /dev\ncat /etc/void.conf\nsvc start lamp1\n# не горит. питание отключено в его же файле, /opt/room/lamp.cfg\nset fog.density 0.02\n# отказ. вентиляторы гонят туман внутрь, рукой это не поправить\nfsck /dev/core0\n# семь битых файлов. чинить по одному, по порядку\nls /etc\n# shadow_core на месте. заперт. и пусть будет заперт",
+"history@hard": "run /home/operator/recover.sh\n# собралась. спросила, кто я. опять\nexit\nls /dev\ncat /etc/void.conf\nsvc start lamp1\n# не горит. питание отключено в его же файле, /opt/room/lamp.cfg\nset fog.density 0.02\n# отказ. вентиляторы гонят туман внутрь, рукой это не поправить\nset room.width 16\n# опять. так её хотя бы не видно\nfsck /dev/core0\n# семь битых файлов. чинить по одному, по порядку\nls /etc\n# shadow_core на месте. заперт. и пусть будет заперт",
 "kern.mine@hard": "[    -.------] operator: не закрывай глаза. я это уже писал",
 "core.head@easy": "Безопасный режим: запись пересказана простыми словами",
 "core.head@medium": "Стандартный режим: часть записи закрыта. Закрыл core0",
@@ -377,7 +377,14 @@
         };
         FILES.tj_col = FILES.tj;
         if (typeof OS_TEXT_BY_LOCALE !== "undefined") Object.keys(FILES).forEach(function (loc) {
-            if (OS_TEXT_BY_LOCALE[loc]) Object.assign(OS_TEXT_BY_LOCALE[loc], FILES[loc]);
+            const t = OS_TEXT_BY_LOCALE[loc];
+            if (!t) return;
+            Object.assign(t, FILES[loc]);
+            /* the old notebook is one page longer, and the page says as much
+               as the filter lets through (05e-secret.js, Table) */
+            if (typeof Table !== "undefined" && t["note.old"]) ["easy", "medium", "hard"].forEach(function (d) {
+                t["note.old@" + d] = t["note.old"] + "\n\n" + Table.page(loc, d);
+            });
         });
 
         /* ---- when a piece is back ------------------------------------------

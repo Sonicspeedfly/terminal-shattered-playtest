@@ -6518,8 +6518,10 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     .demo-game .jr-more { display: block; margin-top: 7px; padding: 6px 11px; font: 600 14px/1.2 "Courier New", monospace; color: var(--amber, #ffc46b); background: transparent; border: 1px solid rgba(255, 196, 107, 0.5); cursor: pointer; }
     .demo-game .jr-more:is(:hover, :focus-visible) { color: #04070a; background: var(--amber, #ffc46b); outline: none; }
     .demo-game .jr-lore { margin: 0 0 14px; font-size: 17px; line-height: 1.6; }
+    .demo-game .jr-lore-n { margin: 0 0 10px; font: 600 14px/1.3 "Courier New", monospace; letter-spacing: 0.04em; color: rgba(230, 240, 242, 0.66); }
     /* the hidden file: a case with its questions, not a list of finds */
     .demo-game .jr-case { margin: 0; padding: 12px 14px 4px; border: 1px dashed rgba(179, 136, 255, 0.6); background: rgba(179, 136, 255, 0.06); }
+    .demo-game .jr-case + .jr-case { margin-top: 14px; }
     .demo-game .jr-case header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin-bottom: 6px; }
     .demo-game .jr-case h3 { margin: 0; color: #cdb2ff; }
     .demo-game .jr-case .n { font-size: 13px; color: rgba(230, 240, 242, 0.72); }
