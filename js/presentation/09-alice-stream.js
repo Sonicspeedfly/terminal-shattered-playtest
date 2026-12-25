@@ -10,11 +10,11 @@
 
     /* the two with human words in them are i18n keys (10-i18n.js) */
     const CMD_HINTS = [
-        "alice --whisper",
+        "voice --whisper",
         "ps aux | grep void",
-        "cat /proc/alice/mood",
+        "cat /proc/voice/mood",
         { i18n: "alice.cmd.memories" },
-        "gdb ./neikon core",
+        "gdb ./operator core",
         "valgrind ./reality",
         "tail -f /var/log/sanity.log",
         "kill -9 $(pidof fear)",
@@ -45,7 +45,7 @@
         line.className = "alice-line" + (opts.glitch ? " glitch" : "");
         line.innerHTML =
             '<span class="prefix">' + ts() + '</span>' +
-            '<span class="name">alice@core ::</span>' +
+            '<span class="name">voice@core ::</span>' +
             '<span class="msg">' + escapeHtml(text) + '</span>';
         stream.appendChild(line);
         requestAnimationFrame(() => line.classList.add("show"));

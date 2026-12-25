@@ -162,7 +162,7 @@
             /* act 1 — the carrier bridges the bus to the audience display */
             '<div class="ji-scene s1">' +
                 '<div class="ji-bridge">' +
-                    '<div class="node src">VOID_OS<small>/dev/alice</small></div>' +
+                    '<div class="node src">VOID_OS<small>/dev/voice</small></div>' +
                     '<div class="wire"><i></i></div>' +
                     '<div class="node dst">AUDIENCE<br>DISPLAY<small>jury.panel</small></div>' +
                 '</div>' +
@@ -175,7 +175,7 @@
                     '<div class="ji-leak"><span>resident</span><b>96 KB</b><i><u></u></i></div>' +
                 '</div>' +
                 '<blockquote class="ji-quote"><p>' + esc(tx("ji.quote", "«Этот сектор создан не для зубрёжки синтаксиса, а для реверс-дебаггинга.»")) +
-                    '</p><cite>— ' + esc(tx("ji.who.neikon", "НЕЙКОН")) + ' · reverse-debugging</cite></blockquote>' +
+                    '</p><cite>— ' + esc(tx("ji.who.neikon", "ОПЕРАТОР")) + ' · reverse-debugging</cite></blockquote>' +
             '</div>' +
             /* act 3 — code drives matter; the constant lives on a wall gauge */
             '<div class="ji-scene s3"><div class="ji-cam">' +
@@ -343,10 +343,11 @@
 
         /* Names in a subtitle line follow the language of the line (the
            recording), not the interface: Russian audio under an English UI
-           reads «НЕЙКОН: …», as the script does. */
+           reads «ОПЕРАТОР: …». Neither name is said in this episode; where the
+           recording had one there is static on the carrier, bars in the text. */
         function speaker(who, loc) {
-            if (loc === "en") return who === "neikon" ? "NEIKON" : "ALICE";
-            return who === "neikon" ? "НЕЙКОН" : "ЭЛИС";
+            if (loc === "en") return who === "neikon" ? "OPERATOR" : "VOICE";
+            return who === "neikon" ? "ОПЕРАТОР" : (loc === "ru" ? "ГОЛОС" : "ОВОЗ");
         }
 
         function addLine(r, cue) {
@@ -495,7 +496,7 @@
             }
             r.root.dataset.who = cue.who === "neikon" ? "n" : "a";
             const who = r.root.querySelector(".ji-who");
-            if (who) { who.textContent = "▶ " + (cue.who === "neikon" ? tx("ji.who.neikon", "НЕЙКОН") : tx("ji.who.alice", "ЭЛИС")); who.className = "ji-who " + (cue.who === "neikon" ? "n" : "a"); }
+            if (who) { who.textContent = "▶ " + (cue.who === "neikon" ? tx("ji.who.neikon", "ОПЕРАТОР") : tx("ji.who.alice", "ГОЛОС")); who.className = "ji-who " + (cue.who === "neikon" ? "n" : "a"); }
             r.staging.forEach(function (s) {
                 if (s.turn !== cue.block || s.done) return;
                 if ((s.at === "start" && mark.first) || (s.at === "last" && mark.last) || (s.at === "penult" && mark.penult)) {

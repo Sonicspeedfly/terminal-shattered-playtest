@@ -308,18 +308,27 @@
         }
 
         /* lub-dub; bpm 0 stops it. Not ducked: it is his own body. */
-        function heart(bpm) {
+        let heartVol = 1, heartOn = false;
+        function heart(bpm, vol) {
+            heartVol = vol == null ? 1 : vol;
+            if (bpm && bpm === heartBpm && heartOn) return;          // the same pulse goes on
             heartBpm = bpm || 0;
+            heartOn = false;
             clearTimeout(heartTimer);
             if (!heartBpm || !ready()) return;
             const beat = function () {
                 if (!heartBpm) return;
-                const t = now() + 0.01, gap = Math.min(0.32, 60 / heartBpm * 0.35);
-                tone("sine", 58, 40, t, 0.55, 0.012, 0.13);
-                tone("sine", 50, 36, t + gap, 0.38, 0.012, 0.16);
-                hiss(t, 0.05, "lowpass", 160, 0.7, 0.10, 0.006);
+                /* in the pause menu the context sleeps: beats asked for there
+                   would all sound at once when it wakes */
+                if (ctx.state === "running") {
+                    const t = now() + 0.01, gap = Math.min(0.32, 60 / heartBpm * 0.35);
+                    tone("sine", 58, 40, t, 0.55 * heartVol, 0.012, 0.13);
+                    tone("sine", 50, 36, t + gap, 0.38 * heartVol, 0.012, 0.16);
+                    hiss(t, 0.05, "lowpass", 160, 0.7, 0.10 * heartVol, 0.006);
+                }
                 heartTimer = setTimeout(beat, 60000 / heartBpm);
             };
+            heartOn = true;
             beat();
         }
 
@@ -350,6 +359,29 @@
             hiss(t, 0.32, "bandpass", 300, 1.2, 0.22, 0.2, sfxIn, 4200);
             tone("sine", 64, 30, t + 0.18, 0.5, 0.01, 0.7);
         }
+        /* a piece of the core's memory opens (05f-depth.js), by difficulty:
+             easy     a music box that runs down before the tune ends
+             medium   tape, and the words on it cut out by a tone
+             hard     something very large underneath, and one bell */
+        function record(depth) {
+            if (!ready()) return;
+            const t = now() + 0.03;
+            if (depth === "easy") {
+                [784, 988, 1175, 988, 880, 1047, 784].forEach(function (f, i) {
+                    const at = t + i * 0.23 + i * i * 0.017;
+                    tone("sine", f, f, at, 0.040, 0.004, 0.75);
+                    tone("sine", f * 2.98, f * 2.98, at, 0.010, 0.002, 0.16);
+                });
+            } else if (depth === "medium") {
+                hiss(t, 2.1, "bandpass", 1700, 0.7, 0.045, 0.12);
+                [[0.32, 0.20], [0.86, 0.46], [1.62, 0.12]].forEach(function (b) { tone("sine", 1000, 1000, t + b[0], 0.018, 0.004, b[1]); });
+                hiss(t + 2.0, 0.07, "highpass", 2600, 1, 0.06, 0.004);
+            } else {
+                tone("sine", 41, 55, t, 0.34, 1.1, 1.7);
+                tone("triangle", 82, 82, t + 0.3, 0.05, 1.0, 1.5);
+                [523, 1249, 1881].forEach(function (f, i) { tone("sine", f, f * 0.997, t + 1.05, 0.034 / (1 + i), 0.003, 2.4 - i * 0.6); });
+            }
+        }
         /* a second of the corridor as it was: a warm fifth, and somebody's room
            behind it. Quiet — it should be noticed after it has gone. n: 0…2 */
         function warmth(n) {
@@ -370,6 +402,20 @@
                 if (i % 4 === 0) tone("square", rnd(500, 1900), rnd(180, 700), at, 0.009, 0.001, rnd(0.02, 0.05));
             }
             tone("sine", 210, 96, t + len * 0.76, 0.03, 0.01, 0.35);
+        }
+        /* a ballpoint on paper over a table: short strokes, a lift between the
+           frame and the bars. sec: as long as VoidScene.pane draws */
+        function pen(sec) {
+            if (!ready()) return;
+            const t = now() + 0.02, len = sec || 5;
+            for (let at = 0; at < len; ) {
+                const u = at / len, d = rnd(0.07, 0.26);
+                if (u > 0.43 && u < 0.56) { at = len * 0.565; continue; }
+                hiss(t + at, d, "bandpass", rnd(2300, 4300), 1.1, rnd(0.030, 0.062), 0.012, undefined, rnd(1800, 3600));
+                hiss(t + at, 0.012, "lowpass", 420, 1, 0.05, 0.001);         // the tip touching the board
+                at += d + rnd(0.03, 0.15);
+            }
+            hiss(t + len + 0.35, 0.03, "lowpass", 700, 1, 0.09, 0.001);      // he puts it down
         }
         /* wood and steel giving way under a step: the floor's first warning */
         function creak() {
@@ -475,6 +521,61 @@
             tone("sine", 66, 24, t, 0.75, 0.004, 0.8);
             tone("square", 130, 48, t, 0.07, 0.002, 0.18);
             hiss(t, 0.22, "lowpass", 520, 0.7, 0.35, 0.002);
+        }
+        /* ---- the exhaust running backwards (05g-run.js) ----
+           One drone for all three fans while they blow the smoke in: a motor
+           under load, the air it pushes, and the chop of the blades. level 0
+           stops it; it grows with the smoke. `race`: past their limit. */
+        let ex = null;
+        function exhaust(level, race) {
+            if (!(level > 0)) {
+                if (!ex || !ctx) return;
+                const old = ex, t = now();
+                ex = null;
+                old.out.gain.cancelScheduledValues(t);
+                old.out.gain.setTargetAtTime(0, t, 0.35);
+                old.all.forEach(function (n) { try { n.stop(t + 2); } catch (e) {} });
+                return;
+            }
+            if (!ready()) return;
+            const t = now();
+            if (!ex) {
+                const out = ctx.createGain(), chop = ctx.createGain(), lp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter();
+                const a = ctx.createOscillator(), b = ctx.createOscillator(), blade = ctx.createOscillator(), depth = ctx.createGain();
+                const air = ctx.createBufferSource(), airG = ctx.createGain(), motorG = ctx.createGain();
+                out.gain.value = 0.0001;
+                a.type = "triangle"; a.frequency.value = 30; b.type = "sawtooth"; b.frequency.value = 61;
+                lp.type = "lowpass"; lp.frequency.value = 230; motorG.gain.value = 0.85;
+                air.buffer = noise(); air.loop = true; bp.type = "bandpass"; bp.frequency.value = 380; bp.Q.value = 0.7; airG.gain.value = 0.55;
+                blade.type = "sine"; blade.frequency.value = 6; depth.gain.value = 0.30; chop.gain.value = 0.70;
+                a.connect(lp); b.connect(lp); lp.connect(motorG).connect(chop);
+                air.connect(bp).connect(airG).connect(chop);
+                blade.connect(depth).connect(chop.gain);
+                chop.connect(out).connect(amb);
+                ex = { out: out, a: a, b: b, blade: blade, bp: bp, all: [a, b, blade, air] };
+                ex.all.forEach(function (n) { n.start(t); });
+            }
+            const k = Math.min(1.6, level), sp = race ? 2.6 : 1, slow = race ? 0.55 : 0.8;
+            ex.out.gain.setTargetAtTime(0.035 + 0.075 * k, t, 0.6);
+            ex.a.frequency.setTargetAtTime((42 + 9 * k) * sp, t, slow);
+            ex.b.frequency.setTargetAtTime((85 + 18 * k) * sp, t, slow);
+            ex.blade.frequency.setTargetAtTime((8 + 5 * k) * sp, t, slow);
+            ex.bp.frequency.setTargetAtTime((360 + 260 * k) * (race ? 1.9 : 1), t, slow);
+        }
+        /* one fan taking its command: a relay, then the wheel. dir 1 the right
+           way (it runs up clean), -1 backwards (it labours) */
+        function fanTurn(dir, hard) {
+            if (!ready()) return;
+            const t = now();
+            hiss(t, 0.03, "highpass", 2600, 0.8, 0.16, 0.002);
+            tone("square", 150, 70, t, 0.05, 0.002, 0.07);
+            if (dir > 0) {
+                tone("triangle", 46, 128, t + 0.04, 0.075, 0.5, 1.5, amb);
+                hiss(t + 0.1, 1.7, "bandpass", 500, 0.6, 0.075, 0.6, amb, 1500);
+            } else {
+                tone("sawtooth", hard ? 74 : 62, hard ? 128 : 34, t + 0.05, hard ? 0.050 : 0.034, 0.15, 0.9, amb);
+                hiss(t + 0.05, 1.1, "lowpass", 420, 0.7, hard ? 0.20 : 0.12, 0.25, amb, 190);
+            }
         }
         /* The fog fix: extract fans spinning up in the walls, then the air moving. */
         function fans() {
@@ -933,6 +1034,7 @@
             stopCorridor(0.4);
             stopRoom();
             heart(0);
+            exhaust(0);
             if (ctx) muffle(OPEN_HZ, 0);
         }
 
@@ -942,11 +1044,11 @@
             settleRoom: settleRoom,
             setListener: setListener,
             step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
-            gasp: gasp, creak: creak, rustle: rustle, palm: palm, tinnitus: tinnitus,
-            buzz: buzz, arc: arc, breaker: breaker, fans: fans, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
+            gasp: gasp, creak: creak, pen: pen, rustle: rustle, palm: palm, tinnitus: tinnitus,
+            buzz: buzz, arc: arc, breaker: breaker, fans: fans, exhaust: exhaust, fanTurn: fanTurn, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,
-            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle,
+            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle, record: record,
             get ducked() { return ducks > 0; }
         };
     })();

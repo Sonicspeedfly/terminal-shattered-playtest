@@ -10,16 +10,21 @@ sandbox, opened the archive, the screen and a short user agent.
 It listens to the demo's own event stream (dg:event, 06-demo.js)
 and to VoidScene.stage() for the prologue and the wake-up.
 
+The course of the game itself, step by step, is written down by
+playtest/trace.js and rides along as telemetry.trace.
+
 Survey. Opens by itself a few seconds after the ending, from the
 menu's [ ОСТАВИТЬ ОТЗЫВ ] and with ?feedback=1. A minute to fill:
 chips, three 1–5 ratings, tags, Steam intent, two open answers.
+It says that the log goes with it and gives the log as a file.
 
 Delivery (feedback-config.js): always a copy in localStorage
 (ts_feedback_history; ts_feedback_outbox until the cloud has it);
 the cloud collector if TELEMETRY_ENDPOINT_URL is set (text/plain,
 no CORS preflight); the local server's /api/feedback in parallel,
-silently ignored on a static host. Offline, the confirmation still
-offers the answers as a .json download.
+silently ignored on a static host. What is read by people, the
+letter and the .txt download, is written by playtest/report.js;
+the .txt has the raw data at its end and analytics.html opens it.
 ============================================================ */
 
 const Telemetry = (function () {
@@ -95,7 +100,7 @@ const Telemetry = (function () {
                           touched: t.assistsTouched, resumed: !!d.resumed, compile: 0, hints: 0, tokens: 0, solved: 0, ending: "" });
         }
         else if (d.type === "compile") { t.compileAttempts++; if (run) run.compile++; }
-        else if (d.type === "hint") { t.hintsUsed++; if (run) run.hints++; }
+        else if (d.type === "hint" && d.mode !== "clue") { t.hintsUsed++; if (run) run.hints++; }      // a clue is a file he reads, not a hint
         else if (d.type === "token") { t.tokenPatches++; if (run) run.tokens++; }
         else if (d.type === "task_solved") {
             t.tasksSolved = d.solved || t.tasksSolved + 1;
@@ -104,23 +109,74 @@ const Telemetry = (function () {
         }
         else if (d.type === "end") { t.ending = d.result || ""; if (run) run.ending = t.ending; reach("completed"); }
         else if (d.type === "stage" && (d.stage === "osboot" || d.stage === "desk")) reach("room");
-        if (d.type !== "log") logSession();
+        if (/^(start|end|leave)$/.test(d.type)) logSession();
     });
     /* The local log: every session that started a run, whether or not the
-       tester ever sends the survey. One record per page, rewritten as the
-       run goes on; the last 100 stay in localStorage (ts_playtest_sessions)
-       and analytics.html on the same address can read them. */
-    const SESSIONS = "ts_playtest_sessions";
+       tester ever sends the survey. While the page is open it rewrites one
+       record of its own (PlayReport.NOW + id), so a write costs the same
+       however long the day has been; the next page moves it into the list
+       (ts_playtest_sessions), the last 100. analytics.html on the same
+       address reads both. The list has a ceiling: the save must always fit. */
+    const ROOM = 1200000;
+    function record() {
+        const cfg = window.FEEDBACK_CONFIG || {};
+        return { sessionId: t.sessionId, submittedAt: new Date().toISOString(), build: cfg.BUILD || "", telemetry: snapshot(), answers: null };
+    }
+    /* over the ceiling the oldest lose their timeline first, then go whole */
+    function fit(list, room) {
+        const out = [];
+        let used = 0;
+        for (let i = list.length - 1; i >= 0 && out.length < 100; i--) {
+            let x = list[i], n = JSON.stringify(x).length;
+            if (used + n > room) { x = slim(x); n = JSON.stringify(x).length; }
+            if (used + n > room) break;
+            used += n;
+            out.unshift(x);
+        }
+        return out;
+    }
+    function slim(x) {
+        const tr = x && x.telemetry && x.telemetry.trace;
+        return tr ? Object.assign({}, x, { telemetry: Object.assign({}, x.telemetry, { trace: Object.assign({}, tr, { events: [] }) }) }) : x;
+    }
     function logSession() {
-        if (!t.runs.length) return;
+        if (!t.runs.length || typeof PlayReport === "undefined") return;
+        const text = JSON.stringify(record()), key = PlayReport.NOW + t.sessionId;
+        try { localStorage.setItem(key, text); }
+        catch (e) {
+            try { localStorage.setItem(PlayReport.SESSIONS, JSON.stringify(fit(PlayReport.stored(), ROOM / 4))); localStorage.setItem(key, text); } catch (x) {}
+        }
+    }
+    /* the pages that are closed now: from their own records into the list */
+    function tidy() {
+        if (typeof PlayReport === "undefined") return;
         try {
-            const list = JSON.parse(localStorage.getItem(SESSIONS) || "[]").filter(function (x) { return x.sessionId !== t.sessionId; });
-            const cfg = window.FEEDBACK_CONFIG || {};
-            list.push({ sessionId: t.sessionId, submittedAt: new Date().toISOString(), build: cfg.BUILD || "", telemetry: snapshot(), answers: null });
-            localStorage.setItem(SESSIONS, JSON.stringify(list.slice(-100)));
+            const old = [];
+            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf(PlayReport.NOW) === 0) old.push(k); }
+            if (!old.length) return;
+            const list = fit(PlayReport.stored(), ROOM);
+            old.forEach(function (k) { localStorage.removeItem(k); });
+            localStorage.setItem(PlayReport.SESSIONS, JSON.stringify(list));
         } catch (e) {}
     }
+    tidy();
+    /* earlier visits of the run he is in: one save, several evenings */
+    function earlier() {
+        if (typeof Trace === "undefined" || typeof PlayReport === "undefined") return [];
+        const past = PlayReport.stored().filter(function (x) { return x.sessionId !== t.sessionId && x.telemetry && x.telemetry.trace && x.telemetry.trace.runs.length; });
+        let id = Trace.run && Trace.run.id;
+        /* back only to leave a report: the run he played here last */
+        if (!Trace.run && past.length) { const r = past[past.length - 1].telemetry.trace.runs; id = r[r.length - 1].id; }
+        return id ? past.filter(function (x) { return x.telemetry.trace.runs.some(function (r) { return r.id === id; }); }).slice(-6) : [];
+    }
     window.addEventListener("pagehide", logSession);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) logSession(); });
+    /* now and then, when the page has nothing better to do: a tab that
+       crashes leaves its last ten seconds unwritten and no more */
+    setInterval(function () {
+        if (typeof Trace === "undefined" || !Trace.dirty || !window.__demoActive) return;
+        if (window.requestIdleCallback) requestIdleCallback(logSession, { timeout: 4000 }); else logSession();
+    }, 10000);
     /* the prologue and the wake-up are inside the 3D scene: ask it */
     setInterval(function () {
         try {
@@ -136,9 +192,10 @@ const Telemetry = (function () {
     function snapshot() {
         const loc = (typeof settingsState !== "undefined" && settingsState.locale) || "ru";
         return Object.assign({}, t, { lang: loc, entryMode: t.entryMode || "direct_feedback",
-                                      durationSec: Math.round((Date.now() - t0) / 1000) });
+                                      durationSec: Math.round((Date.now() - t0) / 1000),
+                                      trace: typeof Trace !== "undefined" ? Trace.snapshot() : null });
     }
-    return { reach: reach, setEntry: setEntry, mark: mark, snapshot: snapshot, get id() { return t.sessionId; } };
+    return { reach: reach, setEntry: setEntry, mark: mark, snapshot: snapshot, record: record, earlier: earlier, slim: slim, get id() { return t.sessionId; } };
 })();
 
 const Feedback = (function () {
@@ -166,7 +223,9 @@ const Feedback = (function () {
             need: "поставьте три оценки — это единственное обязательное",
             done: ">_ ОТЧЁТ ПРИНЯТ В ЯДРО. СПАСИБО, ОПЕРАТОР",
             doneCloud: "отчёт отправлен разработчику.", copy: "[ Скопировать отчёт ]", copied: "[ скопировано ]", copyFail: "[ не вышло — скачайте файл ]", doneLocal: "отчёт сохранён.", doneQueued: "отправить не удалось: отчёт сохранён на этом устройстве и уйдёт позже. можно скопировать его и прислать вручную.",
-            download: "[ Скачать мой отзыв (.json) ]", close: "[ закрыть ]"
+            download: "[ Сохранить файлом (.txt) ]", close: "[ закрыть ]",
+            log: "К отзыву приложится журнал игры: сколько вы пробыли на каждом шаге, что запускали, что сломалось, на каком устройстве. Имени и почты в нём нет.",
+            logGet: "[ Сохранить журнал ]"
         },
         en: {
             title: ">_ OPERATOR REPORT // PLAYTEST",
@@ -190,7 +249,9 @@ const Feedback = (function () {
             need: "give the three ratings — that is the only required part",
             done: ">_ REPORT ACCEPTED INTO THE CORE. THANK YOU, OPERATOR",
             doneCloud: "the report was sent to the developer.", copy: "[ Copy the report ]", copied: "[ copied ]", copyFail: "[ failed — download the file ]", doneLocal: "the report is saved.", doneQueued: "sending failed: the report is saved on this device and goes out later. you can copy it and send it by hand.",
-            download: "[ Download my feedback (.json) ]", close: "[ close ]"
+            download: "[ Save as a file (.txt) ]", close: "[ close ]",
+            log: "A log of the game goes with your report: time on each step, what you ran, what broke, which device. No name and no e-mail in it.",
+            logGet: "[ Save the log ]"
         }
     };
     const STATUSES = ["finished", "stuck", "sandbox", "menu"];
@@ -198,7 +259,15 @@ const Feedback = (function () {
     const STEAM = ["yes", "maybe", "hard", "no"];
     const RATES = ["atmosphere", "clarity", "hook"];
 
-    let el = null, open = false, sentThisSession = false, last = null;
+    /* the letter: long enough for a whole evening, short enough for a mail
+       program not to cut it off (Gmail folds at about 100 KB) */
+    const LETTER = 45000;
+    let el = null, open = false, sentThisSession = false, last = null, pending = null;
+
+    /* the report in words; an old one, or a page without report.js, as it was */
+    function words(item, o) {
+        try { return PlayReport.text(item, Object.assign({ before: Telemetry.earlier() }, o)); } catch (e) { return JSON.stringify(item, null, 2); }
+    }
 
     function L() {
         const loc = (typeof settingsState !== "undefined" && settingsState.locale) || "ru";
@@ -242,6 +311,7 @@ const Feedback = (function () {
                 '<div class="fb-q">' + esc(s.steam) + chips("steam", STEAM, "sm_", false) + '</div>' +
                 '<label class="fb-q">' + esc(s.issues) + '<textarea name="issues" rows="3" maxlength="3000"></textarea></label>' +
                 '<label class="fb-q">' + esc(s.memorable) + '<textarea name="memorable" rows="3" maxlength="3000"></textarea></label>' +
+                '<p class="fb-log">' + esc(s.log) + ' <button type="button" class="fb-logget">' + esc(s.logGet) + '</button></p>' +
                 '<div class="fb-need" hidden>' + esc(s.need) + '</div>' +
                 '<div class="fb-actions"><button type="button" class="fb-send">' + esc(s.send) + '</button>' +
                 '<button type="button" class="fb-later">' + esc(s.later) + '</button></div>' +
@@ -268,7 +338,8 @@ const Feedback = (function () {
             }
             if (e.target.closest(".fb-send")) submit();
             else if (e.target.closest(".fb-later") || e.target.closest(".fb-close")) close();
-            else if (e.target.closest(".fb-dl")) download();
+            else if (e.target.closest(".fb-dl")) download(last);
+            else if (e.target.closest(".fb-logget")) download(Telemetry.record());
             else if (e.target.closest(".fb-copy")) copyReport(e.target.closest(".fb-copy"));
             else if (e.target === el) close();
         });
@@ -304,8 +375,9 @@ const Feedback = (function () {
         const tm = Telemetry.snapshot();
         last = Object.assign({ sessionId: tm.sessionId, submittedAt: new Date().toISOString(), build: cfg.BUILD || "" },
                              { telemetry: tm, answers: answers });
-        save(HISTORY, store(HISTORY).concat([last]));
-        save(OUTBOX, store(OUTBOX).concat([last]));
+        pending = Object.assign({}, last, { report: words(last, { max: LETTER }) });
+        save(HISTORY, store(HISTORY).concat([Telemetry.slim(last)]));      // the timeline is in the session's own record
+        save(OUTBOX, store(OUTBOX).concat([pending]));
         sentThisSession = true;
         el.querySelector(".fb-form").hidden = true;
         el.querySelector(".fb-done").hidden = false;
@@ -315,7 +387,7 @@ const Feedback = (function () {
             if (remote()) sub.textContent = sent ? L().doneCloud : L().doneQueued;
         });
         if (cfg.LOCAL_ENDPOINT && !window.__STATIC_HOST) {
-            fetch(cfg.LOCAL_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(last) })
+            fetch(cfg.LOCAL_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending) })
                 .catch(function () {});   // a static host has no such route: fine
         }
         if (typeof Audio !== "undefined" && Audio.playOpen) try { Audio.playOpen(); } catch (e) {}
@@ -345,7 +417,8 @@ const Feedback = (function () {
         /* Доставка напрямую на sonicspeedfly@gmail.com через Web3Forms */
         const w3key = cfg.WEB3FORMS_KEY || "696e7d17-8fc4-4698-838a-04089e550748";
         if (w3key && location.protocol !== "file:") list.push(function (item) {
-            return fetch("https://api.web3forms.com/submit", {
+            const text = item.report || JSON.stringify(item, null, 2);
+            const post = function (message) { return fetch("https://api.web3forms.com/submit", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify({
@@ -361,9 +434,13 @@ const Feedback = (function () {
                     memorable: (item.answers && item.answers.memorable) || "",
                     difficulty: presetLine(item.telemetry),
                     assists: assistLine(item.telemetry),
-                    message: JSON.stringify(item, null, 2)
+                    message: message
                 })
-            })
+            }); };
+            return post(text)
+            /* refused, and not for being too many: the letter may be too long
+               for them. The first part of it says everything but the timeline */
+            .then(function (r) { return !r.ok && r.status !== 429 && text.length > 9000 ? post(text.slice(0, 8000) + "\n(письмо обрезано, полный журнал в файле у игрока)") : r; })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (j) { return !!j && (j.success === true || String(j.success) === "true"); });
         });
@@ -375,23 +452,26 @@ const Feedback = (function () {
 
     /* send whatever is waiting; true if all of it went somewhere */
     function flush() {
-        const to = targets(), box = store(OUTBOX);
+        const to = targets(), box = store(OUTBOX), key = function (x) { return x.sessionId + x.submittedAt; };
+        /* a browser that stores nothing still has the one just written */
+        if (pending && !box.some(function (x) { return key(x) === key(pending); })) box.push(pending);
         if (!to.length) return Promise.resolve(false);     // keep it: it may go from a served copy
         if (!box.length) return Promise.resolve(true);
         return Promise.all(box.map(function (item) {
             return Promise.all(to.map(function (send) { return send(item).catch(function () { return false; }); }))
-                .then(function (ok) { return ok.indexOf(true) >= 0 ? item.sessionId + item.submittedAt : null; });
+                .then(function (ok) { return ok.indexOf(true) >= 0 ? key(item) : null; });
         })).then(function (ids) {
             const sent = ids.filter(Boolean);
-            save(OUTBOX, store(OUTBOX).filter(function (x) { return sent.indexOf(x.sessionId + x.submittedAt) < 0; }));
+            if (pending && sent.indexOf(key(pending)) >= 0) pending = null;
+            save(OUTBOX, store(OUTBOX).filter(function (x) { return sent.indexOf(key(x)) < 0; }));
             return sent.length === box.length;
         });
     }
 
     function copyReport(btn) {
         if (!last) return;
-        const text = JSON.stringify(last, null, 2);
-        const say = function (ok) { btn.textContent = ok ? L().copied : L().copyFail; };
+        const text = words(last, {});
+        const say =function (ok) { btn.textContent = ok ? L().copied : L().copyFail; };
         const old = function () {
             const t = document.createElement("textarea");
             t.value = text; el.appendChild(t); t.select();
@@ -403,12 +483,16 @@ const Feedback = (function () {
         else old();
     }
 
-    function download() {
-        if (!last) return;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(last, null, 2)], { type: "application/json" }));
-        a.download = "terminal-shattered-feedback-" + last.sessionId.slice(0, 8) + ".json";
+    /* everything in one file: the words, and the raw data under them */
+    function download(item) {
+        if (!item) return;
+        let text;
+        try { text = PlayReport.file(item, Telemetry.earlier()); } catch (e) { text = JSON.stringify(item, null, 2); }
+        const a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+        a.href = url;
+        a.download = "terminal-shattered-" + item.submittedAt.slice(0, 10) + "-" + item.sessionId.slice(0, 8) + ".txt";
         document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
     }
 
     function openModal(opts) {

@@ -11,8 +11,8 @@
      world.journal      ids in the order they were found (saved)
      world.journalRead  how many of them he has already seen (the [+1])
 
-   The hidden file (05e-secret.js) is not a list of entries: caseFile()
-   lays it out as a case, five questions in order. An answered one says
+   The two secrets (05e-secret.js) are not lists of entries: caseFiles()
+   lays each out as a case, five questions in order. An answered one says
    what he knows; an open one says what is asked and where to look next,
    and only as far as he has got himself.
 
@@ -23,7 +23,7 @@
    ============================================================ */
 
     const Journal = (function () {
-        const SECTIONS = ["num", "room", "alice", "past", "secret"];
+        const SECTIONS = ["num", "room", "alice", "past", "secret", "table"], CASES = ["secret", "table"];
         const HOME = "/home/operator/", LOG = "/var/log/";
 
         /* s(path) read · e(id) examined · f(taskId) repaired */
@@ -60,7 +60,13 @@
             { id: "shut",      sec: "secret", when: function (w, s, e) { return e("shadow") || s(HOME + "notes/00-old.txt"); } },
             { id: "cipher",    sec: "secret", when: function (w, s, e) { return s(HOME + "notes/00-old.txt") && e("fusebox"); } },
             { id: "opened",    sec: "secret", when: function (w) { return !!w.secretOpen; } },
-            { id: "light",     sec: "secret", when: function (w, s, e, f) { return f("room-shadow"); } }
+            { id: "light",     sec: "secret", when: function (w, s, e, f) { return f("room-shadow"); } },
+            /* the table in the wall */
+            { id: "page8",     sec: "table", when: function (w, s) { return s(HOME + "notes/00-old.txt"); } },
+            { id: "edge",      sec: "table", when: function (w, s, e) { return e("nook"); } },
+            { id: "wide",      sec: "table", when: function (w, s, e) { return e("wide"); } },
+            { id: "sheet",     sec: "table", when: function (w, s, e) { return e("sheet"); } },
+            { id: "pane",      sec: "table", when: function (w) { return !!w.pane; } }
         ];
         const BY_ID = {};
         RULES.forEach(function (r) { BY_ID[r.id] = r; });
@@ -107,29 +113,47 @@
              ask / note   the open question, the answered one (i18n keys)
              now          the question to work on
              solve        both clues are in: how to read the word, where it goes */
-        const CASE = ["shut", "old", "notches", "opened", "light"];
-        function caseFile(w) {
+        const CASE = ["shut", "old", "notches", "opened", "light"], TABLE = ["page8", "edge", "wide", "sheet", "pane"];
+        function lay(w, name, ids, over, ask) {
             const seen = w.journalRead || 0, book = w.journal || [];
             const has = function (id) { return book.indexOf(id) >= 0; };
-            if (!CASE.some(has)) return null;
-            const word = has("old"), key = has("notches"), open = has("opened");
-            const steps = CASE.filter(function (id) { return has(id) || !open || id === "light"; }).map(function (id) {
+            if (!ids.some(has)) return null;
+            /* once the thing itself is found, the ways to it that he went past
+               are no longer questions */
+            const steps = ids.filter(function (id, i) { return has(id) || !has(over) || i > ids.indexOf(over); }).map(function (id) {
                 const at = book.indexOf(id), done = at >= 0;
-                let ask = "demo.case." + id;
-                if (id === "notches" && !word) ask += "0";
-                if (id === "opened" && !(word && key)) ask += "0";
-                if (id === "light" && !open) ask += "0";
-                return { id: id, done: done, fresh: done && at >= seen, text: done ? "demo.jr." + id : ask, now: false,
-                         solve: id === "opened" && !done && word && key };
+                return { id: id, done: done, fresh: done && at >= seen, text: done ? "demo.jr." + id : "demo.case." + ask(id, has), now: false };
             });
             const next = steps.filter(function (x) { return !x.done; })[0];
             if (next) next.now = true;
-            return { steps: steps, word: word, key: key, closed: !next,
+            return { name: name, steps: steps, closed: !next, has: has,
                      done: steps.filter(function (x) { return x.done; }).length, of: steps.length };
         }
+        function caseFile(w) {
+            const c = lay(w, "secret", CASE, "opened", function (id, has) {
+                const word = has("old"), key = has("notches");
+                return id + ((id === "notches" && !word) || (id === "opened" && !(word && key)) || (id === "light" && !has("opened")) ? "0" : "");
+            });
+            if (!c) return null;
+            c.word = c.has("old"); c.key = c.has("notches");
+            c.steps.forEach(function (x) { x.solve = x.id === "opened" && !x.done && c.word && c.key; });
+            return c;
+        }
+        /* The other one. What is asked goes by what he has in hand: the wall
+           is a question only once he has seen it stand on the table, and the
+           number is named only once he has read it off the box. */
+        function tableFile(w) {
+            return lay(w, "table", TABLE, "sheet", function (id, has) {
+                if (id === "wide") return !has("edge") ? "wide0" : has("notches") ? "wide4" : "wide";
+                if (id === "sheet") return has("wide") ? "sheet" : "sheet0";
+                if (id === "pane") return !has("sheet") ? "pane0" : w.warm ? "pane" : "paneDark";
+                return id;
+            });
+        }
+        function caseFiles(w) { return [caseFile(w), tableFile(w)].filter(Boolean); }
 
-        return { sync: sync, unread: unread, read: read, list: list, caseFile: caseFile,
-                 inCase: function (id) { return !!BY_ID[id] && BY_ID[id].sec === "secret"; }, SECTIONS: SECTIONS, ids: RULES.map(function (r) { return r.id; }) };
+        return { sync: sync, unread: unread, read: read, list: list, caseFile: caseFile, caseFiles: caseFiles,
+                 inCase: function (id) { return !!BY_ID[id] && CASES.indexOf(BY_ID[id].sec) >= 0; }, SECTIONS: SECTIONS, ids: RULES.map(function (r) { return r.id; }) };
     })();
 
     if (typeof module !== "undefined" && module.exports) module.exports = Journal;

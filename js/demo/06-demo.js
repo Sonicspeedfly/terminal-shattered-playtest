@@ -81,9 +81,7 @@
                 shakeChance:  0.15,
                 shakeHard:    false,
                 voice:        true,     // every difficulty speaks: the voice-over ships with the game
-                bootDelay:    1800,
-                endText:      "EASY-ending · ты ушёл, не разобравшись.",
-                endSub:       "ты увидел половину сцены. на HARD спрятано больше — досиди до конца титров."
+                bootDelay:    1800
             },
             medium: {
                 label:        "MEDIUM // STANDARD",
@@ -94,9 +92,7 @@
                 shakeChance:  0.50,
                 shakeHard:    false,
                 voice:        true,     // every difficulty speaks: the voice-over ships with the game
-                bootDelay:    2200,
-                endText:      "MEDIUM-ending · ты увидел больше, но не всё.",
-                endSub:       "часть архива Элис всё ещё закрыта. HARD пускает дальше."
+                bootDelay:    2200
             },
             hard: {
                 label:        "HARD // BARE CORE",
@@ -107,9 +103,7 @@
                 shakeChance:  0.90,
                 shakeHard:    true,
                 voice:        true,
-                bootDelay:    2600,
-                endText:      "HARD-ending · полная правда.",
-                endSub:       "это та концовка, ради которой игра написана."
+                bootDelay:    2600
             }
         };
 
@@ -123,6 +117,11 @@
            Five kinds for six tasks, so one repeats -- `sessions` and
            `anchors` share `drift` on purpose: both are the room losing its
            grip on what it used to be. Documented in docs/GAME.md. */
+        /* the fog file of any language: { ok, mode, track, lines, diag } */
+        function ventRun(code) { return Vent.read(code, this.lang); }
+        /* the list of pylons: { ok, mode, steps, bound, lines, diag } */
+        function anchorRun(code) { return Anchors.read(code, this.lang, ANCHORS_NEED); }
+
         const TASK_GLITCH = {
             "room-lamp":     "flicker",
             "room-fog":      "ghost",
@@ -390,20 +389,8 @@
         }
 
         /* ------------------------------------------------------------
-           room-anchors — semantic check, all three ladders.
-
-           Two different mistakes, and the player has to be told which:
-
-             * a name still missing from the list -> the volume comes up
-               with a hole in it. A bad RESULT, not a bad build.
-             * on C only, `count` and the length of active[] drifting apart
-               -> core_bind(active[i]) walks off the end. That is a real
-               out-of-bounds read and gcc names it exactly:
-               [-Werror=array-bounds]. Report it as an error, not as
-               "compiles but does not do the right thing".
-
-           The bounds check runs BEFORE the missing-name check: a build that
-           does not build has nothing to say about coherence.
+           room-anchors — the file is run, not read: Anchors, 05g-run.js.
+           Only the names are kept here.
            ------------------------------------------------------------ */
         /* The anchor names are rolled per run, like the vent limit. With
            fixed names `active = ["anchor03"]` answers itself — anyone, or
@@ -433,88 +420,6 @@
             return s.replace(/anchor0([123])/g, "\u0000$1")
                     .replace(/\u0000([123])/g, function (_, k) { return ANCHORS_NEED[k - 1]; })
                     .replace(/\{A([123])\}/g, function (_, k) { return ANCHORS_NEED[k - 1].replace("anchor", ""); });
-        }
-
-        function anchorsRun(bound) {
-            const out = bound.map(function (a) {
-                return "core: bind " + a + (ANCHORS_NEED.indexOf(a) >= 0 ? "  ok" : "  ENOENT");
-            });
-            const hit = bound.filter(function (a) { return ANCHORS_NEED.indexOf(a) >= 0; });
-            const pct = Math.round(hit.length / ANCHORS_NEED.length * 100);
-            const gone = ANCHORS_NEED.filter(function (a) { return bound.indexOf(a) < 0; });
-            /* Counts, never names: the names are the puzzle. */
-            out.push("core: coherence " + pct + "% — " +
-                     (gone.length ? gone.length + " of " + ANCHORS_NEED.length + " anchors never bound"
-                                  : "volume unstable"));
-            return out;
-        }
-
-        function anchorsCheck(d) {
-            return function (src, raw) {
-                const m = src.match(d.listRe);
-                if (!m) {
-                    return dg(raw, new RegExp("\\b" + d.list + "\\b"), "error", "-Werror=room-decl",
-                              "'" + d.list + "' is not initialised with a list of anchors",
-                              { fn: d.fn });
-                }
-                const items = (m[1].match(/"[^"]*"|'[^']*'/g) || [])
-                                .map(function (s) { return s.slice(1, -1).trim(); });
-
-                if (d.count) {
-                    const cm = src.match(new RegExp("\\b" + d.count + "\\s*=\\s*([^;\\n]+)"));
-                    if (!cm) {
-                        return dg(raw, new RegExp("\\b" + d.count + "\\b"), "error", "-Werror=room-decl",
-                                  "'" + d.count + "' is not assigned a count", { fn: d.fn });
-                    }
-                    /* sizeof(active)/sizeof(active[0]) cannot desync — accept
-                       it outright and skip the bound comparison. */
-                    const derived = /sizeof\s*\(/.test(cm[1]);
-                    const n = derived ? items.length : parseInt(cm[1], 10);
-                    if (!derived && !isFinite(n)) {
-                        return dg(raw, new RegExp("\\b" + d.count + "\\s*="), "error", "-Werror=room-decl",
-                                  "'" + d.count + "' is not an integer", { fn: d.fn });
-                    }
-                    if (n > items.length) {
-                        /* Anchor on the bind CALL, not on the bare name:
-                           the file's own header comment mentions active[],
-                           and findIn searches the raw buffer so the first
-                           match would be that comment line. */
-                        return dg(raw, new RegExp(d.bind + "\\s*\\(\\s*" + d.list + "\\s*\\["),
-                                  "error", "-Werror=array-bounds",
-                                  "array subscript is out of bounds", {
-                            fn: d.fn,
-                            notes: [
-                              [d.listRe, "while referencing '" + d.list + "'"],
-                              [new RegExp("\\b" + d.count + "\\s*="),
-                               "'" + d.count + "' is " + n + ", '" + d.list + "' holds " +
-                               items.length + (items.length === 1 ? " element" : " elements")]
-                            ] });
-                    }
-                    if (n < items.length) {
-                        return dg(raw, new RegExp("\\b" + d.count + "\\s*="), "warning", "-Wroom-bound",
-                                  "'" + d.count + "' is " + n + " but '" + d.list + "' holds " +
-                                  items.length + " elements — the loop stops early", {
-                            fn: d.fn, run: anchorsRun(items.slice(0, n)) });
-                    }
-                }
-
-                /* A guessed name is a wrong answer, not a harmless extra:
-                   padding the list with anchor00..anchor19 would otherwise
-                   pass without ever opening the journal. */
-                const unknown = items.filter(function (a) { return ANCHORS_NEED.indexOf(a) < 0; });
-                if (unknown.length) {
-                    return dg(raw, new RegExp("[\"']" + unknown[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\"']"), "error", "-Werror=room-coherence",
-                              "'" + unknown.join("', '") + "' is not an anchor this volume ever had",
-                              { fn: d.fn, run: anchorsRun(items) });
-                }
-                const missing = ANCHORS_NEED.filter(function (a) { return items.indexOf(a) < 0; });
-                if (missing.length) {
-                    return dg(raw, d.listRe, "warning", "-Wroom-coherence",
-                              missing.length + " of " + ANCHORS_NEED.length + " anchors never reach '" + d.bind + "'",
-                              { fn: d.fn, run: anchorsRun(items) });
-                }
-                return null;
-            };
         }
 
         /* ------------------------------------------------------------
@@ -649,24 +554,7 @@
                     "    density = density + 0.03\n" +
                     "\n" +
                     "room.set_fog(density)\n",
-                must:    [/density\s*(?:-=|=\s*density\s*-)\s*0\.03/],
-                mustNot: [/density\s*(?:\+=|=\s*density\s*\+)\s*0\.03/],
-                diags: {
-                    bug: function (raw) {
-                        return dg(raw, /density\s*(?:\+=|=\s*density\s*\+)/, "warning", "-Wroom-filter",
-                                  "filter adds to 'density'; a filter removes", { fn: "<module>",
-                                  run: ["filter 1: +0.03", "filter 2: +0.03", "filter 3: +0.03",
-                                        "fog: density 0.20 out of range [0.005, 0.140]",
-                                        "room.set_fog: ValueError: density out of range"] });
-                    },
-                    partial: function (raw) {
-                        return dg(raw, /density\s*=\s*0?\.\d+f?/, "warning", "-Wroom-filter",
-                                  "'density' is assigned a constant inside the filter loop; nothing is filtered",
-                                  { fn: "<module>",
-                                    run: ["filter 1: set 0.02", "filter 2: set 0.02", "filter 3: set 0.02",
-                                          "fog: three filters ran and removed nothing"] });
-                    }
-                },
+                run:     ventRun,          // executed, not read: 05g-run.js
                 success: [
                     "$ python3 /opt/room/fog.py",
                     "filter 1: -0.03",
@@ -782,8 +670,7 @@
                     "\n" +
                     "for a in active:\n" +
                     "    core.bind(a)\n",
-                check: anchorsCheck({ listRe: /active\s*=\s*\[([^\]]*)\]/, list: "active",
-                                     count: null, bind: "core.bind", fn: "<module>" }),
+                run:     anchorRun,        // executed, not read: 05g-run.js
                 success: [
                     "$ python3 /opt/room/anchors.py",
                     "core: bind anchor01  ok",
@@ -873,24 +760,7 @@
                     "}\n" +
                     "\n" +
                     "room.set_fog(density);\n",
-                must:    [/density\s*(?:-=|=\s*density\s*-)\s*0\.03f?/],
-                mustNot: [/density\s*(?:\+=|=\s*density\s*\+)\s*0\.03f?/],
-                diags: {
-                    bug: function (raw) {
-                        return dg(raw, /density\s*(?:\+=|=\s*density\s*\+)/, "warning", "-Wroom-filter",
-                                  "filter adds to 'density'; a filter removes", { fn: "main",
-                                  run: ["filter 1: +0.03", "filter 2: +0.03", "filter 3: +0.03",
-                                        "fog: density 0.20 out of range [0.005, 0.140]",
-                                        "./fog: room_set_fog: Invalid argument"] });
-                    },
-                    partial: function (raw) {
-                        return dg(raw, /density\s*=\s*0?\.\d+f?/, "warning", "-Wroom-filter",
-                                  "'density' is assigned a constant inside the filter loop; nothing is filtered",
-                                  { fn: "main",
-                                    run: ["filter 1: set 0.02", "filter 2: set 0.02", "filter 3: set 0.02",
-                                          "fog: three filters ran and removed nothing"] });
-                    }
-                },
+                run:     ventRun,          // executed, not read: 05g-run.js
                 success: [
                     "$ g++ -O2 /opt/room/fog.cpp -o fog && ./fog",
                     "filter 1: -0.03",
@@ -1010,8 +880,7 @@
                     "for (auto &a : active) {\n" +
                     "    core.bind(a);\n" +
                     "}\n",
-                check: anchorsCheck({ listRe: /active\s*=\s*\{([^}]*)\}/, list: "active",
-                                     count: null, bind: "core.bind", fn: "main" }),
+                run:     anchorRun,        // executed, not read: 05g-run.js
                 success: [
                     "$ g++ -O2 /opt/room/anchors.cpp -o anchors && ./anchors",
                     "core: bind anchor01  ok",
@@ -1102,24 +971,7 @@
                     "}\n" +
                     "\n" +
                     "room_set_fog(density);\n",
-                must:    [/density\s*(?:-=|=\s*density\s*-)\s*0\.03f?/],
-                mustNot: [/density\s*(?:\+=|=\s*density\s*\+)\s*0\.03f?/],
-                diags: {
-                    bug: function (raw) {
-                        return dg(raw, /density\s*(?:\+=|=\s*density\s*\+)/, "warning", "-Wroom-filter",
-                                  "filter adds to 'density'; a filter removes", { fn: "main",
-                                  run: ["filter 1: +0.03", "filter 2: +0.03", "filter 3: +0.03",
-                                        "fog: density 0.20 out of range [0.005, 0.140]",
-                                        "./fog: room_set_fog: Invalid argument"] });
-                    },
-                    partial: function (raw) {
-                        return dg(raw, /density\s*=\s*0?\.\d+f?/, "warning", "-Wroom-filter",
-                                  "'density' is assigned a constant inside the filter loop; nothing is filtered",
-                                  { fn: "main",
-                                    run: ["filter 1: set 0.02", "filter 2: set 0.02", "filter 3: set 0.02",
-                                          "fog: three filters ran and removed nothing"] });
-                    }
-                },
+                run:     ventRun,          // executed, not read: 05g-run.js
                 success: [
                     "$ gcc -O2 /opt/room/fog.c -o fog && ./fog",
                     "filter 1: -0.03",
@@ -1243,8 +1095,7 @@
                     "for (int i = 0; i < count; i++) {\n" +
                     "    core_bind(active[i]);\n" +
                     "}\n",
-                check: anchorsCheck({ listRe: /active\s*\[\s*\]\s*=\s*\{([^}]*)\}/, list: "active",
-                                     count: "count", bind: "core_bind", fn: "main" }),
+                run:     anchorRun,        // executed, not read: 05g-run.js
                 success: [
                     "$ gcc -O2 /opt/room/anchors.c -o anchors && ./anchors",
                     "core: bind anchor01  ok",
@@ -1441,6 +1292,7 @@
 
             wirePause();
             wireJournal();
+            wireCore();
             wireSkips();
             if (elRestart) elRestart.addEventListener("click", function () { gotoStage("diff"); });
             if (elExitEnd) elExitEnd.addEventListener("click", close);
@@ -1505,6 +1357,13 @@
                someone finds the Cancel button. Inside a game there is
                nothing to print, so we swallow it; the terminal binds it to
                history like a real shell does. */
+            /* passed out (airFaint): nothing he presses reaches the room, but
+               the pause menu is always there */
+            window.addEventListener("keydown", function (e) {
+                if (!air.out || pauseOn || !elRoot.classList.contains("open")) return;
+                if ((e.key === "Escape" || e.code === "KeyM") && !e.repeat) openPause();
+                if (!e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); }
+            }, true);
             document.addEventListener("keydown", function (e) {
                 if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "p"
                     && elRoot.classList.contains("open")) {
@@ -1675,26 +1534,27 @@
            the room stands still under it and the mouse comes back with the
            key that closes it.
            ============================================================ */
-        let journalOn = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [];
+        let journalOn = false, journalMode = "", journalPage = "", journalBack = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [], memoryTimer = 0;
         const elJournal = document.getElementById("dgJournal");
         const elJrBody = document.getElementById("dgJrBody");
         const elJrTitle = document.getElementById("dgJrTitle");
         function canJournal() {
             return !!elJournal && !pauseOn && !journalOn && !!state.roomReached && !state.ended && !state.endingPlayed
-                && !state.credits && !CutsceneDirector.on() && !(state.beats > 0) && /^(void|desk)$/.test(state.stage);
+                && !state.credits && !CutsceneDirector.on() && !(state.beats > 0) && !air.out && /^(void|desk)$/.test(state.stage);
         }
         /* whatever has come true since: into the journal, onto the badge */
         function journalSync() {
             if (typeof Journal === "undefined" || !VoidOS.world || !VoidOS.world.visited) return;
-            const w = VoidOS.world, fresh = Journal.sync(w);
-            const n = journalOn ? 0 : Journal.unread(w);
+            const w = VoidOS.world, fresh = Journal.sync(w), core = VoidOS.syncCore();
+            const n = (journalOn ? 0 : Journal.unread(w)) + coreUnread();
             document.querySelectorAll("[data-journal-new]").forEach(function (b) {
                 b.hidden = !n;
                 b.textContent = "+" + n;
             });
-            if (!fresh.length) return;
+            if (core.length) coreAfter = performance.now() + (core.indexOf(5) >= 0 ? CORE_READING : 0);
+            if (!fresh.length && !core.length) return;
             saveSoon();
-            if (state.roomReached && !journalOn) { toastWait = toastWait.concat(fresh); journalToast(); }
+            if (state.roomReached && !journalOn) { toastWait = toastWait.concat(fresh, core.map(function (k) { return "core:" + k; })); journalToast(); }
         }
         /* one line at the top: the first of the new entries, not the text */
         function journalToast() {
@@ -1705,6 +1565,7 @@
             if (CutsceneDirector.on() || pauseOn || state.beats > 0) { toastTimer = setTimeout(journalToast, 900); return; }
             if (state.endingPlayed || state.ended || !/^(void|desk)$/.test(state.stage)) { toastWait = []; return; }
             const n = toastWait.length, w = VoidOS.world;
+            const core = toastWait.some(function (id) { return /^core:/.test(id); });
             /* the first piece of the hidden file: named for what it is, and at the desk too */
             const secret = !w.caseTold && toastWait.some(Journal.inCase);
             if (secret) w.caseTold = true;
@@ -1716,11 +1577,11 @@
             }
             el.innerHTML = "<b></b> <span></span> <kbd>J</kbd>";
             el.firstChild.textContent = "[+" + n + "]";
-            el.children[1].textContent = tx(secret ? "demo.case.toast" : "demo.journal.toast");
+            el.children[1].textContent = tx(secret ? "demo.case.toast" : core ? "demo.core.toast." + state.diff : "demo.journal.toast");
             el.classList.toggle("secret", secret);
             el.classList.add("on");
             try { Audio.playClick(); } catch (e) {}
-            toastTimer = setTimeout(function () { el.classList.remove("on"); }, secret ? 6500 : 4200);
+            toastTimer = setTimeout(function () { el.classList.remove("on"); }, secret || core ? 6500 : 4200);
         }
         function toastOff() {
             clearTimeout(toastTimer);
@@ -1733,6 +1594,12 @@
             if (cls) el.className = cls;
             if (text != null) el.textContent = text;
             return el;
+        }
+        /* a line that reads differently on this difficulty has a text of its own
+           under id@easy, id@medium or id@hard (05f-depth.js) */
+        function txd(id) {
+            const deep = id + "@" + state.diff, text = tx(deep);
+            return text === deep ? tx(id) : text;
         }
         function goalText() {
             const id = VoidOS.questId();
@@ -1754,12 +1621,13 @@
             goal.appendChild(jrEl("h3", "", tx("demo.journal.goal")));
             goal.appendChild(jrEl("p", "", goalText()));
             elJrBody.appendChild(goal);
-            Journal.list(w, tx).forEach(function (block) {
-                if (block.sec === "secret") return;              // a case of its own, below
+            const core = coreCard();
+            if (core) elJrBody.appendChild(core);
+            Journal.list(w, txd).forEach(function (block) {
+                if (block.items.every(function (it) { return Journal.inCase(it.id); })) return;      // cases of their own, below
                 const sec = jrEl("section", "jr-sec jr-" + block.sec);
-                /* her name is not his to write down before she has said it */
-                const named = w.aliceState === "alive" || state.aliceWindowSeen;
-                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + (block.sec === "alice" && !named ? "voice" : block.sec))));
+                /* her name is not known in this episode: the section is about a voice */
+                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + (block.sec === "alice" ? "voice" : block.sec))));
                 const ul = jrEl("ul");
                 block.items.forEach(function (it) {
                     const li = jrEl("li", it.fresh ? "fresh" : "");
@@ -1770,34 +1638,33 @@
                 sec.appendChild(ul);
                 elJrBody.appendChild(sec);
             });
-            const file = Journal.caseFile(w);
-            if (file) elJrBody.appendChild(caseCard(file));
+            Journal.caseFiles(w).forEach(function (file) { elJrBody.appendChild(caseCard(file)); });
             Journal.read(w);
         }
         /* The hidden file as a case (05d-journal.js, caseFile): what it is,
            how far he has got, and the one question he is on. */
         function caseCard(file) {
             const box = jrEl("section", "jr-case" + (file.closed ? " closed" : "")), head = jrEl("header");
-            head.appendChild(jrEl("h3", "", tx("demo.journal.sec.secret")));
+            head.appendChild(jrEl("h3", "", tx("demo.journal.sec." + file.name)));
             head.appendChild(jrEl("span", "n", tx("demo.case.count").replace("{n}", file.done).replace("{m}", file.of)));
             box.appendChild(head);
-            box.appendChild(jrEl("p", "jr-case-lead", tx(file.closed ? "demo.case.done" : "demo.case.lead")));
+            box.appendChild(jrEl("p", "jr-case-lead", tx(file.closed ? "demo.case.done" : file.name === "table" ? "demo.case.leadTable" : "demo.case.lead")));
             const ol = jrEl("ol");
             file.steps.forEach(function (st) {
                 const li = jrEl("li", (st.done ? "done" : st.now ? "now" : "later") + (st.fresh ? " fresh" : ""));
                 li.appendChild(jrEl("span", "mk", st.done ? "✓" : "?"));
                 const say = jrEl("div");
                 if (st.fresh) say.appendChild(jrEl("i", "", tx("demo.journal.new")));
-                say.appendChild(document.createTextNode(onTouch(tx(st.text))));
+                say.appendChild(document.createTextNode(onTouch(txd(st.text))));
                 if (st.solve) {
                     say.appendChild(jrEl("p", "", tx("demo.jr.cipher")));
                     say.appendChild(jrEl("code", "abc", tx("demo.case.abc")));
                     say.appendChild(jrEl("p", "", tx("demo.case.where")));
                 }
-                if (st.id === "light" && st.done) {
-                    const b = jrEl("button", "jr-more", tx("demo.secret.lore"));
+                if (/^(light|pane)$/.test(st.id) && st.done) {
+                    const which = st.id === "pane" ? "lore2" : "lore", b = jrEl("button", "jr-more", tx("demo.secret." + which));
                     b.type = "button";
-                    b.addEventListener("click", function () { openJournal("lore"); });
+                    b.addEventListener("click", function () { openJournal(which); });
                     say.appendChild(b);
                 }
                 li.appendChild(say);
@@ -1806,20 +1673,129 @@
             box.appendChild(ol);
             return box;
         }
+        /* ---- the core's memory (05f-depth.js) ----
+           After each of the seven repairs a piece of that night comes back, told
+           the way this difficulty tells it. It opens by itself, but only at the
+           desk and only into silence: nobody is speaking, the room is not
+           playing its answer, the prompt is empty and he has let go of the keys.
+           On foot it never opens: a line at the top and [J], when he wants it. */
+        const CORE_IDLE = 2400, CORE_QUIET = 700, CORE_READING = 18000;
+        let coreAfter = 0, coreQuiet = 0, deskTouch = 0;
+        function coreRead(n) { return !!VoidOS.world.visited[Depth.file(state.diff, n)]; }
+        function coreUnread() {
+            let k = 0;
+            for (let n = 1; n <= Depth.OF; n++) if (Depth.due(VoidOS.world, n) && !coreRead(n)) k++;
+            return k;
+        }
+        function coreTick() {
+            const w = VoidOS.world, now = performance.now();
+            const n = window.__demoActive && state.stage === "desk" && w && w.visited ? Depth.next(w) : 0;
+            /* with the hall filling up, nothing opens over his work */
+            const smoke = state.diff !== "easy" && VoidOS.vent() === "back";
+            if (!n || smoke || !canJournal() || state.edOpen || state.aliceTalking || VoiceQueue.busy() || (elTermIn && elTermIn.value)) { coreQuiet = 0; return; }
+            if (!coreQuiet) coreQuiet = now;
+            if (now - coreQuiet < CORE_QUIET || now - deskTouch < CORE_IDLE || now < coreAfter) return;
+            openJournal("core:" + n);
+        }
+        function wireCore() {
+            const touch = function () { deskTouch = performance.now(); };
+            ["pointerdown", "keydown", "wheel"].forEach(function (k) { elRoot.addEventListener(k, touch, { capture: true, passive: true }); });
+            setInterval(coreTick, 250);
+        }
+        /* its place in the notes: what the seven leave behind */
+        function coreCard() {
+            const w = VoidOS.world, diff = state.diff, got = [];
+            for (let n = 1; n <= Depth.OF; n++) if (Depth.due(w, n)) got.push(n);
+            if (!got.length) return null;
+            const box = jrEl("section", "jr-core " + diff), head = jrEl("header"), ol = jrEl("ol");
+            head.appendChild(jrEl("h3", "", tx("demo.core.title." + diff)));
+            head.appendChild(jrEl("span", "n", tx("demo.core.count").replace("{n}", got.length).replace("{m}", Depth.OF)));
+            box.appendChild(head);
+            box.appendChild(jrEl("p", "jr-case-lead", tx("demo.core.lead." + diff)));
+            got.forEach(function (n) {
+                const li = jrEl("li"), b = jrEl("button", "jr-more", n + ". " + Depth.piece(curLoc(), diff, n, w).t), read = coreRead(n);
+                b.type = "button";
+                b.addEventListener("click", function () { journalBack = true; openJournal("core:" + n); });
+                if (!read) b.insertBefore(jrEl("i", "", tx("demo.journal.new")), b.firstChild);
+                li.appendChild(b);
+                if (read && diff !== "easy") li.appendChild(jrEl("p", "", tx("demo.core." + diff + "." + n)));
+                ol.appendChild(li);
+            });
+            box.appendChild(ol);
+            return box;
+        }
+        function renderCore(n) {
+            const w = VoidOS.world, diff = state.diff, piece = Depth.piece(curLoc(), diff, n, w);
+            w.visited[Depth.file(diff, n)] = true;
+            elJrBody.innerHTML = "";
+            elJrBody.appendChild(jrEl("p", "jr-lead", VoidOS.coreHead()));
+            const h = jrEl("h3", "jr-core-t", piece.t);
+            h.appendChild(jrEl("span", "", tx("demo.core.of." + diff).replace("{n}", n).replace("{m}", Depth.OF)));
+            elJrBody.appendChild(h);
+            piece.p.forEach(function (par, i) {
+                const p = jrEl("p", "jr-core-p" + (/^\[.*\]$/.test(par) ? " shut" : ""));
+                p.style.setProperty("--i", i);
+                /* what she closed is a bar on the page, not a row of letters */
+                par.split(/(█+)/).forEach(function (bit) {
+                    if (bit.charAt(0) !== "█") { p.appendChild(document.createTextNode(bit)); return; }
+                    const bar = jrEl("span", "bar");
+                    bar.style.width = (bit.length * 0.62).toFixed(1) + "em";
+                    bar.setAttribute("role", "img");
+                    bar.setAttribute("aria-label", tx("demo.core.shut"));
+                    p.appendChild(bar);
+                });
+                elJrBody.appendChild(p);
+            });
+            try { GameAudio.record(diff); } catch (e) {}
+            emitJury("core", { n: n, diff: diff });
+        }
         /* no keyboard, no «(Esc)» */
         function onTouch(text) { return elRoot.classList.contains("touch") ? text.replace(/ \(Esc\)/g, "") : text; }
-        function renderLore() {
+        /* A memory on its card is one text with its recording: the script line
+           mem.lamp / mem.window of this difficulty, a paragraph per line. She
+           reads it while the card is up, after whatever is being said already,
+           and falls silent when he closes it. On hard the second one is dated;
+           the date is not read.
+           The seven pieces of the core are read the same way: which is "core:n",
+           the script line core.n of this difficulty. One that has no recording
+           (yet, or in this language) is only a page: nobody else reads for her. */
+        const MEMORY_BREATH = 700;
+        function memoryId(which) {
+            const n = (/^core:(\d)$/.exec(which) || [])[1];
+            return (n ? "core." + n : which === "lore2" ? "mem.window" : "mem.lamp") + "@" + state.diff;
+        }
+        function renderLore(which) {
             elJrBody.innerHTML = "";
-            Secret.lore(curLoc()).forEach(function (par) { elJrBody.appendChild(jrEl("p", "jr-lore", par)); });
+            if (which === "lore2" && state.diff === "hard") {
+                elJrBody.appendChild(jrEl("p", "jr-lore-n", tx("demo.secret.wake").replace("{N}", VoidOS.world.wakes || Depth.FIRST_WAKE + 1)));
+            }
+            tx(memoryId(which)).split("\n").forEach(function (par) { elJrBody.appendChild(jrEl("p", "jr-lore", par)); });
+        }
+        function sayMemory(which) {
+            hushMemory();
+            memoryTimer = setTimeout(function () {
+                const id = memoryId(which), x = hasScript() ? VO_SCRIPTS[curLoc()][id] : null;
+                if (!x || !journalOn || journalPage !== which || typeof VoiceQueue === "undefined") return;
+                VoiceQueue.say({ id: id, tag: "lore", text: x.sub, who: "alice", fallback: /^core/.test(which) ? "" : "neural", priority: "story_critical" });
+            }, MEMORY_BREATH);
+        }
+        function hushMemory() {
+            clearTimeout(memoryTimer);
+            if (typeof VoiceQueue !== "undefined") VoiceQueue.purge(["lore"], 260);
         }
         function openJournal(mode) {
-            const lore = mode === "lore";
+            const lore = mode === "lore" || mode === "lore2", core = +(/^core:(\d)$/.exec(mode || "") || [0, 0])[1];
             if (!elJournal || (!journalOn && !canJournal())) return;
-            if (lore) renderLore(); else renderJournal();
-            elJrTitle.textContent = tx(lore ? "demo.secret.lore" : "demo.journal.title");
+            if (!core || !journalOn) journalBack = false;       // opened from the notes: closing it is a step back to them
+            if (/^(lore|core)/.test(journalMode)) hushMemory();
+            journalMode = core ? "core" : lore ? mode : "";
+            journalPage = core || lore ? mode : "";
+            if (core) renderCore(core); else if (lore) renderLore(mode); else renderJournal();
+            elJrTitle.textContent = tx(core ? "demo.core.title." + state.diff : lore ? "demo.secret." + mode : "demo.journal.title");
             elJournal.classList.toggle("lore", lore);
+            ["easy", "medium", "hard"].forEach(function (d) { elJournal.classList.toggle("core-" + d, !!core && d === state.diff); });
             const x = elJournal.querySelector("[data-journal-close]");
-            x.firstChild.textContent = tx(lore ? "demo.secret.loreGo" : "demo.journal.close");
+            x.firstChild.textContent = tx(core ? (journalBack ? "demo.core.back" : "demo.core.next." + state.diff) : lore ? "demo.secret.loreGo" : "demo.journal.close");
             elJrBody.scrollTop = 0;
             if (!journalOn) {
                 journalOn = true;
@@ -1833,12 +1809,17 @@
                 emitJury("journal", { on: true });
             }
             elJrBody.focus({ preventScroll: true });
+            if (journalPage) sayMemory(journalPage);
             journalSync();
             saveSoon();
         }
         function closeJournal() {
             if (!journalOn) return;
+            if (journalBack) { openJournal(); return; }
+            if (/^(lore|core)/.test(journalMode)) hushMemory();
+            journalMode = journalPage = "";
             journalOn = false;
+            deskTouch = performance.now();                      // the next piece does not open on the heels of this one
             elJournal.hidden = true;
             elRoot.classList.remove("journal-on");
             if (state.stage === "void" && voidActive) { try { VoidScene.pause(false); } catch (e) {} }
@@ -1857,6 +1838,7 @@
             elJournal.querySelector("[data-journal-close]").addEventListener("click", closeJournal);
             elJournal.addEventListener("click", function (e) { if (e.target === elJournal && performance.now() - journalAt > 300) closeJournal(); });
             elJournal.addEventListener("keydown", function (e) {
+                if (e.key === "Enter" && journalMode && e.target === elJrBody && !e.repeat) { e.preventDefault(); closeJournal(); return; }
                 if (e.key !== "Tab") return;                  // the card is the whole world while it is open
                 const b = [elJrBody].concat(Array.prototype.slice.call(elJournal.querySelectorAll("button")));
                 e.preventDefault();
@@ -1884,15 +1866,17 @@
             if (state.edOpen && state.edTask && elEdArea) state.drafts[state.edTask.id] = elEdArea.value;
             const run = {};
             RUN_KEYS.forEach(function (k) { run[k] = state[k]; });
+            const kept = savedOk;
             savedOk = SaveGame.write({
-                diff: state.diff, assist: state.assist, touched: state.assistTouched || [], opened: !!state.assistOpened,
+                id: state.runId, diff: state.diff, assist: state.assist, touched: state.assistTouched || [], opened: !!state.assistOpened,
                 anchors: state.anchors, total: state.tasks.length, played: Math.round(state.played),
                 world: VoidOS.snapshot(), run: run, history: deskHistory.slice(-60), done: false
             });
+            if (!savedOk && kept !== false) emitJury("save_fail", {});
         }
         /* what has been said and shown already, so that it is not said twice */
-        const RUN_KEYS = ["osBooted", "saidBoot", "firstDeskHint", "wakeShown", "aliceWindowSeen", "lampFails",
-                          "seenTasks", "drafts", "fails", "walkStep"];
+        const RUN_KEYS = ["osBooted", "saidBoot", "firstDeskHint", "wakeShown", "lampFails",
+                          "seenTasks", "drafts", "fails", "walkStep", "airSaid"];
 
         /* Everything that can make noise on the slide deck, in one place, so
            entering and leaving the demo cannot forget a channel. */
@@ -1945,6 +1929,7 @@
         function close() {
             if (!elRoot) return;
             saveNow();
+            emitJury("leave", {});
             closePause();
             CutsceneDirector.stop();
             elRoot.classList.remove(
@@ -2109,12 +2094,23 @@
         /* the four switches of this run: highlight, tokens, alice, diagnostics */
         function assistOn(flag) { return !!(state.assist && state.assist[flag]); }
 
+        /* Which awakening this is: Depth.FIRST_WAKE were before the player, and
+           every new run in this browser is one more. */
+        function nextWake() {
+            const KEY = "ts_wakes";
+            let n = 0;
+            try { n = Math.max(0, parseInt(localStorage.getItem(KEY), 10) || 0); } catch (e) {}
+            if (!window.__dgNoSave) { try { localStorage.setItem(KEY, String(n + 1)); } catch (e) {} }
+            return Depth.FIRST_WAKE + n + 1;
+        }
+
         /* picked: { flags, touched, opened } from the switch panel; without
            it the preset's own flags stand (easy, and any scripted start) */
         function startGame(diff, picked, save) {
             const prof = Object.assign({}, PROFILES[diff] || PROFILES.easy);
 
             state.diff     = diff;
+            if (elRoot) elRoot.dataset.diff = diff;
             state.assist   = Object.assign(Assist.preset(diff), picked && picked.flags);
             state.profile  = prof;
             state.sanity   = 100;
@@ -2130,6 +2126,7 @@
             state.assistTouched = (picked && picked.touched) || [];
             state.assistOpened  = !!(picked && picked.opened);
             state.resumed  = !!save;       // a run picked up from its save starts on his feet
+            state.runId    = (save && save.id) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
             state.roomReached = false;     // the first checkpoint: standing in the room
             state.played   = (save && save.played) || 0;
             playMark       = GameClock.now();
@@ -2145,6 +2142,8 @@
             recordShow(null); lockHud(null); proHint("");
             if (elRoot) { elRoot.classList.remove("in-cutscene", "coolant", "has-read-sub"); readSub(""); }
             state.fails    = {};
+            state.airSaid  = false;
+            airReset();
             clearBeats();
             state.taskIdx  = 0;
             state.edOpen   = false;
@@ -2153,7 +2152,6 @@
             state.saidBoot = false;    // his line when VoidOS first boots
             state.firstDeskHint = false;    // his line when VoidOS first boots
             state.aliceTalking = false;
-            state.aliceWindowSeen = false;
             state.lampFails = {};      // one remark per lamp that refused to start
             // reset the jury walkthrough to the very first step
             state.walkStep = "help";
@@ -2172,9 +2170,12 @@
 
             /* boot the machine the player will actually be living in */
             wireVoidOs();
-            VoidOS.boot(diff, state.tasks, { anchors: state.anchors });
+            VoidOS.boot(diff, state.tasks, { anchors: state.anchors, wakes: save ? 0 : nextWake() });
             if (save) {
                 VoidOS.restore(save.world);
+                /* a run saved before there was smoke: the fans have only just come up */
+                if (VoidOS.vent() === "back" && !VoidOS.world.smoke) VoidOS.world.smoke = Vent.AIR[diff].start;
+                if (Vent.AIR[diff].still) VoidOS.world.smoke = 0;                   // and one from when easy had it too
                 state.taskIdx = state.progress.tasksSolved = solvedCount();
             }
             /* A replay starts from a fresh world but the scene still holds
@@ -2199,7 +2200,8 @@
             /* what the tester chose, for the playtest report */
             emitJury("start", {
                 preset: Assist.mode(diff), assists: Object.assign({}, state.assist),
-                touched: state.assistTouched, panelOpened: state.assistOpened, resumed: state.resumed
+                touched: state.assistTouched, panelOpened: state.assistOpened, resumed: state.resumed,
+                run: state.runId, sandbox: !!window.__dgNoSave, total: state.tasks.length
             });
         }
 
@@ -2232,7 +2234,7 @@
            sets the ceiling; the deck's own video settings can only lower
            it, and epilepsy-safe mode clamps it near flat. */
         function voidGlitchAmount() {
-            const byDiff = { easy: 0.35, medium: 0.7, hard: 1.0 };
+            const byDiff = { easy: 0.2, medium: 0.7, hard: 1.0 };
             let g = byDiff[state.diff] != null ? byDiff[state.diff] : 0.6;
             const sg = window.settingsState || {};
             if (sg.glitch === "off") g = Math.min(g, 0.15);
@@ -2284,6 +2286,7 @@
                (04-void-scene.js, «THE PROLOGUE»). ?skipPrologue=1 starts on
                his feet, where the wake-up would have left him. */
             const intro = proSkipped() || state.resumed ? "skip" : "prologue";
+            if (elRoot) elRoot.dataset.intro = intro;            // no running in the corridor, so no line about it either
             if (typeof GameAudio !== "undefined") GameAudio.unlock();
             if (typeof VoiceManager !== "undefined") VoiceManager.warmup();
             /* the corridor and the wake-up, decoded before their cue */
@@ -2293,12 +2296,13 @@
                 glitch:   voidGlitchAmount(),
                 scan:     sg.crt === "off" ? 0 : (sg.crt === "dim" ? 0.45 : 1),
                 vignette: sg.vignette === "off" ? 0.25 : 1,
+                mood:     Depth.mood(state.diff),        // -1 a tale by moonlight · 0 · 1 the bare core
                 intro:    intro,
                 /* what is written on the doors and on the two wall instruments */
                 plates:   { jack: tx("demo.plate.jack"), jason: tx("demo.plate.jason"), zoum: tx("demo.plate.zoum") },
                 labels:   { gauge1: tx("demo.label.gauge1").replace("{p}", VoidOS.world.gauges.pressure.toFixed(1)).split("|"),
                             gauge2: tx("demo.label.gauge2").replace("{v}", VoidOS.world.gauges.vent.toFixed(1)).split("|"),
-                            fusebox: tx("demo.label.fusebox").split("|") },
+                            fusebox: tx("demo.label.fusebox").split("|"), sheet: tx("demo.label.sheet") },
                 onWake:   onVoidWake,
                 onMove:   onVoidMove,
                 onArrive: onVoidArrive,
@@ -2310,6 +2314,9 @@
                 onPose:     function (p) { if (typeof GameAudio !== "undefined") GameAudio.setListener(p); }
             });
             if (!started) { gotoStage("osboot"); return; }
+            /* the scene has just put its hall back to new: tell it again how his
+               stands (the fans, the smoke, the rings, the floor) */
+            try { pushWorldToScene(); } catch (e) {}
             /* The click that began the run (a difficulty card, «Начать»,
                «Продолжить») takes the mouse too. Asked for later, when he is on
                his feet, the browser wants another click, and a line across the
@@ -2587,13 +2594,16 @@
                 }
             } else blinkAt = 0;
             const w = VoidOS.world;
-            const fog = !!(voidActive && state.stage === "void" && !CutsceneDirector.on() && w && w.lamps && w.lamps.lamp1 &&
+            try { airTick(); } catch (e) {}
+            const smoke = (w && w.smoke) || 0;
+            const fog = !!(voidActive && state.stage === "void" && !air.out && !CutsceneDirector.on() && w && w.lamps && w.lamps.lamp1 &&
                            w.repaired && !w.repaired["room-fog"]);
             elRoot.classList.toggle("coolant", fog);
-            if (!fog) coughAt = 0;
+            /* on foot always; at the desk once it is down to his face */
+            if (!(fog || (smoke > 0.35 && !air.out && state.stage === "desk" && VoidOS.vent() === "back")) || state.beats > 0) coughAt = 0;
             else if (!coughAt) coughAt = now + 4000;
-            else if (now > coughAt) {
-                coughAt = now + 14000;
+            else if (now > coughAt && !VoiceQueue.busy()) {
+                coughAt = now + 14000 - 8000 * smoke;
                 if (typeof GameAudio !== "undefined") GameAudio.gasp();
             }
         }, 250);
@@ -2642,9 +2652,9 @@
             elVoidSub.textContent = text || "";
             elVoidSub.classList.remove("plate", "pro-alice", "pro-neikon", "pro-whisper", "torn", "own");
             if (who) elVoidSub.classList.add("pro-" + who);
-            /* on the second floor he does not know her name yet: she is a voice */
-            const names = { ru: ["ЭЛИС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ", "ГОЛОС В КОНТУРЕ"], en: ["ALICE", "OPERATOR", "WHISPER ON THE BUS", "VOICE ON THE CIRCUIT"],
-                            tj: ["ЭЛИС", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА", "ОВОЗ ДАР КОНТУР"] };
+            /* nobody has told him her name: she is a voice, on the second floor one on the circuit */
+            const names = { ru: ["ГОЛОС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ", "ГОЛОС В КОНТУРЕ"], en: ["VOICE", "OPERATOR", "WHISPER ON THE BUS", "VOICE ON THE CIRCUIT"],
+                            tj: ["ОВОЗ", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА", "ОВОЗ ДАР КОНТУР"] };
             const n = who === "alice" && !state.roomReached ? 3 : ["alice", "neikon", "whisper"].indexOf(who);
             const label = (names[curLoc()] || names.tj)[n];
             elVoidSub.setAttribute("data-label", label || "");
@@ -2717,6 +2727,7 @@
             VoiceQueue.skipStep();
             voidClearTimers();
             elRoot.classList.remove("in-cutscene", "pro-blink");
+            elRoot.dataset.intro = "";
             proSub(""); proHint("");
             if (elVoidLids) { elVoidLids.classList.remove("wake-seq"); elVoidLids.style.setProperty("--lid", "0"); }
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
@@ -2827,6 +2838,8 @@
         function onPrologue(name, d) {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             if (name === "rising") { onRising(d.t); return; }
+            if (/^(door|own-door|lost|fall|ready)$/.test(name)) emitJury("prologue", { name: name, n: d && d.n });
+            if (name === "fall") elRoot.dataset.intro = "";
             if (name === "up") {
                 risen.up = true;
                 if (elVoidLids) { elVoidLids.classList.remove("wake-seq"); elVoidLids.style.setProperty("--lid", "1"); }
@@ -3045,7 +3058,7 @@
            repeated it after each one. */
         /* `who`: "neikon" (default) — or "alice" for her own words inside a
            log he is reading (neikonRead), said in her voice in their place */
-        /* how: { priority, interrupt, onStart(played), onEnd(natural), onDrop(why) } */
+        /* how: { priority, interrupt, onStart(played), onEnd(natural), onDrop(why) }; true when the queue took it */
         function neikonSay(text, queued, who, how) {
             who = who === "alice" ? "alice" : "neikon";
             how = how || {};
@@ -3076,6 +3089,7 @@
                 },
                 onDrop: how.onDrop
             });
+            return true;
         }
         /* his lines go (Alice's stay): a replay, her return, the ending */
         function neikonHush() {
@@ -3137,7 +3151,7 @@
         }
         function hintSay() {
             if (!hintPending || !window.__demoActive) return;
-            if (VoiceQueue.busy() || CutsceneDirector.on()) { hintArm(3000); return; }
+            if (VoiceQueue.busy() || CutsceneDirector.on() || journalOn || air.out) { hintArm(3000); return; }   // nor over what he is reading
             const s2 = hintPending;
             hintPending = "";
             neikonSay(s2);
@@ -3185,44 +3199,52 @@
            reads on. The turns come off his queue one after another. */
         /* A read-out answers what the player just did: whatever was playing
            fades, and the turns of this one follow each other with no TTL
-           (they are one answer) — until the player does something else. */
-        function neikonRead(lines, only) {
-            let segs = typeof VoiceManager !== "undefined" && VoiceManager.readSegments ? VoiceManager.readSegments(lines) : null;
-            if (only) {
-                segs = (segs || []).filter(function (g) { return g.who === only; });
-                if (!segs.length) return;
-            }
+           (they are one answer) — until the player opens another file. */
+        let aloudNow = null;           // the file being read aloud: { path, left }
+        function neikonRead(lines, path) {
+            const segs = typeof VoiceManager !== "undefined" && VoiceManager.readSegments ? VoiceManager.readSegments(lines) : null;
+            const run = aloudNow = { path: path || "", left: segs ? segs.length : 1 };
+            const past = function () { if (--run.left <= 0 && aloudNow === run) aloudNow = null; };
             playerActed();
             neikonLast = "";
             /* the first turn replaces what was being said; the rest follow it */
             let first = true;
             const turn = function (text, who) {
-                neikonSay(text, true, who, {
+                const taken = neikonSay(text, true, who, {
                     priority: "inspection", interrupt: first, tag: "read",
                     onStart: function () { if (hasScript()) readSub(text); },
-                    onEnd: function () { readSub(""); },
-                    onDrop: function () { if (hasScript()) { readSub(text); setTimeout(function () { readSub(""); }, 7000); } }
+                    onEnd: function () { readSub(""); past(); },
+                    onDrop: past           // cut short by the player: neither said nor put up
                 });
+                if (!taken) past();
                 first = false;
             };
             if (segs) { segs.forEach(function (seg) { turn(seg.text, seg.who); }); return; }
             const s = neikonReadable(lines);
-            if (s) turn(s, "neikon");
+            if (s) turn(s, "neikon"); else past();
         }
-        /* A file is opened to be read. What he makes of it aloud is a retelling
-           half a minute long, in other words than the page, so it waits for
-           «▶ мысли вслух»; only what is a recording in itself plays at once —
-           her lines in core.log and in the anchor journal. */
-        function fileOpened(path, body) {
-            if (NEIKON_READS.test(path)) neikonRead(String(body).split(/\r?\n/), "alice");
+        /* A file is opened to be read, and nobody speaks over it: his retelling
+           and her lines inside it (core.log, the anchor journal) are one
+           reading, in the order of the page, and it waits for «▶ мысли вслух».
+           What was still being read off another file falls silent here. */
+        function fileOpened(path) {
+            if (!aloudNow || aloudNow.path === path) return;
+            aloudNow = null;
+            VoiceQueue.purge(["read"], 260);
+        }
+        /* The recorded retelling of the black box says more than the file does on
+           easy; outside Russian it also says who stood there, which is hard's. */
+        function maySayAloud(path) {
+            if (!NEIKON_READS.test(path) || !hasScript()) return false;
+            return !/blackbox\.log$/.test(path) || state.diff === "hard" || (state.diff === "medium" && curLoc() === "ru");
         }
         function aloudBtn(path, body) {
-            if (!NEIKON_READS.test(path) || !hasScript()) return null;
+            if (!maySayAloud(path)) return null;
             const b = document.createElement("button");
             b.type = "button";
             b.className = "say-btn";
             b.textContent = "▶ " + tx("demo.read.aloud");
-            b.addEventListener("click", function () { neikonRead(String(body).split(/\r?\n/)); });
+            b.addEventListener("click", function () { neikonRead(String(body).split(/\r?\n/), path); });
             return b;
         }
         /* `cat notes/01-room.txt` from ~ -> /home/operator/notes/01-room.txt */
@@ -3261,7 +3283,7 @@
         setInterval(function () {
             if (!window.__demoActive || !elRoot) return;
             /* a shot whose scene is gone gives the camera back, whatever ended it */
-            if (voidActive && !CutsceneDirector.on() && !pauseOn && VoidScene.directed && VoidScene.directed()) VoidScene.release();
+            if (voidActive && !CutsceneDirector.on() && !pauseOn && !air.out && VoidScene.directed && VoidScene.directed()) VoidScene.release();
             const loose = voidActive && state.stage === "void" && !pauseOn && !journalOn && !isTouchDevice()
                 && VoidScene.owns && VoidScene.owns() && !VoidScene.locked();
             if (!loose) { looseAt = 0; lookHint(false); return; }
@@ -3303,7 +3325,7 @@
             if (elVoidUse && near) {
                 const key = near.id === "terminal"
                     ? (state.osBooted ? "demo.void.sit" : "demo.void.use")
-                    : ("demo.void.examine." + (/^(door|gauge1|gauge2|pylon3|fusebox)$/.test(near.id) ? near.id : "pylon"));
+                    : ("demo.void.examine." + (near.id === "nook" ? "nook." + VoidOS.nook() : /^(door|gauge1|gauge2|pylon3|fusebox)$/.test(near.id) ? near.id : "pylon"));
                 const lbl = elVoidUse.querySelector("[data-i18n]");
                 if (lbl && lbl.getAttribute("data-i18n") !== key) {
                     lbl.setAttribute("data-i18n", key);
@@ -3345,6 +3367,7 @@
            leave a copy in the terminal so it is not lost when they sit. */
         function onVoidExamine(id) {
             playerActed();
+            emitJury("look", { id: id });
             /* Если нажали на открытый шлюз — сразу в финал! */
             if (id === "door" && (VoidOS.world.door === "open" || VoidOS.world.unlocked)) {
                 playEnding();
@@ -3360,6 +3383,7 @@
             plateNow = false;
             if (!res) return;
             try { Audio.playClick(); } catch (e) {}
+            if (res.state === "draw") { drawPane(); return; }
             /* anything legible is read in two steps, with the camera on it;
                a dark plate or a fogged dial is one line and no camera */
             if (first) { readSecond(id, res, first); return; }
@@ -3409,6 +3433,10 @@
             pylon2:  { b: "read.plate.pylon2.0" },
             pylon3:  { b: "read.plate.pylon3.0" },
             fusebox: { b: "sec.notch" },
+            /* the table: at the wall he looks at its end, past the wall he bends
+               over the sheet and straightens up again */
+            nook:    { wall: "sec.wall", sheet: "sec.sheet", dark: "sec.dark", think: "demo.think.nook.", tag: "demo.record.table",
+                       at: { sheet: "sheet", dark: "lamp", done: "sheet" }, look: 1300 },
             door:    { loop: "read.world.doorLook.0" }           // held, lock: thought, not said
         };
         function plateWords(lines) {
@@ -3442,7 +3470,8 @@
             const words = plateWords(lines);
             const half = t.half && !(VoidOS.world.examined || {})[PAIR[id]] ? t.half : "";
             const voiced = half ? "" : (t.b || t[res.state] || "");
-            const thought = tx(half || voiced || (res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
+            const at = (t.at && t.at[res.state]) || id, tag = t.a ? "" : t.tag || "demo.record.obj";
+            const thought = tx(half || voiced || (t.think ? t.think + res.state : res.state === "lock" ? "demo.think.lock." + (state.diff === "hard" ? "last" : "first") : "demo.think.held"));
             playerActed();
             VoiceQueue.purge(["read", "react"], 150);
             VoiceQueue.preload([t.a, voiced].filter(Boolean));
@@ -3451,9 +3480,10 @@
             proSub("");
             const me = CutsceneDirector.open({
                 keys: ["Space", "KeyE", "Enter"],
+                pose: at !== id ? function () { return VoidScene.poseAt(id); } : null,
                 onEnd: function (how) {
                     if (how === "left") { recordShow(null); return; }
-                    if (how === "skip") recordShow(src, words, t.a ? "" : "demo.record.obj");      // perhaps before it was up
+                    if (how === "skip") recordShow(src, words, tag);      // perhaps before it was up
                     elRoot.querySelector(".dg-record").classList.add("past");
                     ownThought(thought, voiced, half || (PAIR[id] && id === "gauge1" ? voiced : ""));
                     syncQuestGuide();
@@ -3462,18 +3492,105 @@
             });
             deskPrint("out", ["", "// " + src].concat(lines.slice(1)));
             deskPrint("ai", "// " + thought);
-            me.look(id)
-                .then(function () { return me.wait(t.settle || 250); })
+            me.look(at)
+                .then(function () { return me.wait(at !== id ? t.look : t.settle || 250); })      // a picture is looked at first
                 .then(function () {
                     if (!me.alive() || me.skipped) return null;
                     if (t.a) return me.line(t.a, "neikon", function () { proSub(""); recordShow(src, words); }, null, VoiceQueue.GAP.reading);
-                    recordShow(src, words, "demo.record.obj");
+                    recordShow(src, words, tag);
                     return me.wait(Math.min(5200, 1500 + words.length * 38));
                 })
                 .then(function () { return me.wait(t.pause || 800); })
+                .then(function () { return at !== id ? me.look(id) : null; })
                 .catch(function () {})
                 .then(function () { me.end(); });
         }
+        /* ---- the table: the window ------------------------------------------
+           The end of the second secret (05e-secret.js, Table). He bends over
+           the sheet, the pen goes: the frame, a breath, the bars and the sill.
+           Then light falls on the paper from the left. He looks up, and there
+           it is in the wall. She speaks only after he has seen it. The memory
+           opens as he straightens up. Only Space skips it: [E] is what he has
+           just pressed. */
+        const DRAW_S = 5.2;
+        function drawPane() {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            playerActed();
+            VoiceQueue.purge(["read", "react"], 150);
+            VoiceQueue.preload(["sec.window", memoryId("lore2")]);
+            clearTimeout(voidTextTimer);
+            thoughtOff();
+            proSub("");
+            const done = function () { VoidScene.paneFinish(); VoidOS.drawPane(); };
+            const me = CutsceneDirector.open({
+                pose: function () { return VoidScene.poseAt("nook"); },
+                onEnd: function (how) {
+                    proSub("");
+                    if (how === "left") return;
+                    done();
+                    syncQuestGuide();
+                    saveNow();
+                    voidLater(function () { if (state.stage === "void" && canJournal()) openJournal("lore2"); }, 450);
+                }
+            });
+            me.look("sheet")
+                .then(function () { return me.wait(700); })
+                .then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    VoidScene.pane(DRAW_S);
+                    if (GA) GA.pen(DRAW_S);
+                    return me.wait(DRAW_S * 1000 + 200);
+                })
+                .then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    done();
+                    return me.wait(900);
+                })
+                .then(function () { return me.look("pane"); })
+                .then(function () { return me.wait(1300); })
+                .then(function () { return me.line("sec.window", "alice"); })
+                .then(function () { return me.wait(1300); })
+                .then(function () { return me.look("nook"); })
+                .catch(function () {})
+                .then(function () { me.end(); });
+        }
+        /* ---- the walls travel ------------------------------------------------
+           A new width or length in void.conf. At the desk his head goes there
+           and he watches it; on foot it is heard. The first time the hall gets
+           wider he says what that means. */
+        const wall = { t: 0, creaked: false };
+        function roomMoved(d) {
+            const w = VoidOS.world, GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            wall.t = 0; wall.creaked = false;
+            logEvent("warn", "room :: " + ({ w: "width", d: "depth", h: "height" }[d.field] || "geometry") + " " + d.from + " -> " + d.to);
+            const says = d.field === "w" && d.to > d.from && !d.slip && !w.heard.move;
+            const first = function () { if (says && !w.heard.move) { w.heard.move = true; sayScript("sec.move", { desk: true }); } };
+            if (d.field !== "h" && !d.slip && state.stage === "desk" && !(state.beats > 0)) {
+                playRoomReactionBeat({
+                    kind: "walls", target: d.field === "w" ? "nook" : "door", after: first,
+                    sound: function (GA, n) { if (n === "act") GA.groan(); if (n === "set") { GA.thud(); shake(false); } }
+                });
+                return;
+            }
+            try { if (GA) { GA.groan(); if (d.field !== "h") setTimeout(function () { try { GA.thud(); } catch (e) {} }, 2300); } } catch (e) {}
+            shake(false);
+            if (says) setTimeout(first, 1200);
+        }
+        /* hard: a width that no pylon holds goes back by itself (Table.slips).
+           The clock stands while he is in there, and never leaves him less than
+           a few seconds to walk out */
+        function wallTick(dt) {
+            const w = VoidOS.world, GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (!Table.slips(w)) { wall.t = 0; wall.creaked = false; return; }
+            if (w.room.w > Table.WAS && state.stage === "void" && VoidScene.pose().x < 1.2 - Table.WAS / 2) { wall.t = Math.min(wall.t, Table.HOLD - 7); wall.creaked = false; return; }
+            wall.t += dt;
+            if (wall.t > Table.HOLD - 5 && !wall.creaked) { wall.creaked = true; if (GA) GA.creak(); }
+            if (wall.t < Table.HOLD || VoiceQueue.busy()) return;
+            deskPrint("bad", ["", VoidOS.roomSlip()]);
+            if (!w.heard.slip && state.stage === "void") { w.heard.slip = true; ownThought(tx("demo.think.slip")); }
+            saveSoon();
+        }
+
         /* ---- the second of the two instruments ------------------------------
            The gauge says what is, the valve plate says what may be, and only
            the two together say what to write. The first one he walks to is
@@ -3599,7 +3716,7 @@
                    dial answers "too dark to read" — that line is what sends
                    him back to the terminal for light, so it has to be said,
                    not hidden behind a missing prompt. */
-                ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door", "fusebox"].forEach(function (id) {
+                ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door", "fusebox", "nook"].forEach(function (id) {
                     VoidScene.setInteractable(id, !/^pylon/.test(id) || VoidOS.pylonsAwake());
                 });
             } catch (e) {}
@@ -3615,6 +3732,7 @@
 
         function stopVoidStage() {
             voidActive = false;
+            airReset();
             proGen++;
             CutsceneDirector.stop();
             voidClearTimers();
@@ -3719,6 +3837,9 @@
             "booting /boot/vmlinuz-6.9.0-void ..."
         ];
 
+        /* how much of the core's memory this run is told (05f-depth.js) */
+        const OS_FILTER = "core0: memory filter = ";
+        const OS_FILTERS = { easy: "SAFE (records are retold)", medium: "STANDARD (parts closed by core0)", hard: "OFF" };
         const OS_KERNEL = [
             ["0.000000", "Linux version 6.9.0-void (operator@void-safe) #1 SMP PREEMPT_DYNAMIC", ""],
             ["0.000318", "Command line: root=/dev/core0 ro quiet splash void.recover=1", ""],
@@ -3732,6 +3853,7 @@
             ["0.998145", "core0: loading personality state ...", ""],
             ["1.203771", "core0: lucidity checksum MISMATCH (0xDEAD != 0xC0DE)", "bad"],
             ["1.204002", "core0: continuing in degraded mode", "warn"],
+            ["1.204117", OS_FILTER, "warn"],
             ["1.377918", "snd_void: audio bus up, 1 sink (piper-tts)", "ok"],
             ["1.601234", "voidnet: no carrier — offline by design", "ok"],
             ["1.884560", "systemd-void[1]: Starting Crystal Display Manager ...", ""],
@@ -3804,7 +3926,7 @@
                     const row = OS_KERNEL[k++];
                     const ln = document.createElement("span");
                     ln.className = "kl " + (row[2] || "");
-                    ln.textContent = "[ " + ("      " + row[0]).slice(-10) + "] " + row[1];
+                    ln.textContent = "[ " + ("      " + row[0]).slice(-10) + "] " + row[1] + (row[1] === OS_FILTER ? OS_FILTERS[state.diff] || OS_FILTERS.easy : "");
                     elOsKernel.appendChild(ln);
                     elOsKernel.parentNode.scrollTop = elOsKernel.parentNode.scrollHeight;
                     osLater(tick, 105 + Math.random() * 80);
@@ -4167,6 +4289,7 @@
         function appTitle(id) { return tx("demo.app." + id); }
 
         function launchApp(id) {
+            emitJury("app", { id: id });
             if (id === "terminal") return openTerminalApp();
             if (id === "files")    return openFilesApp();
             if (id === "editor")   return WM.get("editor") ? WM.raise("editor") : openEditorApp(null);   // what is open in it stays
@@ -4366,7 +4489,7 @@
             /* a region the story has not reached stays shut here too */
             if (file && file.taskId && !VoidOS.taskUnlocked(file.taskId)) file = null;
             w.body.innerHTML = "";
-            if (file) fileOpened(file.path, file.body);
+            if (file) fileOpened(file.path);
             if (file) { refreshDeskPanels(); syncQuestGuide(); }
 
             const head = document.createElement("div");
@@ -4461,6 +4584,7 @@
                 if (!inp.value.trim()) return;
                 playerActed();
                 if (!VoidOS.unlock(inp.value)) {
+                    emitJury("lock_miss", { word: inp.value });
                     say.textContent = tx("demo.secret.no");
                     box.classList.remove("no"); void box.offsetWidth; box.classList.add("no");
                     try { Audio.playGlitch(0.4); } catch (err) {}
@@ -4597,14 +4721,14 @@
             renderLogs(w.body);
         }
         /* the station's own records, raw: a list of what is in /var/log and the
-           one that is open. Opening one here is `cat`: read, and read aloud. */
+           one that is open. Opening one here is `cat`: it counts as read. */
         let logsCur = "/var/log/kern.log";
         function openLog(path) {
             const f = VoidOS.openFile(path);
             if (!f) return;
             logsCur = f.path;
             playerActed();
-            fileOpened(f.path, f.body);
+            fileOpened(f.path);
             refreshDeskPanels();
             syncQuestGuide();
         }
@@ -4643,7 +4767,6 @@
         function openAliceApp() {
             const w = WM.spawn("alice", appTitle("alice"), "app-alice");
             if (!w) return;
-            state.aliceWindowSeen = true;      // her name is on that window
             renderAlice(w.body);
         }
         function renderAlice(body) {
@@ -4736,6 +4859,7 @@
 
             const known = !!Assist.lessons(VoidOS.world, VoidOS.cwd()).page;
             const res = osDo(raw);
+            emitJury("cmd", { line: raw, ok: res.cls !== "bad", said: res.cls === "bad" && res.lines ? String(res.lines[0] || "") : "" });
             if (res.cls !== "bad") {
                 Assist.note(VoidOS.world, raw);
                 if (!known) VoidOS.world.termDone = true;       // the closing words have been read
@@ -4749,7 +4873,7 @@
             const catArg = raw.trim().match(/^cat\s+(\S+)\s*$/);
             if (catArg && res.cls !== "bad") {
                 const path = deskAbsPath(catArg[1]), body = res.lines.join("\n"), aloud = aloudBtn(path, body);
-                fileOpened(path, body);
+                fileOpened(path);
                 if (aloud && elTermOut) { elTermOut.appendChild(aloud); elTermOut.scrollTop = elTermOut.scrollHeight; }
             }
             updateDeskPrompt();
@@ -4811,6 +4935,8 @@
                    here. */
                 e.preventDefault();
                 e.stopPropagation();
+                /* a card is up and the prompt has taken the keys back: the card first */
+                if (journalOn) { if (!e.repeat) closeJournal(); return; }
                 if (!WM.closeTop()) standUp();
                 return;
             }
@@ -4968,6 +5094,11 @@
 
             monCtx.fillStyle = cor > 0.45 ? "#ff5a5a" : "#6effb3";
             monCtx.fillText("anomaly " + Math.round(w.corruption) + "/45", 10, 262);
+            if (VoidOS.vent() === "back") {                          // the air, while the fans take it away
+                const pct = airPercent();
+                monCtx.fillStyle = pct < 45 ? "#ff5a5a" : (pct < 75 ? "#ffbd4a" : "#6effb3");
+                monCtx.fillText("air " + pct + "%", 300, 262);
+            }
             if (coreSpeaking()) {
                 monCtx.fillStyle = "#02090c";
                 monCtx.fillRect(0, 196, 384, 60);
@@ -5003,7 +5134,7 @@
         }
         let stoodUpAt = 0;
         function standUp() {
-            if (state.stage !== "desk" || state.beats > 0) return;
+            if (state.stage !== "desk" || state.beats > 0 || air.out) return;
             stoodUpAt = Date.now();
             gotoStage("void");
             /* on his feet with the mouse already in hand: no click needed */
@@ -5030,6 +5161,7 @@
                     dim(false);
                     if (state.stage === "desk" && elTermIn && !state.edOpen &&
                         !(typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus())) elTermIn.focus();
+                    else backToCode();
                 }
                 if (spec.after) spec.after();
             };
@@ -5038,6 +5170,8 @@
             VoiceQueue.purge(["read"], 150);    // file narration does not talk over the room
             const ok = voidActive && VoidScene.roomBeat && VoidScene.roomBeat({
                 kind: spec.kind, target: spec.target, fromFog: spec.fromFog, fromH: spec.fromH, wait: spec.wait, stay: spec.stay,
+                mode: spec.mode, track: spec.track, good: spec.good, fromSmoke: spec.fromSmoke, fromVent: spec.fromVent,
+                steps: spec.steps, fromBound: spec.fromBound, fromSunk: spec.fromSunk, fromSwim: spec.fromSwim, fromLean: spec.fromLean, soft: spec.soft,
                 onPhase: function (name, info) {
                     if (name === "out") { dim(true); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
                     sound(name, info);
@@ -5046,7 +5180,7 @@
             });
             if (!ok) { finish(); return false; }          // no 3D room: nothing to watch
             /* a stalled render loop must never leave the desk locked */
-            beatTimers.push(setTimeout(finish, 20000));
+            beatTimers.push(setTimeout(function () { if (!over) emitJury("stuck", { what: "beat " + spec.kind }); finish(); }, 20000));
             return true;
         }
         function clearBeats() {
@@ -5058,16 +5192,13 @@
 
         /* what each repaired region does to the room */
         const TASK_BEATS = {
-            "room-lamp":      { kind: "lamp", target: "lamp1",
-                                sound: function (GA, n) { if (n === "key") GA.arc(); } },
-            "room-fog":       { kind: "fog", target: [0, 1.4, -20],
-                                sound: function (GA, n) { if (n === "act") GA.fans(); } },
+            "room-lamp":      { kind: "power", target: "lamp1", sound: ventSound },      // easy: LAMP_ALONE
+            "room-fog":       { kind: "vent", target: "fans", mode: "clear", sound: ventSound },
             "room-interlock": { kind: "interlock", target: "barrier",
                                 sound: function (GA, n) { if (n === "act") GA.thud(); } },
             "room-door":      { kind: "door", target: "door",
                                 sound: function (GA, n) { if (n === "halt") GA.groan(); } },
-            "room-anchors":   { kind: "anchors", target: "pylon1",
-                                sound: function (GA, n) { if (n === "ring") GA.memoryFlash(); } },
+            "room-anchors":   { kind: "anchors", target: "pylon1", mode: "clear", sound: anchorSound },
             "room-sessions":  { kind: "alert", target: "pylon1",
                                 sound: function (GA, n) { if (n === "act") GA.arc(); } },
             "room-override":  { kind: "override", target: "door", stay: true,
@@ -5076,6 +5207,264 @@
             "room-shadow":    { kind: "shadow", target: [0, 3.0, -16],
                                 sound: function (GA, n) { if (n === "act") GA.memoryFlash(); } }
         };
+
+        /* easy: the lamp and nothing else; the fans wait for his code */
+        const LAMP_ALONE = { kind: "lamp", target: "lamp1", sound: function (GA, n) { if (n === "key") GA.arc(); } };
+
+        /* ---- the air -------------------------------------------------------
+           Medium and hard. The lamp and the exhaust hang on one line: he lights
+           the hall, and the fans start the wrong way round. What they blow in,
+           and how fast, is Vent.AIR (05g-run.js): on medium cold vapour climbs
+           from the floor and gets in the way, on hard soot comes down from the
+           ceiling: two minutes of it, and he comes to with his face on the keys,
+           his code untouched. On easy there is only the old fog of the coolant.
+
+           It stands still whenever he is not free to do anything about it: in
+           the pause menu, over the notes, while the room is on camera, and
+           until his own line about the fans has been said. There is no counter
+           on screen: the edge of the smoke comes down, the pulse goes up, and
+           the monitor gives the air in per cent. */
+        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0 };
+        function airReset() {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (GA && (air.out || air.pulse)) { GA.heart(0); if (air.out) GA.muffle(18000, 0.4); }      // left while he was out
+            air.gen++;
+            moor.last = ""; moor.groan = -1;                        // the pylons' own, with the rest of the hall
+            Object.assign(air, { wait: true, from: GameClock.now() + 3500, last: GameClock.now() + 20000, at: 0, out: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0 });
+            if (!elRoot) return;
+            const f = elRoot.querySelector(".dg-faint");
+            if (f) f.className = "dg-faint";
+            elRoot.classList.remove("smoky");
+            elRoot.style.removeProperty("--smoke");
+        }
+        /* the beat with the fans is over and he is talking: the clock starts after it */
+        function airStarted() {
+            if (airRule().still) return;
+            air.wait = true;
+            air.from = GameClock.now() + 600;
+            air.last = GameClock.now() + 22000;
+            deskPrint("bad", ["vent: K3 closed, fans 1-3 up", "vent: flow is IN, expected OUT"]);
+            logEvent("bad", "vent :: fans 1-3 running backwards");
+        }
+        function airHeld(now) {
+            if (!air.wait) return false;
+            if (now < air.from || (VoiceQueue.busy() && now < air.last)) return true;
+            air.wait = false;
+            return false;
+        }
+        const airRule = function () { return Vent.AIR[state.diff] || Vent.AIR.easy; };
+        const airPercent = function () { return Math.max(0, Math.round((1 - (VoidOS.world.smoke || 0)) * 100)); };
+        /* four times a second, from the ticker of the body's signals */
+        function airTick() {
+            const w = VoidOS.world, GA = typeof GameAudio !== "undefined" ? GameAudio : null, now = GameClock.now();
+            const rule = airRule();
+            const here = voidActive && /^(void|desk|osboot)$/.test(state.stage) && !CutsceneDirector.on() && !state.endingPlayed && !state.credits;
+            const vent = here ? VoidOS.vent() : "off", dt = air.at ? Math.min(0.6, (now - air.at) / 1000) : 0;
+            air.at = now;
+            if (air.out) return;                                     // he is out: airFaint has the room
+            if (here && state.stage !== "osboot" && !journalOn && !(state.beats > 0) && !document.hidden) { anchorTick(dt, now); wallTick(dt); }
+            if (here && state.stage !== "osboot" && !journalOn && !(state.beats > 0) && !document.hidden && (vent !== "back" || !airHeld(now))) {
+                const was = w.smoke || 0, next = Vent.drift(was, vent, state.diff, w.faints, dt);
+                if (next !== was) {
+                    w.smoke = next;
+                    try { pushWorldToScene(); } catch (e) {}
+                    if (now - air.saved > 8000) { air.saved = now; saveSoon(); }
+                }
+                if (vent === "back" && rule.faint && next >= 1) {
+                    /* not in the middle of a sentence */
+                    if (!air.full) air.full = now;
+                    if (!VoiceQueue.busy() || now - air.full > 9000) { airFaint(); return; }
+                } else air.full = 0;
+            }
+            airSigns(here ? (state.beats > 0 ? VoidScene.smoke() : w.smoke || 0) : 0, vent, rule, GA, now);
+        }
+        /* everything he knows it by */
+        function airSigns(smoke, vent, rule, GA, now) {
+            const bad = vent === "back";
+            if (Math.abs(smoke - air.css) > 0.004) {
+                air.css = smoke;
+                elRoot.classList.toggle("smoky", smoke > 0.02);
+                elRoot.classList.toggle("mist", !!rule.low);
+                elRoot.style.setProperty("--smoke", smoke.toFixed(3));
+            }
+            const pct = bad || smoke > 0.02 ? airPercent() : -1;
+            if (pct !== air.pct) {
+                air.pct = pct;
+                const chip = document.getElementById("dgDeskAirChip"), val = document.getElementById("dgMeterAirVal");
+                if (chip) chip.hidden = pct < 0;
+                if (val) { val.textContent = pct + "%"; val.className = pct < 45 ? "bad" : (pct < 75 ? "warn" : "ok"); }
+                paintMonitor();
+            }
+            if (!GA || state.beats > 0) return;                      // a beat has its own sounds (ventSound)
+            const drone = bad ? 0.35 + 0.75 * smoke : 0;
+            if (Math.abs(drone - air.droning) > 0.03 || (!drone && air.droning)) { air.droning = drone; GA.exhaust(drone); }
+            const over = bad ? smoke - rule.heart : -1;
+            const pulse = over < 0 ? 0 : Math.round((68 + (state.diff === "hard" ? 64 : 24) * over / (rule.top - rule.heart)) / 6) * 6;
+            if (pulse !== air.pulse) { air.pulse = pulse; GA.heart(pulse, state.diff === "hard" ? 0.55 + 0.45 * smoke : 0.4); }
+            /* his own words for it, once: the line has been in the script all along */
+            if (bad && smoke > 0.5 && !state.airSaid && state.diff !== "easy" && !VoiceQueue.busy()) {
+                state.airSaid = true;
+                neikonSay(tx("demo.desk.nudge.anomaly"), true, "neikon", {
+                    priority: "inspection", onStart: function () { if (state.stage === "void") showVoidText([tx("demo.desk.nudge.anomaly")]); }
+                });
+            }
+        }
+        /* hard: no air left. Not the end of the run and not a window over it:
+           the picture swims, goes, and comes back over the keyboard. */
+        function airFaint() {
+            const GA = typeof GameAudio !== "undefined" ? GameAudio : null, w = VoidOS.world, me = ++air.gen;
+            const mine = function () { return me === air.gen && voidActive && air.out; };
+            const lid = elRoot.querySelector(".dg-faint"), onFoot = state.stage === "void";
+            air.out = 1;
+            air.show = w.smoke;                                       // the hall stays as it was until it is dark
+            w.smoke = Vent.AIR.hard.start;                            // the save gets the air he wakes up in
+            w.faints = (w.faints || 0) + 1;
+            emitJury("faint", { n: w.faints, onFoot: onFoot });
+            saveNow();
+            hintPending = "";
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            if (lid) lid.className = "dg-faint going";
+            if (GA) { GA.gasp(); GA.muffle(360, 1.2); GA.heart(48); GA.exhaust(0.12); }
+            if (onFoot) {
+                const p = VoidScene.pose();
+                VoidScene.direct({ x: p.x, y: 0.62, z: p.z, yaw: p.yaw + 0.22, pitch: 0.42, roll: 0.55 }, 1.35);
+            }
+            setTimeout(function () {
+                if (!mine()) return;
+                air.show = null;
+                try { pushWorldToScene(); } catch (e) {}
+                elRoot.style.setProperty("--smoke", w.smoke.toFixed(3));
+                if (onFoot) {
+                    /* he comes to in the chair; getting up, he stands beside it */
+                    if (GA) GA.thud();
+                    VoidScene.direct({ x: 2.4, z: -5.6, yaw: 0, pitch: 0, roll: 0 }, 0);
+                    VoidScene.release();
+                    gotoStage("desk");
+                }
+                deskPrint("bad", ["vent: watchdog, no input from operator", "vent: K3 cycled, fans restarted, flow is IN"]);
+                deskPrint("ai", tx(onFoot ? "demo.smoke.faintFoot" : "demo.smoke.faint"));
+                logEvent("bad", "operator :: no input, vent cycled by watchdog");
+                if (state.edOpen && elEdStatus) { elEdStatus.className = "ed-status"; elEdStatus.textContent = tx("demo.smoke.faint"); }
+            }, 1500);
+            setTimeout(function () {
+                if (!mine()) return;
+                if (lid) lid.className = "dg-faint coming";
+                if (GA) { GA.gasp(); GA.muffle(18000, 1.6); GA.heart(84); }
+            }, 3700);
+            setTimeout(function () {
+                if (!mine()) return;
+                if (lid) lid.className = "dg-faint";
+                if (GA) { GA.heart(0); }
+                Object.assign(air, { out: 0, at: 0, full: 0, droning: 0, pulse: 0, pct: -1, css: -1, mode: "", wait: true, from: GameClock.now() + 2500, last: GameClock.now() + 9000 });
+                if (state.edOpen) backToCode(); else if (elTermIn && !(typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus())) elTermIn.focus();
+            }, 5700);
+        }
+        /* the hands go back to the file they were taken from */
+        function backToCode() {
+            if (!state.edOpen || !elEdArea || elEdArea.hidden) return;
+            if (typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus()) return;
+            try { elEdArea.focus({ preventScroll: true }); } catch (e) {}
+        }
+        /* Fog code that ran. The lamp was switched off by hand: the script calls
+           for current, and the line closes. */
+        function ventCurrent() {
+            if (VoidOS.world.lamps.lamp1) return;
+            VoidOS.applyEffect({ lamp: "lamp1", on: true });
+            deskPrint("sys", "vent: no current on K3, line closed, lamp1 up");
+        }
+        /* A repair that is not one: the hall shows what the code does to it. The
+           same mistake twice running is heard, not watched again. */
+        function ventAnswer(room) {
+            const w = VoidOS.world, from = w.smoke || 0, GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            ventCurrent();
+            if (room.mode === "worse") w.smoke = Vent.worsen(from, state.diff);
+            const again = air.mode === room.mode;
+            air.mode = room.mode;
+            if (again || state.stage !== "desk") {
+                if (GA) { if (room.mode === "trip") GA.breaker(); else GA.fanTurn(-1, room.mode === "worse"); }
+                try { pushWorldToScene(); } catch (e) {}
+                return;
+            }
+            playRoomReactionBeat({ kind: "vent", target: "fans", mode: room.mode, good: room.good, fromSmoke: from, fromVent: VoidOS.vent(), wait: true, sound: ventSound });
+            setTimeout(function () { try { VoidScene.beatGo(); } catch (e) {} }, 850);
+        }
+        function ventSound(GA, name, info) {
+            const s = airRule().still ? 0 : 0.35 + 0.75 * (VoidOS.world.smoke || 0);       // the drone they go back to
+            if (name === "key") GA.arc();
+            if (name === "tick") GA.fanTurn(-1);
+            if (name === "fan") {
+                GA.fanTurn(info.dir, info.hard);
+                if (info.dir < 0) air.droning = info.hard ? 0.8 + 0.25 * info.i : s * (air.droning > s * 0.9 ? 1 : (info.i + 1) / 3);
+                else if (info.of) { const last = info.i + 1 >= info.of; air.droning = last ? 0 : air.droning * 0.55; if (last) GA.fans(); }
+                GA.exhaust(air.droning);
+            }
+            if (name === "race")  GA.exhaust(1.5, true);
+            if (name === "bang")  { GA.breaker(); GA.exhaust(0); air.droning = 0; }
+            if (name === "again") { GA.arc(); if (s) GA.fanTurn(-1); air.droning = s; GA.exhaust(s); }
+            if (name === "done")  air.droning = -1;                  // the ticker sets it right
+        }
+
+        /* ---- the pylons ----------------------------------------------------
+           From the moment they wake (task 6) until all three hold, the hall is
+           not itself: Anchors.HALL (05g-run.js) says how, one way for each
+           difficulty. Only the hall: nobody pushes the player, turns his head
+           or slows him down. Pylon 3 was never switched off (anchor.log), so its
+           ring burns and the other two blink. What his list did last stays with
+           the room (world.bound, world.sunk): two rings burn, and the third
+           pylon stands dark in its hollow until he comes back to the file. */
+        const moor = { last: "", groan: -1, saved: 0 };
+        const hallRule = function () { return Anchors.HALL[state.diff] || Anchors.HALL.easy; };
+        const unmoored = function () { return VoidOS.pylonsAwake() && !(VoidOS.world.repaired || {})["room-anchors"]; };
+        /* what the scene has to hold until it is looking */
+        function anchorNow() {
+            const w = VoidOS.world;
+            return { fromBound: w.bound.slice(), fromSunk: w.sunk.slice(), fromSwim: unmoored() ? hallRule().swim || 0 : 0, fromLean: unmoored() ? w.lean || 0 : 0, soft: !!hallRule().soft };
+        }
+        /* hard: it heels over while he walks and while he thinks */
+        function anchorTick(dt, now) {
+            const w = VoidOS.world, GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (!unmoored() || !hallRule().sec) { moor.groan = -1; return; }
+            const was = w.lean || 0;
+            w.lean = Anchors.heel(was, state.diff, dt);
+            if (w.lean !== was) {
+                try { pushWorldToScene(); } catch (e) {}
+                if (now - moor.saved > 8000) { moor.saved = now; saveSoon(); }
+            }
+            const at = Math.floor(w.lean * 6);
+            if (moor.groan < 0) moor.groan = at;
+            else if (at > moor.groan && !VoiceQueue.busy()) { moor.groan = at; if (GA) GA.groan(); }
+        }
+        /* a list that is not a repair: the hall does what it says. The same
+           mistake twice running is heard, not watched again. */
+        function anchorAnswer(room) {
+            const w = VoidOS.world, from = anchorNow(), GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (room.bound) {
+                w.bound = room.bound.slice();
+                w.sunk = room.bound.map(function (b) { return room.mode === "trip" || (room.mode === "part" && !b) ? 1 : 0; });
+            }
+            w.lean = Anchors.heave(w.lean, state.diff);
+            const key = room.mode + ":" + room.steps.join(), again = moor.last === key;
+            moor.last = key;
+            if (again || state.stage !== "desk") {
+                if (GA) { if (room.mode === "trip") { GA.breaker(); GA.bang(0.8); } else if (room.mode === "lost") GA.breaker(); else GA.groan(); }
+                try { pushWorldToScene(); } catch (e) {}
+                return;
+            }
+            playRoomReactionBeat(Object.assign({ kind: "anchors", target: "pylon1", mode: room.mode, steps: room.steps, wait: true, sound: anchorSound }, from));
+            try { pushWorldToScene(); } catch (e) {}
+            setTimeout(function () { try { VoidScene.beatGo(); } catch (e) {} }, 850);
+        }
+        function anchorSound(GA, name, info) {
+            if (name === "ring")  GA.memoryFlash();
+            if (name === "seek")  GA.crackle(0.35);                    // a ring closing on nothing
+            if (name === "out")   return;                              // the desk fading: every beat has it
+            if (name === "let")   GA.breaker();                        // the rings let go
+            if (name === "race")  { GA.buzz(); GA.crackle(1.1); }
+            if (name === "tear")  { GA.breaker(); GA.bang(1); }
+            if (name === "sag")   GA.groan();
+            if (name === "level") GA.bang(0.45);
+            if (name === "tick")  GA.creak();
+        }
 
         /* --- VoidOS → world, sound, panels --- */
 
@@ -5088,10 +5477,12 @@
             const w = VoidOS.world;
             VoidScene.setWorld({
                 fog: w.fog, corruption: w.corruption, door: w.door,
+                pane: w.pane, vent: VoidOS.vent(), smoke: air.show != null ? air.show : w.smoke || 0, mist: !!airRule().low,
                 lamps: w.lamps, alice: w.aliceState === "alive",
-                glitches: w.glitches, room: w.room, warm: w.warm,
+                glitches: w.glitches, room: w.room, warm: w.warm, bare: Depth.bare(w),
                 anchors: !!(w.repaired && w.repaired["room-anchors"]),
-                fault: VoidOS.pylonsAwake() && !(w.repaired && w.repaired["room-anchors"])
+                bound: unmoored() ? w.bound : null, sunk: unmoored() ? w.sunk : null, fault: unmoored(), soft: !!hallRule().soft,
+                swim: unmoored() ? hallRule().swim || 0 : 0, lean: unmoored() ? w.lean || 0 : 0
             });
         }
 
@@ -5131,10 +5522,7 @@
                         try { data.on ? Audio.playOpen() : Audio.playClose(); } catch (e) {}
                         logEvent(data.on ? "ok" : "warn", "svc " + data.id + " -> " + (data.on ? "up" : "down"));
                     } else if (data.what === "room") {
-                        /* the walls moved: steel under load */
-                        try { GameAudio.groan(); } catch (e) {}
-                        shake(false);
-                        logEvent("warn", "room :: " + (data.field || "geometry") + " rebuilt");
+                        roomMoved(data);
                     } else if (data.what === "barrier" && data.panels === 0 && !state.beats) {
                         try { GameAudio.thud(); } catch (e) {}
                     } else if (data.what === "door") {
@@ -5212,7 +5600,10 @@
                        (Assist.count(state.assist) ? "  (" + Assist.list(state.assist) + ")" : ""));
             beats.push(tx("demo.report.steps")  + paces);
             beats.push(tx("demo.report.tasks")  + state.taskIdx + " / " + state.tasks.length);
-            beats.push(tx("demo.report.secret") + tx("demo.report." + (VoidOS.world.repaired["room-shadow"] ? "secretYes" : (VoidOS.world.secretOpen ? "secretOpen" : "secretNo"))));
+            const w = VoidOS.world, light = !!w.repaired["room-shadow"];
+            beats.push(tx("demo.report.secret") + ((light ? 1 : 0) + (w.pane ? 1 : 0)) + " / 2, " +
+                       tx("demo.report." + (light ? "secretYes" : w.secretOpen ? "secretOpen" : "secretNo")) + ", " +
+                       tx("demo.report." + (w.pane ? "tableYes" : w.examined.sheet ? "tableSeen" : "tableNo")));
             beats.push(tx("demo.report.sanity") + Math.round(state.sanity));
             beats.push(tx("demo.report.fear")   + Math.round(state.fear));
             beats.push(tx("demo.report.cmds")   + deskHistory.length);
@@ -5374,6 +5765,7 @@
             if (elRoot) elRoot.classList.add("in-ending");
             play({
                 onBeat: function (name) {
+                    if (/^(onBridge|talk|fall)$/.test(name)) emitJury("ending", { name: name });
                     if (name === "onBridge") {
                         logEvent("warn", "sector :: corridor B, 14 m");
                     }
@@ -5480,6 +5872,7 @@
             sec.classList.add("on");
             const lines = [tx(meta || "demo.cr.secret")];
             if (hasScript() && VoidOS.world.repaired && VoidOS.world.repaired["room-shadow"]) lines.push(tx("sec.post"));
+            if (hasScript() && VoidOS.world.pane) lines.push(tx("sec.post2"));
             try { if (typeof GameAudio !== "undefined") GameAudio.stopTheme(1.2); } catch (e) {}
             if (credits.music) { try { credits.music.pause(); } catch (e) {} }
             const say = function (at) {
@@ -5585,6 +5978,7 @@
                 }, 320);
             }
             deskPrint("sys", tx("demo.ed.openLine") + task.file + "  // " + taskField(task, "title"));
+            emitJury("edit_open", { taskId: task.id, file: task.file });
         }
 
         function closeEditor() {
@@ -5592,6 +5986,7 @@
             if (state.edTask && elEdArea && state.drafts) {
                 state.drafts[state.edTask.id] = elEdArea.value;
             }
+            if (state.edOpen && state.edTask) emitJury("edit_close", { taskId: state.edTask.id });
             saveSoon();
             closeSlot();
             state.edOpen = false;
@@ -5609,6 +6004,7 @@
             const task = state.edTask || state.tasks[state.taskIdx];
             if (!task) return;
             if (state.drafts) delete state.drafts[task.id];
+            emitJury("edit_reset", { taskId: task.id });
             if (elEdArea) elEdArea.value = task.code;
             if (elEdStatus) {
                 elEdStatus.className = "ed-status";
@@ -5651,21 +6047,22 @@
         function clueOf(task) { return task ? Assist.clue(task.id, VoidOS.world) : { ok: true }; }
         function clueHtml(c, noText) {
             const f = c.file ? c.file.split("/").pop() : "";
-            return '<span class="ed-clue">' + (noText ? "" : tx(c.key) + "<br>") +
+            return '<span class="ed-clue">' + (noText ? "" : txd(c.key) + "<br>") +
                 (c.file ? '<button type="button" data-clue="file">' + tx("demo.clue.openFile").replace("{f}", f) + "</button> " : "") +
                 (c.walk ? '<button type="button" data-clue="walk">' + tx("demo.clue.stand") + "</button>" : "") + "</span>";
         }
         /* the file is read right here, beside the code: the same reading as
-           `cat` or Notepad (it counts for the journal and is read aloud) */
+           `cat` or Notepad (it counts for the journal, with the same button to hear it) */
         function readClue(path) {
             const f = VoidOS.openFile(path);
             if (!f) return;
             playerActed();
-            fileOpened(f.path, f.body);
+            fileOpened(f.path);
             state.edFile = f.path;
             refreshDeskPanels();
             syncQuestGuide();
             closeSlot();
+            emitJury("hint", { mode: "clue", taskId: state.edTask && state.edTask.id });
             if (assistOn("alice")) showEditorHint("", "short"); else renderClueFile();
             refreshGutter();
         }
@@ -5886,7 +6283,7 @@
                 if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && e.target !== elEdArea) { e.preventDefault(); runEditor(); }
             });
             const memo = document.getElementById("dgEdMemoBtn");
-            if (memo) memo.addEventListener("click", function () { state.edMemo = !state.edMemo; renderMemo(); if (state.edMemo) emitJury("hint", { mode: "memo" }); });
+            if (memo) memo.addEventListener("click", function () { state.edMemo = !state.edMemo; renderMemo(); if (state.edMemo) emitJury("hint", { mode: "memo", taskId: state.edTask && state.edTask.id }); });
             window.addEventListener("ui-scale", function () { WM.refit(); if (state.edOpen) { refreshGutter(); setTimeout(placePop, 0); } });      // 11b-ui-scale.js loads after this file
         }
         function applyToken(task, sl, value) {
@@ -5912,14 +6309,19 @@
            himself to program — why counting starts at 0, what one turn of the
            loop does, = against ==, and how this very language writes it
            (demo.memo.*, 10d-ui-strings.js). It explains the notation and never
-           the fix, so it is there on every difficulty. */
+           the fix, so it is there on every difficulty. How he met the language
+           is written on the first page he opens (world.memoIntro: sheet ->
+           task) and stays on that page; the others go straight to the point. */
         function renderMemo() {
             const btn = document.getElementById("dgEdMemoBtn"), task = state.edTask;
             const page = task && Assist.memoPage(task.id, task.lang);
             if (btn) { btn.hidden = !page; btn.classList.toggle("on", !!page && !!state.edMemo); btn.setAttribute("aria-pressed", state.edMemo ? "true" : "false"); }
             if (!elEdMemo) return;
             elEdMemo.hidden = !page || !state.edMemo;
-            if (!elEdMemo.hidden) elEdMemo.innerHTML = '<span class="mm-head">' + tx("demo.memo.head") + '</span><p class="mm-sheet">' + tx(page.sheet) + "</p>" +
+            if (elEdMemo.hidden) return;
+            const intro = VoidOS.world.memoIntro || (VoidOS.world.memoIntro = {});
+            if (!intro[page.sheet]) { intro[page.sheet] = task.id; saveSoon(); }
+            elEdMemo.innerHTML = (intro[page.sheet] === task.id ? '<p class="mm-sheet">' + tx(page.sheet) + "</p>" : "") +
                 page.notes.map(tx).join("|").split("|").map(function (p) { return "<p>" + p + "</p>"; }).join("");
         }
         /* the faulty rows as bands behind the code; `local` attachment makes
@@ -5945,7 +6347,7 @@
            appear here — the rest says where to look. */
         function showDiagnostics(open) {
             if (!state.edOpen || !elEdHint || !assistOn("diagnostics")) return;
-            if (open) { state.edDiag = true; emitJury("hint", { mode: "diag" }); }
+            if (open) { state.edDiag = true; emitJury("hint", { mode: "diag", taskId: state.edTask && state.edTask.id }); }
             if (!state.edDiag) return;
             const d = VoidOS.diagnostics();
             const onoff = function (v) {
@@ -5961,7 +6363,7 @@
                 ["lamp1", onoff(d.lamps.lamp1) + " <small>lamp.cfg power=" + d.lampCfg + "</small>"],
                 ["lamp2", onoff(d.lamps.lamp2)],
                 ["fog.density", '<i class="' + (d.fog > 0.05 ? "dz-down" : "dz-up") + '">' + d.fog.toFixed(3) + "</i>"
-                                + " <small>fans " + (d.fans ? "ON" : "OFF") + "</small>"],
+                                + " <small>fans " + d.fans + "</small>"],
                 ["chamber.pressure", num(d.pressure, "bar")],
                 ["valve.limit", num(d.vent, "bar")],
                 ["interlock", '<i class="' + (d.interlock === "released" ? "dz-up" : "dz-down") + '">' + d.interlock.toUpperCase() + "</i>"
@@ -5983,14 +6385,14 @@
             if (!state.edOpen || !assistOn("alice")) return;
             state.edDiag = false;
             state.edHintDepth = depth || "full";
-            if (mode) emitJury("hint", { mode: mode });
+            if (mode) emitJury("hint", { mode: mode, taskId: state.edTask && state.edTask.id });
             const task = state.edTask || state.tasks[state.taskIdx];
             if (!task) return;
             renderClueFile();
             const c = clueOf(task);
             state.edHintShown = true;
             if (!c.ok) {
-                if (elEdHint) elEdHint.innerHTML = '<strong class="al-who">' + tx("demo.ed.labelAlice") + "</strong> " + tx(c.key) + clueHtml(c, true);
+                if (elEdHint) elEdHint.innerHTML = '<strong class="al-who">' + tx("demo.ed.labelAlice") + "</strong> " + txd(c.key) + clueHtml(c, true);
                 return;
             }
             const body = depth === "short"
@@ -6098,6 +6500,9 @@
             /* Matched against code, not against the player's notes. */
             const src = stripComments(code, task.lang);
 
+            /* a file the room executes: the verdict is what it did */
+            if (task.run) return task.run(code).diag;
+
             /* A task may ship `check(src, raw)`: it returns null when the
                code is right, and a located diagnostic when it is not. The
                tasks that still use the regex triple get theirs wrapped, so
@@ -6156,22 +6561,25 @@
                 }
             };
 
-            if (!VoidOS.taskUnlocked(task.id) || state.beats > 0) return;
+            if (!VoidOS.taskUnlocked(task.id) || state.beats > 0 || air.out) return;
             playerActed();
-            let diag = gradeTask(task, code);
+            const room = task.run ? task.run(code) : null;       // what the hall will do with it
+            const diag = room ? room.diag : gradeTask(task, code);
+            emitJury("verdict", { taskId: task.id, file: task.file, ok: !diag, mode: room ? room.mode : "", diag: diag,
+                                  plain: diag ? Assist.plainKey(diag) : "", code: code, from: task.code, hand: !slotsOn() });
 
             if (diag) {
                 fail(tx(diag.severity === "warning" ? "demo.ed.failRun" : "demo.ed.failBuild"));
                 renderDiagnostics(task, diag);
-                onTaskFailed(task, diag);
+                onTaskFailed(task, diag, room);
                 return;
             }
             clearDiagnostics();
             okay(tx("demo.ed.okBuild") + task.lang);
-            onTaskSolved(task);
+            onTaskSolved(task, room);
         }
 
-        function onTaskFailed(task, diag) {
+        function onTaskFailed(task, diag, room) {
             const prof = state.profile;
             deskPrint("bad", tx("demo.ed.buildFail") + task.file);
             /* The same lines the pane under the editor shows, so the
@@ -6189,7 +6597,9 @@
             }
             logEvent("bad", "compile FAIL :: " + task.id +
                      (diag ? " :: " + task.file + ":" + edPad2(diag.line) + ": " + diag.msg : ""));
-            VoidOS.repairFailed(task.id);
+            /* what does not build never reached the room, and the room does not pay for it */
+            const ran = !room || room.mode !== "none";
+            if (ran) VoidOS.repairFailed(task.id);
             state.fails = state.fails || {};
             state.fails[task.id] = (state.fails[task.id] || 0) + 1;
             /* the hint assist: the whole explanation after the first miss, and
@@ -6199,36 +6609,47 @@
                 if (state.fails[task.id] % 2 === 0) sayStageHint(task);
             }
             /* the room takes the damage the bug describes */
-            const kind = TASK_GLITCH[task.id];
+            const kind = task.id === "room-anchors" ? (room.mode === "trip" && !hallRule().soft ? "drift" : null)
+                       : (room ? { worse: "ghost", trip: "flicker" }[room.mode] : TASK_GLITCH[task.id]);
             if (kind && VoidOS.spawnGlitch(kind, task.id)) {
                 deskPrint("bad", [tx("demo.glitch." + kind)]);
             }
-            shake(prof.shakeHard);
-            if (Math.random() < prof.ghostChance) spawnGhost();
-            if (Math.random() < prof.ghostChance * 0.5) spawnGhost();
+            if (ran) {
+                shake(prof.shakeHard);
+                if (Math.random() < prof.ghostChance) spawnGhost();
+                if (Math.random() < prof.ghostChance * 0.5) spawnGhost();
+            }
+            if (room && ran) (task.id === "room-anchors" ? anchorAnswer : ventAnswer)(room);
             if (typeof Audio !== "undefined" && Audio.playGlitch) {
                 try { Audio.playGlitch(0.9); } catch (e) {}
             }
         }
 
-        function onTaskSolved(task) {
+        function onTaskSolved(task, room) {
             const prof = state.profile;
             elEditor.classList.add("solved");
             // print the simulated success log into the main screen
             deskPrint("ok", tx("demo.ed.buildOk") + task.file + "  ::  ok");
-            (task.success || []).forEach(function (l) { deskPrint("sys", l); });
+            let told = task.success || [];
+            if (room) told = [told[0]].concat(room.lines, told[told.length - 1]);      // the steps are the ones he wrote
+            told.forEach(function (l) { deskPrint("sys", l); });
             deskPrint("lore", taskField(task, "lore") || tx("demo.ed.loreFallback"));
             logEvent("ok", "solved :: " + task.id);
             /* and the room answers, on camera: the beat is armed before the
                world changes, so the fixture still looks as it did */
-            const beat = TASK_BEATS[task.id];
+            const beat = task.id === "room-lamp" && airRule().still ? LAMP_ALONE : TASK_BEATS[task.id];
+            if (task.id === "room-fog") ventCurrent();
             if (beat) {
                 playRoomReactionBeat(Object.assign({}, beat, {
                     wait: true, fromFog: VoidOS.world.fog, fromH: (VoidOS.world.room || {}).h,
-                    after: task.secret ? afterSecret : function () { neikonReact(task.id); }
+                    fromSmoke: VoidOS.world.smoke, fromVent: VoidOS.vent(), track: room && room.track, steps: room && room.steps
+                }, task.id === "room-anchors" ? anchorNow() : {}, {
+                    after: task.secret ? afterSecret : function () { neikonReact(task.id); if (task.id === "room-lamp") airStarted(); }
                 }));
             }
             VoidOS.repairDone(task.id, task.file);
+            /* the lamp's line is the fans' line too: they come up, backwards (easy: they do not) */
+            if (task.id === "room-lamp") { air.wait = true; air.from = Infinity; VoidOS.world.smoke = Vent.AIR[state.diff].start; }
             VoidOS.applyEffect(task.effect);
             const whisper = { "room-lamp": 1, "room-fog": 2, "room-interlock": 3, "room-door": 4 }[task.id];
             if (whisper) setTimeout(function () {
@@ -6279,11 +6700,14 @@
            a card, his to close (THE JOURNAL keeps it). */
         function afterSecret() {
             saveNow();
-            let shown = false;
+            let shown = false, tries = 0;
+            coreAfter = Math.max(coreAfter, performance.now() + 14000);      // the core's own pieces let this one go first
             const card = function () {
-                if (shown) return;
+                if (shown || !voidActive || state.stage !== "desk") return;
+                /* another card or the pause is up: when that is closed */
+                if (!canJournal()) { if (++tries < 40) setTimeout(card, 700); return; }
                 shown = true;
-                if (voidActive && state.stage === "desk") openJournal("lore");
+                openJournal("lore");
             };
             if (typeof VoiceQueue !== "undefined") VoiceQueue.stop(200);      // nothing older talks over this
             sayScript("sec.done", { desk: true, onEnd: function () { setTimeout(card, 400); } });
@@ -6346,6 +6770,49 @@
         /* ------------------------------------------------------------ */
         /*  END RUN                                                     */
         /* ------------------------------------------------------------ */
+        /* the words of the end screen; again when the language changes */
+        function paintEnd(result, opts) {
+            const key = { cliff: "cliff", win: "win", partial: "partial", walked_away: "walked" }[result] || "lose";
+            const won = key === "cliff" || key === "win";
+            const fill = function (s) {
+                return s.replace("{n}", String(state.taskIdx)).replace("{total}", String(state.tasks.length))
+                        .replace("{N}", String((VoidOS.world && VoidOS.world.wakes) || Depth.FIRST_WAKE + 1));
+            };
+            if (elEndTitle) {
+                elEndTitle.textContent = fill(txd("demo.end." + key + ".title"));
+                elEndTitle.parentElement.classList.toggle("win",  won);
+                elEndTitle.parentElement.classList.toggle("lose", !won);
+            }
+            if (elEndSub) elEndSub.textContent = fill(txd("demo.end." + key + ".sub"));
+            const deep = document.getElementById("dgEndDepth");
+            if (deep) {
+                deep.innerHTML = "";
+                deep.className = "dg-end-depth " + state.diff;
+                deep.hidden = key !== "cliff";
+                if (key === "cliff") endDepth(deep);
+            }
+            if (elEndLog) {
+                const beats = reportBeats(state.profile);
+                if (key !== "cliff") {
+                    beats.push(tx("demo.end." + key + ".tag"));
+                    beats.push(tx("demo.end." + key + ".body" + (key !== "lose" ? "" : opts.reason === "fear" ? "_fear" : opts.reason === "sanity" ? "_sanity" : "_broken")));
+                }
+                elEndLog.textContent = beats.join("\n").trim();
+            }
+        }
+        /* What this difficulty leaves him with: a torn page, seven questions or
+           seven answers, and where the rest of it is told. */
+        function endDepth(box) {
+            const diff = state.diff;
+            box.appendChild(jrEl("h3", "", tx("demo.end.depth.head." + diff)));
+            if (diff === "easy") box.appendChild(jrEl("p", "", tx("demo.end.depth.easy")));
+            else {
+                const ol = jrEl("ol");
+                for (let n = 1; n <= Depth.OF; n++) ol.appendChild(jrEl("li", "", tx("demo.core." + diff + "." + n)));
+                box.appendChild(ol);
+            }
+            box.appendChild(jrEl("p", "next", tx("demo.end.depth.next." + diff)));
+        }
         function endRun(result, opts) {
             /* The run ends once. `state.ended` was written but never read,
                and corruption is clamped at 100 in VoidOS while still emitting
@@ -6357,7 +6824,7 @@
             if (state.ended) return;
             opts = opts || {};
             state.ended = true;
-            emitJury("end", { result: result });
+            emitJury("end", { result: result, reason: opts.reason || "" });
             if (state.decayTimer) { clearInterval(state.decayTimer); state.decayTimer = null; }
             if (state.fearTimer)  { clearInterval(state.fearTimer);  state.fearTimer  = null; }
             const prof = state.profile;
@@ -6383,47 +6850,7 @@
             state.lastEnd = { result: result, opts: opts };
 
             const showEndStage = function () {
-                if (elEndTitle) {
-                    let title;
-                    if (cliff)      title = tx("demo.end.cliff.title");
-                    else if (won)   title = tx("demo.end.win.title");
-                    else if (half)  title = tx("demo.end.partial.title");
-                    else if (walk)  title = tx("demo.end.walked.title");
-                    else            title = tx("demo.end.lose.title");
-                    elEndTitle.textContent = title;
-                    elEndTitle.parentElement.classList.toggle("win",  won);
-                    elEndTitle.parentElement.classList.toggle("lose", !won);
-                }
-                if (elEndSub) {
-                    let sub;
-                    if (cliff)      sub = tx("demo.end.cliff.sub");
-                    else if (won)   sub = tx("demo.end.win.sub");
-                    else if (half)  sub = tx("demo.end.partial.sub")
-                                          .replace("{n}",     String(state.taskIdx))
-                                          .replace("{total}", String(state.tasks.length));
-                    else if (walk)  sub = tx("demo.end.walked.sub");
-                    else            sub = tx("demo.end.lose.sub");
-                    elEndSub.textContent = sub;
-                }
-                if (elEndLog) {
-                    const beats = reportBeats(prof);
-                    if (won) {
-                        beats.push(tx("demo.end.win.tag"));
-                        beats.push(tx("demo.end.win.body"));
-                    } else if (half) {
-                        beats.push(tx("demo.end.partial.tag"));
-                        beats.push(tx("demo.end.partial.body"));
-                    } else if (walk) {
-                        beats.push(tx("demo.end.walked.tag"));
-                        beats.push(tx("demo.end.walked.body"));
-                    } else {
-                        beats.push(tx("demo.end.lose.tag"));
-                        if (opts.reason === "fear")        beats.push(tx("demo.end.lose.body_fear"));
-                        else if (opts.reason === "sanity") beats.push(tx("demo.end.lose.body_sanity"));
-                        else                               beats.push(tx("demo.end.lose.body_broken"));
-                    }
-                    elEndLog.textContent = beats.join("\n");
-                }
+                paintEnd(result, opts);
                 gotoStage("end");
             };
 
@@ -6536,49 +6963,7 @@
                 // If we are on the end stage, re-render the result panel in
                 // the new locale without re-running the scare.
                 if (state.stage === "end" && state.lastEnd) {
-                    const r = state.lastEnd.result;
-                    const o = state.lastEnd.opts || {};
-                    /* `cliff` has to be re-derived here — this runs inside
-                       syncLocale, not inside endRun, so nothing from that
-                       scope is visible. */
-                    const cliff = r === "cliff";
-                    const won  = r === "win" || cliff;
-                    const half = r === "partial";
-                    const walk = r === "walked_away";
-                    if (elEndTitle) {
-                        let title;
-                        if (cliff)      title = tx("demo.end.cliff.title");
-                        else if (won)   title = tx("demo.end.win.title");
-                        else if (half)  title = tx("demo.end.partial.title");
-                        else if (walk)  title = tx("demo.end.walked.title");
-                        else            title = tx("demo.end.lose.title");
-                        elEndTitle.textContent = title;
-                    }
-                    if (elEndSub) {
-                        let sub;
-                        if (cliff)      sub = tx("demo.end.cliff.sub");
-                        else if (won)   sub = tx("demo.end.win.sub");
-                        else if (half)  sub = tx("demo.end.partial.sub")
-                                              .replace("{n}",     String(state.taskIdx))
-                                              .replace("{total}", String(state.tasks.length));
-                        else if (walk)  sub = tx("demo.end.walked.sub");
-                        else            sub = tx("demo.end.lose.sub");
-                        elEndSub.textContent = sub;
-                    }
-                    if (elEndLog) {
-                        const prof = state.profile;
-                        const beats = reportBeats(prof);
-                        if (won)        { beats.push(tx("demo.end.win.tag"));     beats.push(tx("demo.end.win.body")); }
-                        else if (half)  { beats.push(tx("demo.end.partial.tag")); beats.push(tx("demo.end.partial.body")); }
-                        else if (walk)  { beats.push(tx("demo.end.walked.tag"));  beats.push(tx("demo.end.walked.body")); }
-                        else {
-                            beats.push(tx("demo.end.lose.tag"));
-                            if (o.reason === "fear")        beats.push(tx("demo.end.lose.body_fear"));
-                            else if (o.reason === "sanity") beats.push(tx("demo.end.lose.body_sanity"));
-                            else                            beats.push(tx("demo.end.lose.body_broken"));
-                        }
-                        elEndLog.textContent = beats.join("\n");
-                    }
+                    paintEnd(state.lastEnd.result, state.lastEnd.opts || {});
                 }
             } catch (e) { /* ignore */ }
         }

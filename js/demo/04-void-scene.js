@@ -27,9 +27,49 @@
 
        Pure functions only between the BEGIN/END marks. */
     const BEAT_T = { out: 0.22, hold: 0.55 };
-    const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, anchors: 4.6, alert: 1.6, override: 2.6, door: 1.3, shadow: 3.6 };
-    /* the anchors: the head goes 1 → 2 → 3, and each ring lights once he is looking at it */
-    const BEAT_SEG = 1.5, BEAT_PAN = 0.75, BEAT_RING = [0.25, 2.1, 3.6];
+    const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, alert: 1.6, override: 2.6, door: 1.3, shadow: 3.6, walls: 3.7 };
+    /* Two beats last as long as what they show. "power": the lamp catches, and
+       the same current turns the exhaust fans over, backwards. "vent": the
+       player's own fog code, played by the fans step by step (05g-run.js). */
+    const POWER_T = { lamp: 1.7, pan: 0.95, fans: [2.0, 2.7, 3.3], end: 5.6 };
+    const VENT_T = { first: 0.35, step: 0.68, all: 0.95, rest: 0.45, pan: 0.85, walls: 1.7,
+                     worse: 2.3, idle: 1.8, part: 3.1, trip: 3.8, bang: 2.0, again: 3.0 };
+    /* the length of one step of the code, and when the last one is over */
+    function ventSteps(spec) {
+        const n = Math.max(1, Math.min(6, (spec.track || [0, 1]).length - 1));
+        const step = n === 1 ? VENT_T.all : Math.min(VENT_T.step, 2.7 / n);
+        return { n: n, step: step, end: VENT_T.first + n * step + VENT_T.rest };
+    }
+    function beatActOf(spec) {
+        if (spec.kind === "power") return POWER_T.end;
+        if (spec.kind === "anchors") return ringPlan(spec).end;
+        if (spec.kind !== "vent") return BEAT_ACT[spec.kind];
+        if (spec.mode === "clear") return ventSteps(spec).end + VENT_T.pan + VENT_T.walls;
+        return VENT_T[spec.mode] || VENT_T.idle;
+    }
+    /* The anchors: his list, played by the hall. The head goes to each pylon in
+       the order he wrote them down, and its ring catches once he is looking.
+       Then what became of it, in s after the last ring:
+         clear  a look at the three together while the hall comes level
+         part   to a pylon that was left out: its floor goes down
+         lost   a ring closes on an empty place, twice, and all of them go out
+         trip   the rings run away and tear off
+         idle   what was lit goes out, and nothing comes after */
+    const BEAT_SEG = 1.5, BEAT_PAN = 0.75, RING_ON = [0.60, 0.80], RING_CATCH = 0.45;
+    const RING_T = { clear: 1.9, part: 2.6, lost: 3.5, trip: 2.9, idle: 1.4,
+                     level: 0.75, sag: 0.85, seek: [0.55, 1.55], shut: 0.95, let: 2.6, race: 0.15, tear: 1.35 };
+    function ringPlan(spec) {
+        const steps = (spec.steps || [0, 1, 2]).filter(function (i) { return i >= 0; }), mode = spec.mode || "clear";
+        const tail = steps.length ? steps.length * BEAT_SEG + 0.1 : 0;
+        const from = spec.fromBound || [0, 0, 0], left = [0, 1, 2].filter(function (i) { return steps.indexOf(i) < 0; });
+        /* where the head goes: { at (s), to (a target of beatTarget) } */
+        const look = steps.map(function (i, k) { return { at: k * BEAT_SEG, to: "pylon" + (i + 1) }; });
+        const lit = [0, 1, 2].filter(function (i) { return from[i]; });
+        const last = mode === "part" ? "foot" + (left[0] + 1) : (mode === "idle" && lit.length < 2 ? "pylon" + ((lit[0] || 0) + 1) : "hall");
+        look.push({ at: tail, to: last });
+        return { mode: mode, steps: steps, left: left, from: from, tail: tail, end: tail + (RING_T[mode] || RING_T.idle), look: look,
+                 on: steps.map(function (i, k) { return k * BEAT_SEG + RING_ON[k ? 1 : 0]; }) };
+    }
     /* How long a turn of the head takes: a glance or half the way round. It
        used to be 0.4 s for any of them, 44 degrees in one frame. */
     function beatTurnFor(angle) { return 0.55 + 0.65 * Math.min(1, Math.abs(angle) / Math.PI); }
@@ -37,6 +77,8 @@
     const BEAT_FAIL_KEYS = [[0, 0], [0.16, 1.9], [0.34, 0.15], [0.58, 2.3], [0.80, 0.1], [1.05, 1.4], [1.4, 0]];
     /* a starter that hums, flickers twice and locks into steady light */
     const BEAT_LAMP_KEYS = [[0, 0], [0.18, 0.95], [0.34, 0.05], [0.56, 1.05], [0.70, 0.08], [0.92, 0.85], [1.6, 0.85]];
+    /* a lamp whose pylon has just dropped: it sags with it and comes back */
+    const BROWN_KEYS = [[0, 0.85], [0.06, 0.12], [0.24, 0.60], [0.36, 0.06], [0.70, 0.40], [0.82, 0.10], [1.10, 0.85]];
     const BEAT_RAMP = 0.045;            // s a keyframe takes to reach its value (then it holds)
 
     function beatEaseInOut(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
@@ -59,7 +101,7 @@
     /* which phase a beat is in, s after it was let go; turn, back: how long
        the head takes to get there and home again */
     function beatPhaseAt(kind, t, turn, back) {
-        const act = BEAT_ACT[kind] || 1.5;
+        const act = (typeof kind === "number" ? kind : BEAT_ACT[kind]) || 1.5;      // a kind, or its length in s
         const marks = [["out", BEAT_T.out], ["turn", turn], ["act", act], ["hold", BEAT_T.hold], ["back", back]];
         let s = 0;
         for (let i = 0; i < marks.length; i++) {
@@ -175,8 +217,27 @@
             "uniform mat4 uProj, uView, uModel;",
             "varying vec2 vUV;",
             "varying vec3 vWorld;",
+            /* the floor while the pylons do not hold it (stepFloor); the same
+               sum is floorAt() in script, for what stands on it */
+            "uniform float uBend;",                      // 1: this is the floor, drawn as a sheet
+            "uniform vec4 uSag0, uSag1, uSag2;",         // a hollow: x, z, how far it reaches, how deep
+            "uniform vec4 uSwim;",                       // how much, when, and the desk (x, z), which stays put
+            "uniform vec3 uHall;",                       // half its width, the north wall, the south wall
+            "float sag(vec4 s, vec2 p){ return -s.w * (1.0 - smoothstep(0.50, s.z, distance(p, s.xy))); }",
+            "float bendAt(vec2 p){",
+            "  float y = (sag(uSag0, p) + sag(uSag1, p) + sag(uSag2, p))",
+            "          * smoothstep(0.0, 1.2, uHall.x - abs(p.x)) * smoothstep(0.0, 1.2, p.y - uHall.y);",      // the walls stand
+            "  if (uSwim.x > 0.001) {",
+            "    float calm = smoothstep(0.0, 2.4, uHall.x - abs(p.x)) * smoothstep(0.0, 2.4, p.y - uHall.y)",
+            "               * smoothstep(0.0, 2.4, uHall.z - p.y) * smoothstep(1.2, 3.2, distance(p, uSwim.zw));",
+            "    y += uSwim.x * calm * (0.11 * sin(p.x * 0.85 + p.y * 0.35 + uSwim.y * 0.9)",
+            "                         + 0.08 * sin(p.y * 0.62 - p.x * 0.30 - uSwim.y * 0.7));",
+            "  }",
+            "  return y;",
+            "}",
             "void main(){",
             "  vec4 w = uModel * vec4(aPos, 1.0);",
+            "  if (uBend > 0.5) w.y += bendAt(w.xz);",
             "  vWorld = w.xyz;",
             "  vUV = aUV;",
             "  gl_Position = uProj * uView * w;",
@@ -200,9 +261,15 @@
             "uniform sampler2D uSign;",                  // kind 10: a written plate
             "uniform float uSignGlow, uSignBurn;",
             "uniform float uWarm, uPaper;",              // the shadow core's light; which way a wall faces
+            "uniform float uBare;",                      // how much of the wire shows through the walls (05f-depth.js)
             "uniform float uCompile;",                   // kind 9: 0 wireframe … 1 concrete
+            "uniform float uSmoke, uSmokeTop, uSmokeLow;",   // the fans running backwards: how much of it, the ceiling, and does it lie on the floor
+            "uniform vec3  uSmokeCol;",
+            "uniform float uFlow;",                      // the floor swims: its lines go with it
+            "uniform vec3  uHold0, uHold1, uHold2;",     // a pylon that holds lights the floor it holds: x, z, how much
             "uniform vec3  uColor, uCam, uLampA, uLampB;",
             NOISE,
+            "float held(vec3 h){ vec2 q = vWorld.xz - h.xy; return h.z * exp(-dot(q, q) * 0.17); }",
             "void main(){",
             "  float dist = length(vWorld - uCam);",
             "  float fog  = exp(-dist * uFogD);",
@@ -238,6 +305,10 @@
             "      g.x += sin(vWorld.z * 0.35 + uTime * 0.9) * 0.55;",
             "      g.y += cos(vWorld.x * 0.28 - uTime * 0.7) * 0.55;",
             "    }",
+            "    if (uFlow > 0.001) {",
+            "      g.x += uFlow * 0.30 * sin(vWorld.z * 0.42 + uTime * 0.55);",
+            "      g.y += uFlow * 0.30 * sin(vWorld.x * 0.37 - uTime * 0.45);",
+            "    }",
             "    float lw = 0.018 + dist * 0.0042;",
             "    vec2 f2 = abs(fract(g + 0.5) - 0.5);",
             "    float line = 1.0 - smoothstep(0.0, lw, min(f2.x, f2.y));",
@@ -261,6 +332,9 @@
             "    vec3 lit = vec3(0.55, 0.92, 1.0) * lA * 2.6 + doorCol * lB * 1.5;",
             "    col = (vec3(0.10, 0.16, 0.20) * line + vec3(0.16, 0.32, 0.38) * major) * (0.35 + lA * 6.0);",
             "    col += lit * (0.06 + 0.55 * line);",
+            "    float hold = held(uHold0) + held(uHold1) + held(uHold2);",
+            "    col += vec3(0.26, 0.80, 1.0) * hold * (0.045 + 0.60 * line + 0.35 * major);",
+            "    col *= 1.0 + clamp(vWorld.y * 1.7, -0.55, 0.25);",      // a hollow is darker, a swell catches the light
             /*   a wet-floor smear of the terminal's reflection */
             "    float smear = exp(-abs(vWorld.x - uL0.x) * 1.4) * exp(-abs(vWorld.z - uL0.z) * 0.10);",
             "    col += vec3(0.35, 0.85, 1.0) * smear * 0.30;",
@@ -432,9 +506,10 @@
             "  else if (uKind == 10) {",
             "    vec2 uvS = vUV;",
             "    float bS = floor(uvS.y * 13.0);",
-            "    float jS = step(0.72, hash(vec2(bS, floor(uTime * 9.0)))) * uSignBurn;",
+            "    float jS = step(0.72, hash(vec2(bS, floor(uTime * 9.0)))) * max(uSignBurn, 0.0);",
             "    uvS.x += (hash(vec2(bS, floor(uTime * 17.0) + 3.0)) - 0.5) * 0.16 * jS;",
             "    vec3 inkS = texture2D(uSign, vec2(uvS.x, 1.0 - uvS.y)).rgb;",
+            "    if (uSignBurn < 0.0 && inkS.r + inkS.g + inkS.b < 0.10) discard;",      // -1: black is not there
             "    float lS = uI0 / (1.0 + 0.30 * pow(length(vWorld - uL0), 2.0))",
             "             + uI1 / (1.0 + 0.30 * pow(length(vWorld - uL1), 2.0))",
             "             + uI2 / (1.0 + 0.30 * pow(length(vWorld - uL2), 2.0));",
@@ -442,6 +517,8 @@
             "    col += vec3(0.35, 0.75, 0.90) * jS * 0.22 * noise(vec2(uvS.x * 60.0, bS + uTime * 8.0));",
             "    unfog = 0.45;",
             "  }",
+            /* ---- 11: a band of light: its own colour and nothing else ---- */
+            "  else if (uKind == 11) { col = uColor; unfog = 0.75; }",
             "  else if (uKind == 4) {",           /* entity billboard */
             "    vec2 p = vUV - 0.5;",
             "    float body = smoothstep(0.5, 0.12, length(p * vec2(1.7, 1.0)));",
@@ -477,21 +554,52 @@
             "    }",
             "  }",
 
+            /* the hall is made of what she remembers, and with the filter off
+               it shows: the wall wears through to the wire in slow patches */
+            "  if (uBare > 0.0 && uPaper > 0.5) {",
+            "    vec2 qb = uPaper < 1.5 ? vWorld.yz : (uPaper < 2.5 ? vWorld.xy : vWorld.xz);",
+            "    vec2 fb = abs(fract(qb * 1.25 + 0.5) - 0.5);",
+            "    float lb = 1.0 - smoothstep(0.0, 0.020 + dist * 0.0045, min(fb.x, fb.y));",
+            "    float nb = 0.7 * noise(qb * 0.42 + vec2(uTime * 0.035, uTime * -0.02)) + 0.3 * noise(qb * 1.7 - uTime * 0.05);",
+            "    float sb = smoothstep(1.0 - uBare, 1.18 - uBare, nb) * (1.0 - uWarm);",
+            "    col = mix(col, col * 0.45, sb) + vec3(0.12, 0.72, 0.82) * lb * sb * 0.55;",
+            "    unfog = max(unfog, 0.30 * lb * sb);",
+            "  }",
+
             /* the shadow core (05e-secret.js): lamp light instead of the cold
                one, and the walls ruled in squares, like the page she was
                drawn on */
             "  if (uWarm > 0.0) {",
             "    float topc = max(col.r, max(col.g, col.b));",
-            "    vec3 lamp = mix(col * vec3(1.55, 1.05, 0.62), vec3(1.0, 0.74, 0.40) * topc, 0.55);",
+            "    vec3 lamp = mix(col * vec3(1.75, 0.98, 0.94), vec3(1.10, 0.74, 0.72) * topc, 0.60);",      // daybreak: rose, not lamp oil
             "    if (uPaper > 0.5) {",
             "      vec2 qp = uPaper < 1.5 ? vWorld.yz : (uPaper < 2.5 ? vWorld.xy : vWorld.xz);",
             "      vec2 fp = abs(fract(qp * 2.0 + 0.5) - 0.5);",
             "      float ln = 1.0 - smoothstep(0.0, 0.03 + dist * 0.006, min(fp.x, fp.y));",
-            "      lamp += vec3(0.95, 0.66, 0.34) * (0.030 + 0.11 * ln);",
+            "      lamp += vec3(0.86, 0.66, 0.72) * (0.030 + 0.11 * ln);",
             "    }",
             "    col = mix(col, lamp, uWarm);",
             "  }",
             "  if (uKind != 2) col *= mix(fog, 1.0, unfog);",
+            /* What the fans blow in. The mist only takes light away; this has a
+               colour of its own and an edge that moves: soot comes down from
+               the ceiling, cold vapour climbs from the floor (uSmokeLow), and
+               that edge is the clock of the scene. The ray is looked at in four
+               places, so a man clear of the edge sees past it, and one with his
+               head in it sees nothing. */
+            "  if (uSmoke > 0.001) {",
+            "    float yl = uSmokeLow > 0.5 ? mix(-0.55, 2.75, uSmoke) : mix(uSmokeTop + 0.7, 0.15, uSmoke);",
+            "    yl += (noise(vWorld.xz * 0.22 + vec2(uTime * 0.09, uTime * 0.06)) + 0.5 * noise(vWorld.xz * 0.61 - uTime * 0.08) - 0.75) * 0.75;",
+            "    float k = 0.0;",
+            "    for (int i = 0; i < 4; i++) k += smoothstep(yl - 0.80, yl + 0.90, mix(uCam.y, vWorld.y, (float(i) + 0.5) * 0.25));",
+            "    k *= 0.25;",
+            "    if (uSmokeLow > 0.5) k = 1.0 - k;",
+            "    k *= 0.72 + 0.56 * noise(vWorld.xz * 0.8 + vWorld.y * vec2(0.9, 0.6) + vec2(uTime * -0.16, uTime * 0.10));",
+            "    float sm = 1.0 - exp(-dist * k * (0.20 + 0.42 * uSmoke));",
+            "    vec3 mid = mix(uCam, vWorld, 0.6);",
+            "    float ls = 0.30 + uI1 * 1.30 / (1.0 + 0.05 * dot(mid - uL1, mid - uL1)) + uI0 * 0.75 / (1.0 + 0.16 * dot(mid - uL0, mid - uL0));",
+            "    col = mix(col, uSmokeCol * ls, sm * (uKind == 3 ? 0.55 : 1.0));",
+            "  }",
             "  col *= mix(0.25, 1.0, uWake);",              // dim while the eyes adjust
             "  col = mix(col, vec3(col.r * 1.35, col.g * 0.45, col.b * 0.5), uCorrupt * 0.75);",
             "  gl_FragColor = vec4(col, a);",
@@ -527,6 +635,24 @@
             "}"
         ].join("\n");
 
+        /* a puff of that smoke: a quad facing him, torn at the edges by the same
+           noise and turning slowly. Drawn over the room, not added to it. */
+        const FS_PUFF = [
+            PRECISION,
+            "varying vec2 vUV;",
+            "uniform vec3  uColor;",
+            "uniform float uIntensity, uSeed, uTime;",
+            NOISE,
+            "void main(){",
+            "  vec2 p = (vUV - 0.5) * 2.0;",
+            "  float a = uSeed * 6.283 + uTime * 0.12 * (uSeed - 0.5), c = cos(a), s = sin(a);",
+            "  vec2 q = vec2(p.x * c - p.y * s, p.x * s + p.y * c);",
+            "  float n = noise(q * 1.9 + uSeed * 37.0 + uTime * 0.10) * 0.65 + noise(q * 4.7 - uTime * 0.16 + uSeed * 11.0) * 0.35;",
+            "  float f = smoothstep(1.0, 0.15, length(p) + (n - 0.5) * 0.75);",
+            "  gl_FragColor = vec4(uColor * (0.78 + 0.44 * n), clamp(f * uIntensity * (0.55 + 0.9 * n), 0.0, 1.0));",
+            "}"
+        ].join("\n");
+
         const VS_DUST = [
             "attribute vec3 aPos;",
             "uniform mat4 uProj, uView;",
@@ -557,7 +683,7 @@
             "void main(){",
             "  vec2 c = gl_PointCoord - 0.5;",
             "  float f = max(0.0, 1.0 - length(c) * 2.0);",
-            "  gl_FragColor = vec4(mix(vec3(0.55, 0.92, 1.0), vec3(1.0, 0.76, 0.44), uWarm) * f * vFade, f * vFade);",
+            "  gl_FragColor = vec4(mix(vec3(0.55, 0.92, 1.0), vec3(1.0, 0.82, 0.80), uWarm) * f * vFade, f * vFade);",
             "}"
         ].join("\n");
 
@@ -575,6 +701,7 @@
             "uniform float uTime, uGlitch, uWake, uScan, uVig, uFlash, uFade;",
             "uniform float uWarm;",              // a second of the old warmth, passing a door
             "uniform float uAberr, uVigX;",      // prologue: colour split on a stagger, the dark closing in
+            "uniform float uMood;",              // -1 a tale by moonlight … 1 the bare core (05f-depth.js)
             NOISE,
             "void main(){",
             /* barrel warp — the void is being watched through a tube */
@@ -601,8 +728,27 @@
             "  col *= mix(1.0, vig, uVig);",
             "  col *= mix(1.0, vig * vig * vig, clamp(uVigX, 0.0, 1.0));",
             /* film grain + interact flash */
-            "  col += (hash(uv * 640.0 + fract(uTime)) - 0.5) * 0.045;",
+            "  col += (hash(uv * 640.0 + fract(uTime)) - 0.5) * 0.045 * (1.0 + 0.6 * uMood);",
             "  float lumW = dot(col, vec3(0.30, 0.59, 0.11));",
+            /* the same hall in two lights: on easy a moonlit night, the shadows
+               blue and never quite shut, a halo round everything bright; on
+               hard the colour drains out */
+            "  if (uMood < 0.0) {",
+            "    vec3 halo = vec3(0.0);",
+            "    for (int i = 0; i < 8; i++) {",
+            "      float an = float(i) * 0.7854, rr = mod(float(i), 2.0) < 0.5 ? 0.010 : 0.022;",
+            "      halo += texture2D(uTex, uv + vec2(cos(an), sin(an) * 1.6) * rr).rgb;",
+            "    }",
+            "    halo *= 0.125;",
+            "    float lumH = dot(halo, vec3(0.30, 0.59, 0.11));",
+            /* the tube on the desk stays green: it is what he walks towards */
+            "    float tube = smoothstep(0.10, 0.34, col.g - col.r);",
+            "    vec3 tale = mix(col, vec3(0.92, 1.00, 1.42) * lumW, 0.62 - 0.50 * tube) + vec3(0.25, 0.27, 0.48) * lumH + vec3(0.007, 0.009, 0.024);",
+            "    col = mix(col, tale, -uMood);",
+            "  } else if (uMood > 0.0) {",
+            "    vec3 raw = mix(vec3(lumW), col, 0.62) * vec3(0.92, 1.00, 1.07);",
+            "    col = mix(col, max(raw * 1.14 - 0.014, 0.0), uMood);",
+            "  }",
             "  col = mix(col, vec3(lumW) * vec3(1.55, 1.12, 0.70) + vec3(0.060, 0.034, 0.012), uWarm * 0.6);",
             "  col += uFlash;",
             "  col *= (1.0 - uFade);",          /* the cutscene closes on black */
@@ -649,6 +795,12 @@
             -0.5, -0.5, 0,  0, 0,   0.5, -0.5, 0,  1, 0,   0.5, 0.5, 0,  1, 1,
             -0.5, -0.5, 0,  0, 0,   0.5,  0.5, 0,  1, 1,  -0.5, 0.5, 0,  0, 1
         ];
+        /* the floor of the hall as a sheet of nx × nz cells, 1 × 1 across */
+        function makeSheet(nx, nz) {
+            const o = [], v = function (i, k) { o.push(i / nx - 0.5, 0, k / nz - 0.5, i / nx, k / nz); };
+            for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { v(i, k); v(i + 1, k); v(i + 1, k + 1); v(i, k); v(i + 1, k + 1); v(i, k + 1); }
+            return o;
+        }
         const QUAD_XZ = [
             -0.5, 0, -0.5,  0, 0,   0.5, 0, -0.5,  1, 0,   0.5, 0, 0.5,  1, 1,
             -0.5, 0, -0.5,  0, 0,   0.5, 0,  0.5,  1, 1,  -0.5, 0, 0.5,  0, 1
@@ -710,6 +862,13 @@
         const GAUGE1   = [-7.55, 0, -11.0];   // west wall: pressure dial
         const GAUGE2   = [ 7.55, 0, -15.0];   // east wall: vent rating plate
         const FUSEBOX  = [ 5.20, 0,   2.05];  // south wall, behind the desk: four notches (05e-secret.js)
+        /* What the west wall stands on (05e-secret.js, Table). The hall was four
+           metres wider once; the table stayed where it was, and the wall was put
+           down across it. At 16 m its end sticks out of the concrete with a pen
+           on it, at 20 all of it is in the room. NOOK is where [E] works: at the
+           wall while there is a wall, at the drawing once there is none. */
+        const TABLE    = { x0: -9.76, x1: -7.46, z: -1.30, w: 0.80, y: 0.76, sheet: -8.92, was: 8, stool: [-8.12, -0.42] };
+        const NOOK     = [-7.45, 0, TABLE.z];
         const SEAT     = [2.47, 1.34, -6.42]; // eye pose when working the desk
         const EYE_H    = 1.62;
         const REACH    = 2.15;                 // interact radius
@@ -725,11 +884,12 @@
             { id: "gauge1",   pos: GAUGE1,   reach: 2.40 },
             { id: "gauge2",   pos: GAUGE2,   reach: 2.40 },
             { id: "fusebox",  pos: FUSEBOX,  reach: 2.10 },
+            { id: "nook",     pos: NOOK,     reach: 2.10 },
             { id: "door",     pos: DOOR,     reach: 3.20 }
         ];
         let enabled = {
             terminal: true, pylon1: false, pylon2: false, pylon3: false,
-            gauge1: false, gauge2: false, fusebox: false, door: false
+            gauge1: false, gauge2: false, fusebox: false, nook: false, door: false
         };
         const SEAT_TIME = 0.55;                // seconds to sit down / stand up
         const DUST_N   = 260;
@@ -750,7 +910,9 @@
             { p: PYLON2,   r: 0.55 + BODY_R },
             { p: PYLON3,   r: 0.55 + BODY_R },
             { p: GAUGE1,   r: 0.31 + BODY_R },    // housing is 0.62 deep
-            { p: GAUGE2,   r: 0.31 + BODY_R }
+            { p: GAUGE2,   r: 0.31 + BODY_R },
+            { p: [(TABLE.x0 + TABLE.x1) / 2, 0, TABLE.z], hx: (TABLE.x1 - TABLE.x0) / 2 + 0.34, hz: TABLE.w / 2 + 0.34 },
+            { p: [TABLE.stool[0], 0, TABLE.stool[1]], r: 0.20 + BODY_R }
         ];
 
         /* Push a point out of every solid it is inside. Safe when the point
@@ -791,8 +953,8 @@
 
         /* ---------- module state ----------------------------------- */
         let gl = null, canvas = null, raf = 0, running = false;
-        let progScene, progGlow, progDust, progPost;
-        let bufQuadXY, bufQuadXZ, bufCube, bufDust, bufDisc, bufRing, discN = 0, ringN = 0;
+        let progScene, progGlow, progPuff, progDust, progPost;
+        let bufQuadXY, bufQuadXZ, bufCube, bufDust, bufDisc, bufRing, bufHoop, bufWide, bufSheet, discN = 0, ringN = 0, hoopN = 0, sheetN = 0;
         let fbo = null, fboTex = null, fboDepth = null, fboW = 0, fboH = 0;
         let cbLost = null, cbRestore = null;
 
@@ -858,7 +1020,9 @@
                standing in the room a good while before the OS boots and
                starts pushing updates, and the barrier is part of what he
                is meant to see when he opens his eyes. */
-            room: { w: 16, d: 26, h: 5, barrier: 4 }
+            room: { w: 16, d: 26, h: 5, barrier: 4 },
+            /* the pylons while they do not all hold (Anchors.HALL, 05g-run.js) */
+            fault: false, soft: false, bound: null, sunk: null, swim: 0, lean: 0
         };
 
         /* Fixed offsets, not random per frame — a duplicate door has to
@@ -884,14 +1048,170 @@
             [ 2.9, 0, -20.4], [-3.4, 0, -13.7]
         ];
         /* what is on screen of world.warm and room.height: both ease */
-        let warmK = 0, hNow = 5;
+        let warmK = 0, hNow = 5, bareK = 0;
+        /* On hard the wire stays, and there is more of it with every record. At
+           medium it is a glimpse every dozen seconds: seen, and gone. */
+        function bareNow(t) {
+            if (!(opts.mood < 1)) return bareK;
+            const p = (t + 5) % 13;
+            return p < 1.6 ? bareK * Math.sin(p / 1.6 * Math.PI) : 0;
+        }
+        /* The walls travel: a new width or length in /etc/void.conf is where they
+           are going, and wstate.room is where they are. At once only when nobody
+           is there to see it: a saved game being opened, a scene that owns the
+           hall. A beat holds them until the camera is on them (vo.holdRoom). */
+        let roomGo = null, roomLive = 0;
+        function roomTo(w, d) {
+            const rm = wstate.room, at = roomGo || { w: rm.w, d: rm.d };
+            if (w === at.w && d === at.d) return;
+            if (roomLive < 1.5 || cut.active || bridge.active || pro.active || wk.active) { roomGo = null; rm.w = w; rm.d = d; return; }
+            const far = Math.max(Math.abs(w - rm.w) / 2, Math.abs(d - rm.d));
+            roomGo = { w: w, d: d, fw: rm.w, fd: rm.d, t: 0, dur: Math.max(1.4, Math.min(3.4, 1.0 + far * 0.8)) };
+        }
+        function stepWalls(dt) {
+            roomLive += pro.active || wk.active ? 0 : dt;
+            if (!roomGo || vo.holdRoom) return;
+            const g = roomGo, rm = wstate.room;
+            g.t += dt;
+            const k = beatEaseInOut(g.t / g.dur);
+            rm.w = g.fw + (g.w - g.fw) * k;
+            rm.d = g.fd + (g.d - g.fd) * k;
+            if (g.t >= g.dur) { rm.w = g.w; rm.d = g.d; roomGo = null; flash = Math.max(flash, 0.12); }
+            syncGeometry();
+        }
         function stepRoom(dt) {
+            stepWalls(dt);
+            stepPane(dt);
             const to = wstate.warm && !bridge.active ? 1 : 0;
             warmK = vo.warm != null ? vo.warm : damp(warmK, to, 1.6, dt);
             if (Math.abs(warmK - to) < 0.004 && vo.warm == null) warmK = to;
             const h = vo.h != null ? vo.h : wstate.room.h;
             hNow = Math.abs(h - hNow) < 0.01 ? h : damp(hNow, h, 1.5, dt);
+            bareK = damp(bareK, wstate.bare || 0, 0.7, dt);
             stepKnock(dt);
+            stepVent(dt);
+            stepFloor(dt);
+        }
+
+        /* ---------- a hall that is not held ------------------------------
+           Between the waking of the pylons and the last name in his list.
+             sag   the floor goes down round a pylon that was left out
+             swim  medium: slow swells under the whole of it, but for the
+                   desk, the walls and the place he would trip over nothing
+             lean  hard: the hall lies over to one side
+           All of it is drawn: the feet keep their pace and the mouse its
+           axes. Into a hollow he walks down, the swells do not rock him. */
+        const HOLLOW = [{ r: 3.2, d: 0.85 }, { r: 3.2, d: 0.85 }, { r: 1.22, d: 0.26 }];      // pylon 3 stands by the desk
+        const HEEL = 0.080;                                    // radians: as far as it lies over
+        const sagNow = [0, 0, 0], ringSpin = [0, 0, 0], pylonY = [0, 0, 0];
+        let swimNow = 0, swimT = 0, leanNow = 0, headOut = 0;
+        function stepFloor(dt) {
+            for (let i = 0; i < 3; i++) {
+                const to = vo.sunk ? vo.sunk[i] : (wstate.sunk ? wstate.sunk[i] : 0);
+                sagNow[i] = damp(sagNow[i], to, vo.jolt ? 9 : 2.6, dt);
+                if (Math.abs(sagNow[i] - to) < 0.002) sagNow[i] = to;
+                ringSpin[i] += dt * (0.9 + i * 0.25) * (1 + (vo.race || 0) * 9);
+            }
+            const sw = vo.swim != null ? vo.swim : wstate.swim, ln = vo.lean != null ? vo.lean : wstate.lean;
+            swimNow = damp(swimNow, sw, 1.5, dt); if (Math.abs(swimNow - sw) < 0.002) swimNow = sw;
+            leanNow = damp(leanNow, ln, 1.5, dt); if (Math.abs(leanNow - ln) < 0.0005) leanNow = ln;
+            swimT += dt;
+            headOut = rbeat.active && !rbeat.free ? rbeat.pull || 0 : damp(headOut, 0, 6, dt);
+        }
+        /* the shader's bendAt, for the three things that stand on it */
+        function smooth(a, b, v) { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u); }
+        function sagAt(x, z) {
+            if (!sagNow[0] && !sagNow[1] && !sagNow[2]) return 0;
+            let y = 0;
+            [PYLON1, PYLON2, PYLON3].forEach(function (p, i) {
+                if (sagNow[i]) y -= HOLLOW[i].d * sagNow[i] * (1 - smooth(0.50, HOLLOW[i].r, Math.hypot(x - p[0], z - p[2])));
+            });
+            return y * smooth(0, 1.2, wstate.room.w / 2 - Math.abs(x)) * smooth(0, 1.2, z + wstate.room.d - 2.4);
+        }
+        function floorAt(x, z) {
+            const step = smooth;
+            let y = sagAt(x, z);
+            if (swimNow > 0.001) {
+                const rm = wstate.room;
+                const calm = step(0, 2.4, rm.w / 2 - Math.abs(x)) * step(0, 2.4, z + rm.d - 2.4) * step(0, 2.4, 2.4 - z) * step(1.2, 3.2, Math.hypot(x - TERMINAL[0], z - TERMINAL[2]));
+                y += swimNow * calm * (0.11 * Math.sin(x * 0.85 + z * 0.35 + swimT * 0.9) + 0.08 * Math.sin(z * 0.62 - x * 0.30 - swimT * 0.7));
+            }
+            return y;
+        }
+        /* The hall as it lies: everything in it, turned as one round the spot he
+           stands on. Not a tilt of his head: he looks north and it lies to one
+           side, he looks along the slope and it runs downhill. In the chair he
+           lies over with it, so the monitor stays square to him. */
+        function hallView(view) {
+            const a = HEEL * leanNow * Math.max(1 - seated, headOut);
+            if (Math.abs(a) < 0.0004) return view;
+            return mMul(view, mMul(mMul(mTranslate(cam.x, 0, cam.z), mRotZ(a)), mTranslate(-cam.x, 0, -cam.z)));
+        }
+
+        /* ---------- the exhaust ------------------------------------------
+           One air handler across the hall, hung from the beam between the desk
+           and the partition: a steel box with three fans side by side in its
+           front plate, and a duct from its back into the north wall. Straight
+           on to the chair, so the three can be told apart and counted. The
+           lamp's current is theirs too: on medium and hard, the moment he
+           lights the hall they turn over the wrong way.
+             off    no current
+             back   the wrong way round
+             pull   the right way
+             hard   back, and harder: a repair that made it worse
+             race   back, past their limit, until the breaker goes
+           Which way they blow is seen by the cloth strips on the grilles, and
+           by a pilot lamp over each. With the current on, a cold service light
+           burns inside the box: the blades go round dark against it. The scene only turns them; whether they
+           turn is VoidOS's (world.vent). */
+        const VBOX = { x: 0.52, z: -11.4, w: 4.95, d: 1.0, h: 1.36, gap: 1.6, dia: 1.12 }, PUFFS = 6;
+        const FAN_X = [-1, 0, 1].map(function (k) { return VBOX.x + k * VBOX.gap; });
+        const FAN_V = { off: 0, back: -5.4, pull: 3.4, hard: -12, race: -27 };
+        const FAN_C = { back: [0.95, 0.10, 0.07], pull: [0.22, 1.0, 0.78], hard: [1.0, 0.10, 0.06], race: [1.0, 0.09, 0.05] };
+        /* cold vapour on the floor (medium), soot under the ceiling (hard) */
+        const MIST_C = [0.150, 0.198, 0.232], SOOT_C = [0.138, 0.146, 0.158];
+        function smokeColor() {
+            const c = wstate.mist ? MIST_C : SOOT_C, k = wstate.mist ? 1 : 1 - 0.45 * smokeNow;      // the thicker the soot, the less light in it
+            return [c[0] * k, c[1] * k, c[2] * k];
+        }
+        /* where the box hangs under a ceiling of this height: { y of its middle, scale } */
+        function ventBox(hh) {
+            const k = Math.max(0, Math.min(1, (hh - 0.525 - 1.95) / VBOX.h));
+            return { k: k, y: hh - 0.525 - VBOX.h * k / 2 };
+        }
+        const ventFits = function (zN) { return VBOX.z - VBOX.d - 0.8 > zN; };        // a hall made shorter in the conf
+        const fans = [0, 1, 2].map(function (i) { return { a: i * 0.7, v: 0, puff: i * 0.31, out: 0, mode: "off", lit: 0, lift: 0 }; });
+        let smokeNow = 0;
+        function stepVent(dt) {
+            const to = vo.smoke != null ? vo.smoke : (wstate.smoke || 0);
+            smokeNow = vo.smoke != null ? to : damp(smokeNow, to, 1.4, dt);
+            fans.forEach(function (f, i) {
+                f.mode = (vo.fans && vo.fans[i]) || wstate.vent || "off";
+                /* a heavy wheel: it takes a second to be stopped and turned back */
+                f.v = damp(f.v, FAN_V[f.mode] || 0, f.mode === "race" ? 1.5 : (f.mode === "off" ? 1.1 : 2.6), dt);
+                f.a = (f.a + f.v * dt) % (Math.PI * 2);
+                f.puff += Math.max(-0.9, Math.min(1.2, -f.v * 0.055)) * dt;          // out of the head, or back into it
+                const blows = f.v < -0.6 ? Math.min(1.35, -f.v / 7) : (f.v > 0.6 ? Math.min(1, smokeNow * 3) : 0);
+                f.out = damp(f.out, blows, 1.7, dt);
+                f.lit = damp(f.lit, f.mode === "off" ? 0 : 1, 9, dt);
+                /* the strips: 1 straight out into the hall, 0 hanging, below 0 held to the grille */
+                f.lift = damp(f.lift, f.v < 0 ? Math.min(1, -f.v / 5) : -0.10 * Math.min(1, f.v / 3), 3.2, dt);
+            });
+        }
+        /* the height its edge is at: the lower one of the soot, the upper one of the vapour */
+        function smokeEdge() { return wstate.mist ? -0.55 + 3.30 * smokeNow : hNow + 0.7 + (0.15 - hNow - 0.7) * smokeNow; }
+        /* what is left of a light seen through the smoke (the shader's own sum,
+           once per lamp instead of once per pixel) */
+        function smokeThrough(p) {
+            if (smokeNow < 0.004) return 1;
+            const yl = smokeEdge();
+            let k = 0;
+            for (let i = 0; i < 4; i++) {
+                const u = Math.max(0, Math.min(1, (cam.y + (p[1] - cam.y) * (i + 0.5) * 0.25 - yl + 0.80) / 1.7));
+                k += u * u * (3 - 2 * u) * 0.25;
+            }
+            if (wstate.mist) k = 1 - k;
+            return Math.exp(-Math.hypot(p[0] - cam.x, p[1] - cam.y, p[2] - cam.z) * k * (0.20 + 0.42 * smokeNow));
         }
         let seated = 0, seatTarget = 0, standPose = null;
         /* svc start on a lamp whose power is cut: the bulb catches for
@@ -925,6 +1245,7 @@
             PYLON1[2] = Math.max(northMost, Math.min(southMost, -13.2));
             PYLON2[0] = Math.min(hw - 1.2, 4.8);
             PYLON2[2] = zN + 4.2;                           // behind the partition, before the door
+            NOOK[0] = Math.max(TABLE.sheet, Math.min(TABLE.x1, -hw + 0.4));
         }
         let screenSrc = null, screenTex = null, screenDirty = false;
         /* the thing the anomaly count summons */
@@ -1995,7 +2316,8 @@
            turn of the head and nothing else. Without `dur` a turn takes as
            long as it is wide: 0.65 s for a glance, 1.9 for half a circle.
            Returns the seconds it will take. */
-        function focus(id, dur) {
+        /* where he stands and looks to have a thing in front of him, by its id */
+        function poseAt(id) {
             let eye = [cam.x, EYE_H, cam.z], at;
             if (id === "gauge1" || id === "gauge2") {
                 const g = id === "gauge1" ? GAUGE1 : GAUGE2, into = id === "gauge1" ? 1 : -1;
@@ -2008,15 +2330,35 @@
             } else if (id === "fusebox") {
                 eye = [FUSEBOX[0], EYE_H, 1.05];
                 at = [FUSEBOX[0], 1.20, 2.25];
+            } else if (id === "nook") {
+                /* the end of the table while there is a wall across it; past the
+                   wall, over the sheet, from the side it was drawn from */
+                const open = NOOK[0] < TABLE.sheet + 0.05;
+                eye = open ? [TABLE.sheet + 0.10, EYE_H, TABLE.z + 0.86] : [NOOK[0] + 1.25, EYE_H, TABLE.z + 0.62];
+                at = open ? [TABLE.sheet + 0.04, TABLE.y, TABLE.z + 0.04] : [NOOK[0] - 0.3, 0.40, TABLE.z];         // low: the words go under it
+            } else if (id === "sheet") {                        // bent over it
+                eye = [TABLE.sheet + 0.02, 1.28, TABLE.z + 0.42];
+                at = [TABLE.sheet, TABLE.y, TABLE.z + 0.16];
+            } else if (id === "pane") {                         // up from the stool, at the wall
+                eye = [TABLE.sheet + 0.66, 1.46, TABLE.z + 0.78];
+                at = [-wstate.room.w / 2, 1.74, TABLE.z + 0.02];
+            } else if (id === "lamp") {
+                eye = [TABLE.sheet + 0.14, 1.46, TABLE.z + 0.78];
+                at = [TABLE.sheet - 0.12, 1.02, TABLE.z - 0.20];
             } else if (id === "door") at = [DOOR[0], 1.6, DOOR[2]];
             else {
                 const p = { pylon1: PYLON1, pylon2: PYLON2, pylon3: PYLON3 }[id];
-                if (!p) return 0;
+                if (!p) return null;
                 at = [p[0], 1.45, p[2]];
             }
             const a = beatLookAngles(eye, at);
-            const sec = dur || turnFor(a.yaw);
-            direct({ x: eye[0], y: eye[1], z: eye[2], yaw: a.yaw, pitch: a.pitch }, sec, true);
+            return { x: eye[0], y: eye[1], z: eye[2], yaw: a.yaw, pitch: a.pitch };
+        }
+        function focus(id, dur) {
+            const p = poseAt(id);
+            if (!p) return 0;
+            const sec = dur || turnFor(p.yaw);
+            direct(p, sec, true);
             return sec;
         }
         /* a head, not a turret: the wide turn is slower and has no rush in the middle */
@@ -2287,15 +2629,20 @@
 
             progScene = link(gl, VS_SCENE, FS_SCENE, ["aPos", "aUV"]);
             progGlow  = link(gl, VS_GLOW,  FS_GLOW,  ["aPos", "aUV"]);
+            progPuff  = link(gl, VS_GLOW,  FS_PUFF,  ["aPos", "aUV"]);
             progDust  = link(gl, VS_DUST,  FS_DUST,  ["aPos"]);
             progPost  = link(gl, VS_POST,  FS_POST,  ["aPos", "aUV"]);
 
             bufQuadXY = buffer(gl, QUAD_XY);
             bufQuadXZ = buffer(gl, QUAD_XZ);
             bufCube   = buffer(gl, makeCube());
-            const disc = makeRound(0, 32), ring = makeRound(0.39, 32);
+            const disc = makeRound(0, 32), ring = makeRound(0.39, 32), hoop = makeRound(0.462, 48), wide = makeRound(0.488, 48);
             bufDisc = buffer(gl, disc); discN = disc.length / 5;
             bufRing = buffer(gl, ring); ringN = ring.length / 5;
+            bufHoop = buffer(gl, hoop); hoopN = hoop.length / 5;
+            bufWide = buffer(gl, wide);
+            const sheet = makeSheet(48, 78);
+            bufSheet = buffer(gl, sheet); sheetN = sheet.length / 5;
 
             const dust = [];
             for (let i = 0; i < DUST_N; i++) {
@@ -2387,6 +2734,7 @@
         }
 
         function glow(view, proj, center, size, color, intensity) {
+            if (!pro.active) intensity *= smokeThrough(center);
             gl.useProgram(progGlow.p);
             gl.uniformMatrix4fv(progGlow.u.uProj, false, proj);
             gl.uniformMatrix4fv(progGlow.u.uView, false, view);
@@ -2394,7 +2742,7 @@
             gl.uniform2fv(progGlow.u.uSize, size);
             if (warmK > 0.01 && !pro.active && color[2] >= color[0]) {
                 const top = Math.max(color[0], color[1], color[2]);
-                color = [color[0] + (top - color[0]) * warmK, color[1] + (top * 0.74 - color[1]) * warmK, color[2] + (top * 0.40 - color[2]) * warmK];
+                color = [color[0] + (top - color[0]) * warmK, color[1] + (top * 0.72 - color[1]) * warmK, color[2] + (top * 0.68 - color[2]) * warmK];
             }
             gl.uniform3fv(progGlow.u.uColor, color);
             gl.uniform1f(progGlow.u.uIntensity, intensity);
@@ -2648,7 +2996,7 @@
                 }
                 gait.y = damp(gait.y, BOB_AMP * (1 + 0.8 * gait.run) * Math.sin(Math.PI * gait.phase) * gait.k, 6 + 4 * gait.run, dt);
                 gait.breath += dt * BREATH_W;
-                cam.y = EYE_H + gait.y + Math.sin(gait.breath) * 0.005;
+                cam.y = EYE_H + gait.y + Math.sin(gait.breath) * 0.005 + sagAt(cam.x, cam.z);
                 cam.bobPitch = -0.008 * gait.k + Math.sin(gait.breath + 0.9) * 0.006;
                 /* The room is the room. Nothing in here should be able to put
                    the eye through the ceiling slab or under the grid — today
@@ -2691,7 +3039,8 @@
             resize();
             const w = canvas.width, h = canvas.height;
             const proj = mPerspective(cam.fov, w / h, 0.05, 90);
-            const view = mView([cam.x, cam.y, cam.z], cam.yaw, cam.pitch + cam.bobPitch, cam.roll);
+            const straight = mView([cam.x, cam.y, cam.z], cam.yaw, cam.pitch + cam.bobPitch, cam.roll);
+            const view = pro.active || cut.active || bridge.active ? straight : hallView(straight);
             const gAmt = opts.glitch != null ? opts.glitch : 0.6;
 
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -2704,12 +3053,18 @@
             gl.uniform1f(progScene.u.uTime, t);
             gl.uniform1f(progScene.u.uWarm, pro.active ? 0 : warmK);
             gl.uniform1f(progScene.u.uPaper, 0);
+            gl.uniform1f(progScene.u.uBare, pro.active || cut.active ? 0 : bareNow(t));
             gl.uniform1f(progScene.u.uGlitch, gAmt);
             gl.uniform1f(progScene.u.uWake, 0.25 + 0.75 * wake);
             gl.uniform3f(progScene.u.uCam, cam.x, cam.y, cam.z);
             gl.uniform3f(progScene.u.uLampA, TERMINAL[0], 1.15, TERMINAL[2]);
             gl.uniform3f(progScene.u.uLampB, DOOR[0], 1.6, DOOR[2]);
             gl.uniform1f(progScene.u.uFogD, vo.fog != null ? vo.fog : wstate.fog);
+            gl.uniform1f(progScene.u.uSmoke, pro.active || cut.active ? 0 : smokeNow);
+            gl.uniform1f(progScene.u.uSmokeTop, hNow);
+            gl.uniform1f(progScene.u.uSmokeLow, wstate.mist ? 1 : 0);
+            gl.uniform1f(progScene.u.uFlow, pro.active || cut.active ? 0 : swimNow);
+            gl.uniform3fv(progScene.u.uSmokeCol, smokeColor());
             gl.uniform1f(progScene.u.uCorrupt, Math.min(1, wstate.corruption / 100));
             gl.uniform3f(progScene.u.uLampTint, 1, 1, 1);
             gl.uniform3f(progScene.u.uL0, TERMINAL[0], 1.15, TERMINAL[2]);
@@ -2781,7 +3136,20 @@
             const edgeZ = zN + 0.15;
             gl.uniform1f(progScene.u.uFloorEdgeZ, edgeZ);
 
-            drawSolid(mMul(mTranslate(0, 0, 0), mScale(120, 1, 120)), 0, null, bufQuadXZ, 6);
+            /* flat, it is one sheet out into the fog; bent, it is the hall's own */
+            [PYLON1, PYLON2, PYLON3].forEach(function (p, i) {
+                pylonY[i] = floorAt(p[0], p[2]);
+                gl.uniform3f(progScene.u["uHold" + i], p[0], p[2], Math.min(1.5, ringLevel(i)) * (vo.rings ? 1 : 0.6) + 1.4 * (vo.flare ? vo.flare[i] : 0) + 1.6 * (vo.strain ? vo.strain[i] : 0));
+            });
+            if (swimNow || sagNow[0] || sagNow[1] || sagNow[2]) {
+                const U = progScene.u;
+                [PYLON1, PYLON2, PYLON3].forEach(function (p, i) { gl.uniform4f(U["uSag" + i], p[0], p[2], HOLLOW[i].r, HOLLOW[i].d * sagNow[i]); });
+                gl.uniform4f(U.uSwim, swimNow, swimT, TERMINAL[0], TERMINAL[2]);
+                gl.uniform3f(U.uHall, hw, zN, zS);
+                gl.uniform1f(U.uBend, 1);
+                drawSolid(mMul(mTranslate(0, 0, (zN + zS) / 2), mScale(rm.w + 0.3, 1, rm.d + 0.3)), 0, null, bufSheet, sheetN);
+                gl.uniform1f(U.uBend, 0);
+            } else drawSolid(mMul(mTranslate(0, 0, 0), mScale(120, 1, 120)), 0, null, bufQuadXZ, 6);
 
             const wallC = [0.085, 0.10, 0.115];
             const paper = function (k) { gl.uniform1f(progScene.u.uPaper, k); };
@@ -2800,7 +3168,9 @@
                       [0.05, 0.06, 0.07], bufCube, 36);
             paper(0);
             drawCeiling(t, view, proj, rm, hw, zN, zS, hh);
+            drawFans(t, zN, hh);
             drawFusebox(zS, hh);
+            drawNook(t, zS, hw);
             paper(2);
 
             /* north wall, split around the doorway so the door reads as a
@@ -2840,16 +3210,24 @@
             /* the two pylons — always physically there, dark until started */
             [[PYLON1, lv1 > 0.3],
              [PYLON2, lv2 > 0.3 && (vo.lamp2 != null || wstate.lamps.lamp2 || lampFailT.lamp2 > 0)],
-             [PYLON3, wstate.lamps.lamp0]].forEach(function (p) {
-                const pos = p[0], on = p[1];
-                drawSolid(mMul(mTranslate(pos[0], 1.30, pos[2]), mScale(0.26, 2.60, 0.26)), 1,
+             [PYLON3, wstate.lamps.lamp0]].forEach(function (p, i) {
+                const pos = p[0], on = p[1], y = pylonY[i];
+                drawSolid(mMul(mTranslate(pos[0], 1.30 + y, pos[2]), mScale(0.26, 2.60, 0.26)), 1,
                           [0.10, 0.12, 0.14], bufCube, 36);
-                drawSolid(mMul(mTranslate(pos[0], 0.06, pos[2]), mScale(0.78, 0.12, 0.78)), 1,
+                drawSolid(mMul(mTranslate(pos[0], 0.06 + y, pos[2]), mScale(0.78, 0.12, 0.78)), 1,
                           [0.08, 0.10, 0.11], bufCube, 36);
                 if (on) {
-                    drawSolid(mMul(mTranslate(pos[0], 2.66, pos[2]), mScale(0.42, 0.42, 0.42)), 3,
+                    drawSolid(mMul(mTranslate(pos[0], 2.66 + y, pos[2]), mScale(0.42, 0.42, 0.42)), 3,
                               null, bufCube, 36);
                 }
+                /* the collar its ring comes out of, and the lamp in the collar:
+                   lit with the ring, blinking for as long as there is none */
+                const c = collarLight(i, t);
+                [-1, 1].forEach(function (k) {
+                    drawSolid(mMul(mTranslate(pos[0], 1.45 + y + k * 0.055, pos[2]), mScale(0.37, 0.05, 0.37)), 1, [0.15, 0.16, 0.17], bufCube, 36);
+                });
+                drawSolid(mMul(mTranslate(pos[0], 1.45 + y, pos[2]), mScale(0.33, 0.06, 0.33)), 1,
+                          [0.03 + 2.4 * c[0], 0.03 + 2.4 * c[1], 0.03 + 2.4 * c[2]], bufCube, 36);
             });
 
             /* The two wall instruments, flush on their walls and unlit until
@@ -3095,21 +3473,22 @@
                  0.10 * (0.35 + 0.65 * wake));
             /* the fuse box's own pilot light */
             glow(view, proj, [FUSEBOX[0] + 0.21, 1.83, 2.10], [0.42, 0.42], [1.0, 0.55, 0.18], 0.34 + 0.10 * Math.sin(t * 2.1));
+            glowNook(view, proj, t, hw);
             /* the overhead lamp's duty glow (drawCeiling), barely there */
             glow(view, proj, [1.1, hNow - 0.84, -4.9], [0.75, 0.45], [1.0, 0.55, 0.25],
                  0.16 + 0.04 * Math.sin(t * 1.3));
             if (lv1 > 0.05) {
                 const k1 = Math.min(2.2, lv1 / 0.85);
-                glow(view, proj, [PYLON1[0], 2.66, PYLON1[2]], [3.0, 3.0], [0.45, 0.9, 1.0], 0.55 * k1);
+                glow(view, proj, [PYLON1[0], 2.66 + pylonY[0], PYLON1[2]], [3.0, 3.0], [0.45, 0.9, 1.0], 0.55 * k1);
                 /* the light standing in the fog: a wide soft cone around the
                    head, as thick as the fog is (it goes with the fans) */
                 const fogNow = vo.fog != null ? vo.fog : wstate.fog;
                 glow(view, proj, [PYLON1[0], 1.9, PYLON1[2]], [9.0, 6.5], [0.40, 0.78, 0.95],
                      Math.min(0.32, fogNow * 1.6) * Math.min(1.4, k1));
-                if (wstate.lamps.lamp1 && wstate.lamps.lamp0) glow(view, proj, [PYLON3[0], 2.66, PYLON3[2]], [2.2, 2.2], [1.0, 0.78, 0.5], 0.35);
+                if (wstate.lamps.lamp1 && wstate.lamps.lamp0) glow(view, proj, [PYLON3[0], 2.66 + pylonY[2], PYLON3[2]], [2.2, 2.2], [1.0, 0.78, 0.5], 0.35);
             }
             if (lv2 > 0.05 && (vo.lamp2 != null || wstate.lamps.lamp2)) {
-                glow(view, proj, [PYLON2[0], 2.66, PYLON2[2]], [3.0, 3.0], [0.45, 0.9, 1.0], 0.55 * Math.min(2.2, lv2 / 0.85));
+                glow(view, proj, [PYLON2[0], 2.66 + pylonY[1], PYLON2[2]], [3.0, 3.0], [0.45, 0.9, 1.0], 0.55 * Math.min(2.2, lv2 / 0.85));
             }
             /* the arc behind the partition: its glare over the top edge */
             if (kn > 0.01) {
@@ -3118,27 +3497,31 @@
             }
             /* the anchor rings: a band of light round each pylon's waist */
             [PYLON1, PYLON2, PYLON3].forEach(function (p, i) {
-                const lv = ringLevel(i);
-                if (lv < 0.01) return;
-                const spin = t * (0.9 + i * 0.25);
-                for (let j = 0; j < 10; j++) {
-                    const a = spin + j * Math.PI / 5;
-                    glow(view, proj, [p[0] + Math.cos(a) * 0.44, 1.45, p[2] + Math.sin(a) * 0.44], [0.2, 0.2], [0.45, 0.92, 1.0], 0.9 * lv);
+                const y = 1.45 + pylonY[i], lv = ringLevel(i);
+                if (lv > 0.01) ringOf(view, proj, p[0], y, p[2], 0.44, ringSpin[i], lv);
+                /* torn off: the same ring, thrown wide and up, going out */
+                if (vo.torn != null && vo.torn < 1 && vo.tore[i]) {
+                    const u = vo.torn;
+                    ringOf(view, proj, p[0], y + 0.9 * u, p[2], 0.44 + 1.9 * (1 - (1 - u) * (1 - u)), ringSpin[i], 1.5 * (1 - u));
                 }
-                glow(view, proj, [p[0], 1.45, p[2]], [1.6, 1.0], [0.40, 0.85, 1.0], 0.3 * lv);
+                /* no ring: the lamp in its collar, on the side he is on, or the
+                   depth test eats it */
+                const c = lv > 0.05 ? 0 : faultBeat(t, i);
+                if (c > 0.01) {
+                    const ox = cam.x - p[0], oz = cam.z - p[2], d = Math.hypot(ox, oz) || 1;
+                    const at = [p[0] + ox / d * 0.36, y, p[2] + oz / d * 0.36], k = faultColor(), far = farther(p[0], p[2]);
+                    glow(view, proj, at, [0.62 * far, 0.40 * far], k, 0.80 * c);
+                    glow(view, proj, at, [2.2 * far, 1.5 * far], k, 0.26 * c);
+                }
+                /* the moment it catches, and the moment it tears */
+                const fl = vo.flare ? vo.flare[i] : 0;
+                if (fl > 0.01) {
+                    glow(view, proj, [p[0], y, p[2]], [7.0, 1.1], [0.55, 0.95, 1.0], 0.95 * fl);
+                    glow(view, proj, [p[0], y, p[2]], [3.6, 3.6], [0.35, 0.85, 1.0], 0.55 * fl);
+                }
             });
-            /* the anchors stage: an amber fault lamp pulsing on all three */
-            const fault = vo.fault != null ? vo.fault : (wstate.fault ? 1 : 0);
-            if (fault > 0) {
-                const beat = fault * (0.55 + 0.45 * Math.sin(t * 3.2));
-                [PYLON1, PYLON2, PYLON3].forEach(function (p) {
-                    /* in front of the column on his side, or the depth test eats it */
-                    const dx = cam.x - p[0], dz = cam.z - p[2], d = Math.hypot(dx, dz) || 1;
-                    const at = [p[0] + dx / d * 0.62, 1.85, p[2] + dz / d * 0.62];
-                    glow(view, proj, at, [0.34, 0.34], [1.0, 0.62, 0.08], 0.95 * beat);
-                    glow(view, proj, at, [1.3, 0.9], [1.0, 0.55, 0.05], 0.28 * beat);
-                });
-            }
+            /* a name the hall never had: a ring closes where there is no pylon */
+            if (vo.seek) ringOf(view, proj, vo.seek[0], 1.45, vo.seek[2], vo.seek[3], t * 2.2, vo.seek[4]);
             /* the interlock: a red strobe over the partition while the rams work */
             if (vo.strobe > 0 && Math.sin(t * 38) > 0.2) {
                 glow(view, proj, [0, 1.3, zN + 5.4], [rm.w * 0.9, 3.2], [1.0, 0.16, 0.10], 0.42 * vo.strobe);
@@ -3155,15 +3538,15 @@
                 glow(view, proj, [dx + 1.05 + leaf * 1.32, 2.95, dz + 0.24], [0.28, 0.28], bc, 0.9);
                 glow(view, proj, [dx - 1.05 - leaf * 1.32, 2.95, dz + 0.24], [0.28, 0.28], bc, 0.9);
             }
-            if (vo.pulse != null) {
-                [PYLON1, PYLON2].forEach(function (to) {
-                    for (let i = 0; i < 5; i++) {
-                        const k = vo.pulse - i * 0.045;
-                        if (k < 0) continue;
-                        glow(view, proj, [PYLON3[0] + (to[0] - PYLON3[0]) * k, 0.55 + Math.sin(k * Math.PI) * 1.5,
-                                          PYLON3[2] + (to[2] - PYLON3[2]) * k], [0.7 - i * 0.1, 0.7 - i * 0.1], [0.2, 0.95, 1.0], 1.0 - i * 0.17);
-                    }
-                });
+            /* his code on its way from the terminal to the pylon it names */
+            if (vo.pulse) {
+                const to = [PYLON1, PYLON2, PYLON3][vo.pulse.to], ty = 1.45 + pylonY[vo.pulse.to];
+                for (let i = 0; i < 5; i++) {
+                    const k = vo.pulse.k - i * 0.045;
+                    if (k < 0) continue;
+                    glow(view, proj, [TERMINAL[0] + (to[0] - TERMINAL[0]) * k, 1.1 + (ty - 1.1) * k + Math.sin(k * Math.PI) * 0.9,
+                                      TERMINAL[2] + (to[2] - TERMINAL[2]) * k], [0.7 - i * 0.1, 0.7 - i * 0.1], [0.2, 0.95, 1.0], 1.0 - i * 0.17);
+                }
             }
             const doorOpen = wstate.door === "open";
             /* An additive billboard 5.2 x 6.4 metres across is a floodlight
@@ -3194,6 +3577,8 @@
                 drawSolid(mMul(mMul(mTranslate(ent.x, 1.05, ent.z), mRotY(eyaw)),
                                mScale(1.05, 2.10, 1)), 4, null, bufQuadXY, 6);
             }
+
+            drawSmoke(t, view, proj, zN, hNow, lv1);
 
             gl.useProgram(progDust.p);
             gl.uniformMatrix4fv(progDust.u.uProj, false, proj);
@@ -3230,6 +3615,7 @@
             gl.uniform1f(progPost.u.uFlash, flash);
             gl.uniform1f(progPost.u.uFade, Math.max(cut.fade, pro.fade, bridge.fade));
             gl.uniform1f(progPost.u.uWarm, pro.active ? pro.warm : 0);
+            gl.uniform1f(progPost.u.uMood, (opts.mood || 0) * (opts.mood < 0 && !pro.active ? 1 - 0.8 * warmK : 1));      // daybreak takes the moon out
             if (progPost.u.uAberr) gl.uniform1f(progPost.u.uAberr,
                 pro.active ? Math.min(1, pro.warm * 0.22 + 0.8 * Math.max(0, 1 - pro.wakeT / PRO_WAKE)) : (wk.active ? Math.max(0, 1 - wk.t / 4) * 0.6 : 0));
             if (progPost.u.uVigX) gl.uniform1f(progPost.u.uVigX,
@@ -3289,6 +3675,281 @@
             });
         }
 
+        /* the cable from the fuse box, the way its arrow points: along the south
+           wall, round the corner, and into the wall over the table's foot. What
+           is behind the wall is drawn too, the wall hides it */
+        function drawNook(t, zS, hw) {
+            const T = TABLE, box = function (x, y, z, w, h, d, c) { drawSolid(mMul(mTranslate(x, y, z), mScale(w, h, d)), 1, c, bufCube, 36); };
+            const wire = [0.20, 0.215, 0.225], clip = [0.44, 0.47, 0.48], wood = [0.40, 0.385, 0.375], leg = [0.22, 0.23, 0.24];
+            const zc = zS - 0.21, xc = -T.was + 0.42, zt = T.z + 0.62;
+            box(FUSEBOX[0], 0.58, zS - 0.19, 0.055, 1.02, 0.05, wire);
+            box((FUSEBOX[0] + xc) / 2, 0.075, zc, FUSEBOX[0] - xc, 0.055, 0.055, wire);
+            for (let x = FUSEBOX[0] - 0.9; x > xc; x -= 1.7) box(x, 0.08, zc, 0.07, 0.10, 0.09, clip);
+            box(xc, 0.075, (zc + zt) / 2, 0.055, 0.055, zc - zt, wire);
+            box(xc, 0.08, 0.6, 0.09, 0.10, 0.07, clip);
+            box((xc + T.x0) / 2, 0.075, zt, xc - T.x0, 0.055, 0.055, wire);                 // through the wall
+            box(T.x0 + 0.03, 0.075, (zt + T.z - 0.34) / 2, 0.055, 0.055, zt - T.z + 0.34, wire);
+            box(T.x0 + 0.03, 0.42, T.z - 0.34, 0.045, 0.72, 0.045, wire);
+            drawPane(hw);
+
+            /* the table: a board on four legs and a rail between them */
+            const mid = (T.x0 + T.x1) / 2, len = T.x1 - T.x0;
+            box(mid, T.y - 0.03, T.z, len, 0.05, T.w, wood);
+            box(mid, T.y - 0.11, T.z, len - 0.16, 0.10, T.w - 0.14, leg);
+            [T.x0 + 0.09, T.x1 - 0.09].forEach(function (x) {
+                [-1, 1].forEach(function (k) { box(x, (T.y - 0.06) / 2, T.z + k * (T.w / 2 - 0.07), 0.06, T.y - 0.06, 0.06, leg); });
+            });
+            /* on the end that shows: a scrap he tried the window on, and the pen */
+            const flat = function (x, z, w, h, turn, tex, lit) {
+                gl.uniform1f(progScene.u.uWarm, warmK * 0.22);          // paper stays paper
+                drawSign(mMul(mMul(mMul(mTranslate(x, T.y + 0.002, z), mRotY(turn)), mRotX(-Math.PI / 2)), mScale(w, h, 1)), tex, lit, 0);
+                gl.uniform1f(progScene.u.uWarm, warmK);
+            };
+            const lit = 0.34 + 0.20 * warmK;
+            flat(-7.84, T.z - 0.12, 0.42, 0.30, -0.12, scrapTex(), lit);             // half of it is in the wall
+            drawSolid(mMul(mMul(mTranslate(-7.60, T.y + 0.012, T.z + 0.17), mRotY(0.5)), mScale(0.17, 0.014, 0.014)), 1, [0.16, 0.30, 0.52], bufCube, 36);
+            if (hw < T.was + 0.3) return;
+
+            /* where the wall used to stand: a pale line across the floor */
+            const zN = -wstate.room.d + 2.4;
+            [-1, 1].forEach(function (k) { box(k * T.was, 0.004, (zN + zS) / 2, 0.30, 0.008, wstate.room.d, [0.105, 0.115, 0.125]); });
+            /* the lamp he left her, a stool, and the sheet */
+            const lx = T.x0 + 0.13, lz = T.z - 0.27;
+            box(lx, T.y + 0.012, lz, 0.17, 0.024, 0.17, leg);
+            drawSolid(mMul(mMul(mTranslate(lx, T.y + 0.20, lz), mRotZ(-0.18)), mScale(0.022, 0.38, 0.022)), 1, clip, bufCube, 36);
+            drawSolid(mMul(mMul(mTranslate(lx + 0.15, T.y + 0.42, lz + 0.06), mRotZ(-0.35)), mScale(0.30, 0.020, 0.022)), 1, clip, bufCube, 36);
+            drawSolid(mMul(mMul(mTranslate(lx + 0.29, T.y + 0.36, lz + 0.10), mRotZ(-0.12)), mScale(0.17, 0.09, 0.15)), 1, leg, bufCube, 36);
+            drawSolid(mMul(mTranslate(lx + 0.29, T.y + 0.308, lz + 0.10), mScale(0.10, 0.016, 0.09)), 1,
+                      warmK > 0.02 ? [2.2 * warmK, 1.9 * warmK, 1.85 * warmK] : [0.05, 0.05, 0.06], bufCube, 36);
+            box(T.stool[0], 0.45, T.stool[1], 0.34, 0.04, 0.34, wood);
+            [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) { box(T.stool[0] + k[0] * 0.13, 0.215, T.stool[1] + k[1] * 0.13, 0.035, 0.43, 0.035, leg); });
+            flat(T.sheet, T.z + 0.05, 0.44, 0.60, 0.03, sheetTex(), 0.30 + 0.40 * warmK + 0.12 * sheet.day);
+        }
+        /* its lights, with the other glows. Before the wall is moved the lamp
+           shows round the table's end: there is something lit in there */
+        function glowNook(view, proj, t, hw) {
+            const T = TABLE, on = warmK, blink = (t * 0.45) % 1 < 0.5 ? 1 : 0.25;
+            const ice = [0.62, 0.86, 1.0];
+            glow(view, proj, [-T.was + 0.42, 0.13, T.z + 0.62], [0.16, 0.16], ice, 0.55 * blink);
+            /* the end that shows catches a little cold light, less of it the
+               less the difficulty tells: that is how it is seen from the desk */
+            glow(view, proj, [T.x1 - 0.12, T.y + 0.10, T.z], [1.30, 0.95], ice, (0.62 - 0.22 * (opts.mood || 0)) * (1 - 0.6 * on));
+            /* the wall on its way: it scrapes along the floor */
+            if (roomGo && !vo.holdRoom && roomGo.t > 0) for (let i = 0; i < 9; i++) {
+                const f = prand(i * 7 + Math.floor(t * 24), 3);
+                if (f > 0.45) glow(view, proj, [-hw + 0.12, 0.05 + 0.05 * f, 1.6 - i * 1.15 - f * 0.8], [0.7 + 0.9 * f, 0.22 + 0.24 * f], [0.75, 0.92, 1.0], 2.4 * f);
+            }
+            /* daylight, colder than the lamp: round the window, on the sheet
+               under it, and its four panes on the floor past the table */
+            const day = sheet.day * (1 - smooth(14, 26, hw) * 0.4), noon = [0.94, 0.94, 0.93];
+            if (day > 0.01) {
+                if (hw > 9.4) glow(view, proj, [T.sheet - 0.16, T.y + 0.10, T.z + 0.06], [1.4, 0.9], noon, 0.27 * day);
+                gl.useProgram(progScene.p);
+                gl.uniform1f(progScene.u.uWarm, 0);
+                /* on the wall itself and behind the glass: a billboard here would be cut by the concrete */
+                drawSign(mMul(mMul(mTranslate(-hw + 0.158, PANE.y - 0.1, PANE.z), mRotY(Math.PI / 2)), mScale(6.2, 5.6, 1)), haloTex(), 0.34 * day, 0);
+                drawSign([0, 0, -PANE.w * 1.05, 0,  2.6, 0, 0.55, 0,  0, 1, 0, 0,  -hw + 4.5, 0.02, PANE.z + 0.35, 1], patchTex(), 0.46 * day, 0);
+                gl.uniform1f(progScene.u.uWarm, warmK);
+            }
+            if (on < 0.02) return;
+            if (hw < T.was + 0.3) {
+                glow(view, proj, [-hw + 0.17, T.y + 0.05, T.z], [0.30, 0.95], [1.0, 0.86, 0.84], 0.55 * on);
+                return;
+            }
+            const lx = T.x0 + 0.42, lz = T.z - 0.17;
+            if (hw > 9.4) {
+                glow(view, proj, [lx, T.y + 0.30, lz], [0.42, 0.42], [1.0, 0.90, 0.88], 0.75 * on);
+                glow(view, proj, [T.sheet, T.y + 0.14, T.z], [1.5, 1.1], [1.0, 0.84, 0.82], 0.30 * on);
+            }
+        }
+
+        /* ---- the page ---------------------------------------------------------
+           A room in ballpoint on squared paper, looking at the wall this table
+           stands against: the table, a lamp, a stool, the door on the right.
+           It is the hall. Four corner marks keep the place of the window;
+           sheet.k draws it in, stroke by stroke: the frame, a breath, the bars
+           and the sill. Then the same crooked window is in the wall over the
+           table, and sheet.day is the light behind it coming up. */
+        const SHEET_W = 440, SHEET_H = 600, INK = "rgba(38,62,140,";
+        const PANE = { y: 1.90, z: TABLE.z, w: 1.34, h: 1.42 };
+        const sheet = { k: 0, t: 0, dur: 0, day: 0, shown: "" };
+        function paneDraw(sec) { sheet.k = sheet.t = sheet.day = 0; sheet.dur = Math.max(0.1, sec || 5); }
+        function paneFinish() { sheet.k = 1; sheet.dur = 0; }
+        function stepPane(dt) {
+            if (sheet.dur) {
+                const u = sheet.t = Math.min(1, sheet.t + dt / sheet.dur);          // the frame, a breath, the rest
+                sheet.k = u < 0.44 ? u / 0.88 : u < 0.56 ? 0.5 : 0.5 + (u - 0.56) / 0.88;
+                if (u >= 1) { sheet.k = 1; sheet.dur = 0; }
+                return;
+            }
+            const to = sheet.k >= 1 ? 1 : 0;
+            sheet.day = Math.abs(to - sheet.day) < 0.004 ? to : damp(sheet.day, to, 0.95, dt);
+        }
+        function squared(g, w, h, cell, paper, rule) {
+            g.fillStyle = paper; g.fillRect(0, 0, w, h);
+            g.strokeStyle = rule || "rgba(96,128,160,0.34)"; g.lineWidth = rule ? 2.5 : 1;
+            g.beginPath();
+            for (let x = cell; x < w; x += cell) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); }
+            for (let y = cell; y < h; y += cell) { g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); }
+            g.stroke();
+        }
+        /* a ballpoint line: the same curve twice, never quite the same */
+        function pen(g, pts, a, lw, k, seed) {
+            k = k == null ? 1 : k;
+            if (k <= 0) return;
+            for (let pass = 0; pass < 2; pass++) {
+                g.strokeStyle = INK + a * (pass ? 0.55 : 1) + ")"; g.lineWidth = lw; g.lineCap = g.lineJoin = "round";
+                g.beginPath();
+                const n = Math.max(2, Math.ceil((pts.length - 1) * k) + 1);
+                for (let i = 0; i < n && i < pts.length; i++) {
+                    const x = pts[i][0] + (prand(i + pass * 31, seed || 1) - 0.5) * 2.4, y = pts[i][1] + (prand(i + pass * 17, (seed || 1) + 2) - 0.5) * 2.4;
+                    if (i) g.lineTo(x, y); else g.moveTo(x, y);
+                }
+                g.stroke();
+            }
+        }
+        function curve(x0, y0, cx, cy, x1, y1, n) {
+            const out = [];
+            for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; out.push([v * v * x0 + 2 * v * u * cx + u * u * x1, v * v * y0 + 2 * v * u * cy + u * u * y1]); }
+            return out;
+        }
+        /* the window as he draws it, w by h round x, y: the left corner higher
+           than the right one, the sill off to one side. k as sheet.k */
+        function crooked(x, y, w, h) {
+            return [[x - w * 0.50, y - h * 0.53], [x + w * 0.49, y - h * 0.455], [x + w * 0.47, y + h * 0.49], [x - w * 0.48, y + h * 0.47]];
+        }
+        function between(a, b, u) { return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
+        function stroke(a, b, n) { const out = []; for (let i = 0; i <= n; i++) out.push(between(a, b, i / n)); return out; }
+        function frameOf(g, x, y, w, h, lw, k, seed) {
+            const c = crooked(x, y, w, h), part = function (a, b) { return Math.max(0, Math.min(1, (k - a) / (b - a))); };
+            pen(g, stroke(c[3], c[0], 7), 0.95, lw, part(0, 0.13), seed);
+            pen(g, stroke(c[0], c[1], 7), 0.95, lw, part(0.13, 0.26), seed + 1);
+            pen(g, stroke(c[1], c[2], 7), 0.95, lw, part(0.26, 0.38), seed + 2);
+            pen(g, stroke(c[2], c[3], 7), 0.95, lw, part(0.38, 0.50), seed + 3);
+            pen(g, stroke(between(c[0], c[1], 0.52), between(c[3], c[2], 0.49), 7), 0.9, lw * 0.85, part(0.50, 0.64), seed + 4);
+            pen(g, stroke(between(c[0], c[3], 0.44), between(c[1], c[2], 0.47), 7), 0.9, lw * 0.85, part(0.64, 0.77), seed + 5);
+            return c;
+        }
+        function scrapTex() {
+            return signTex("scrap", 420, 300, function (g, w, h) {
+                squared(g, w, h, 20, "#c3cccf");
+                [[250, 66, 58, 62], [338, 96, 66, 74], [228, 178, 60, 70], [330, 218, 74, 78], [120, 88, 62, 66], [110, 214, 70, 76]].forEach(function (m, i) {
+                    frameOf(g, m[0], m[1], m[2], m[3], 2.2, i % 3 === 2 ? 0.64 : 1, 40 + i * 9);
+                    const a = m[2] * 0.72, b = m[3] * 0.62;                                                  // no, not like that
+                    pen(g, stroke([m[0] - a, m[1] - b], [m[0] + a, m[1] + b], 5), 0.85, 2.6, 1, 90 + i);
+                    pen(g, stroke([m[0] + a, m[1] - b * 0.9], [m[0] - a, m[1] + b * 0.95], 5), 0.85, 2.6, 1, 120 + i);
+                });
+            });
+        }
+        function sheetTex() {
+            const now = [sheet.k.toFixed(2), opts.labels && opts.labels.sheet].join();
+            if (now === sheet.shown && signs["sign:sheet"]) return signs["sign:sheet"];
+            sheet.shown = now;
+            return signPaint("sign:sheet", SHEET_W, SHEET_H, paintSheet);
+        }
+        function paintSheet(g, w, h) {
+            squared(g, w, h, 22, "#ccd4d6");
+            /* x -1…1 across, y 0…1 up, d 0…1 away: one vanishing point */
+            const at = function (x, y, d) { const s = 1 / (1 + d * 0.515); return [220 + 184 * x * s, 240 + (232 - 404 * y) * s]; };
+            const line = function (a, b, alpha, lw, seed) { pen(g, stroke(at.apply(null, a), at.apply(null, b), 9), alpha, lw, 1, seed); };
+            for (let i = 1; i < 10; i++) line([-1 + i * 0.2, 0, 0], [-1 + i * 0.2, 0, 1], 0.26, 1.2, 200 + i);          // the floor, square by square
+            for (let i = 1; i < 6; i++) line([-1, 0, i / 6], [1, 0, i / 6], 0.26, 1.2, 220 + i);
+            [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (c, i, all) {
+                const n = all[(i + 1) % 4];
+                line([c[0], c[1], 1], [n[0], n[1], 1], 0.8, 2.3, 230 + i);
+                line([c[0], c[1], 0], [c[0], c[1], 1], 0.8, 2.3, 236 + i);
+                line([c[0], c[1], 0], [n[0], n[1], 0], 0.55, 2, 242 + i);
+            });
+            /* the door, on the right */
+            line([1, 0, 0.34], [1, 0.62, 0.34], 0.8, 2.2, 250); line([1, 0.62, 0.34], [1, 0.62, 0.70], 0.8, 2.2, 251); line([1, 0.62, 0.70], [1, 0, 0.70], 0.8, 2.2, 252);
+            line([1, 0.30, 0.42], [1, 0.30, 0.46], 0.9, 3.4, 253);
+            /* the table, end to the wall; on it the lamp and this same sheet */
+            const T = 0.235, L = -0.20, R = 0.20, N = 0.42, F = 0.98;
+            const top = [at(L, T, N), at(R, T, N), at(R, T, F), at(L, T, F)];
+            g.fillStyle = "rgba(204,212,214,0.94)"; g.beginPath(); top.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.fill();
+            line([L, T, N], [R, T, N], 0.9, 2.4, 260); line([R, T, N], [R, T, F], 0.9, 2.4, 261); line([R, T, F], [L, T, F], 0.7, 2, 262); line([L, T, F], [L, T, N], 0.9, 2.4, 263);
+            line([L + 0.015, T, N], [L + 0.015, 0, N], 0.9, 2.4, 264); line([R - 0.015, T, N], [R - 0.015, 0, N], 0.9, 2.4, 265);
+            line([L + 0.015, T - 0.03, 0.9], [L + 0.015, 0, 0.9], 0.45, 1.8, 266); line([R - 0.015, T - 0.03, 0.9], [R - 0.015, 0, 0.9], 0.45, 1.8, 267);
+            const S = [[-0.12, T, 0.54], [0.05, T, 0.54], [0.05, T, 0.78], [-0.12, T, 0.78]];
+            S.forEach(function (q, i) { line(q, S[(i + 1) % 4], 0.75, 1.5, 270 + i); });
+            line([0.135, T, 0.90], [0.135, T + 0.13, 0.90], 0.9, 2.4, 276); line([0.135, T + 0.13, 0.90], [0.07, T + 0.155, 0.88], 0.9, 2.4, 277);
+            const hood = at(0.055, T + 0.145, 0.88);
+            pen(g, [[hood[0] - 13, hood[1] + 9], [hood[0] - 6, hood[1] - 5], [hood[0] + 6, hood[1] - 5], [hood[0] + 13, hood[1] + 9], [hood[0] - 13, hood[1] + 9]], 0.95, 2.4, 1, 278);
+            for (let i = -1; i < 2; i++) pen(g, [[hood[0] + i * 9, hood[1] + 13], [hood[0] + i * 15, hood[1] + 22]], 0.7, 1.6, 1, 280 + i);
+            /* the stool */
+            line([-0.42, 0.14, 0.50], [-0.28, 0.14, 0.50], 0.85, 2.2, 284); line([-0.42, 0.14, 0.62], [-0.28, 0.14, 0.62], 0.7, 1.8, 285);
+            line([-0.42, 0.14, 0.50], [-0.42, 0.14, 0.62], 0.85, 2, 286); line([-0.28, 0.14, 0.50], [-0.28, 0.14, 0.62], 0.85, 2, 287);
+            line([-0.41, 0.14, 0.50], [-0.42, 0, 0.50], 0.85, 2, 288); line([-0.29, 0.14, 0.50], [-0.28, 0, 0.50], 0.85, 2, 289);
+
+            /* the window: four corner marks until it is there */
+            const X = 220, Y = 208, W = 104, H = 108, k = sheet.k, hold = Math.max(0, 1 - k * 3);
+            g.strokeStyle = INK + (0.10 + 0.75 * hold) + ")"; g.lineWidth = 2.4;
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+                const x = X + c[0] * W / 2, y = Y + c[1] * H / 2;
+                g.beginPath(); g.moveTo(x - c[0] * 20, y); g.lineTo(x, y); g.lineTo(x, y - c[1] * 20); g.stroke();
+            });
+            if (k > 0) {
+                const q = crooked(X, Y, W, H), day = smooth(0.80, 1, k);
+                if (day > 0) {
+                    g.fillStyle = "rgba(246,250,252," + 0.85 * day + ")";
+                    g.beginPath(); q.forEach(function (c, i) { if (i) g.lineTo(c[0], c[1]); else g.moveTo(c[0], c[1]); }); g.fill();
+                }
+                frameOf(g, X, Y, W, H, 3, k, 300);
+                const sill = Math.max(0, Math.min(1, (k - 0.77) / 0.15));
+                pen(g, stroke([X - 66, Y + 58], [X + 56, Y + 66], 7), 0.95, 3, sill, 310);
+                pen(g, stroke([X + 57, Y + 73], [X - 65, Y + 65], 7), 0.9, 2.6, Math.max(0, sill * 2 - 1), 311);
+            }
+
+            g.textAlign = "center"; g.font = "italic 21px 'Segoe Script','Bradley Hand','Comic Sans MS',cursive";
+            g.fillStyle = INK + "0.62)"; g.fillText("26", 220, 498); g.save(); g.translate(52, 422); g.rotate(-0.9); g.fillText("20", 0, 0); g.restore();
+            const lab = opts.labels && opts.labels.sheet;
+            if (lab) {
+                g.save(); g.translate(296, 556); g.rotate(-0.05);
+                g.fillStyle = INK + "0.85)"; g.font = "italic 34px 'Segoe Script','Bradley Hand','Comic Sans MS',cursive";
+                g.fillText(lab, 0, 0, 260);
+                g.strokeStyle = INK + 0.85 * k + ")"; g.lineWidth = 2.6;             // no longer later
+                if (k > 0.94) { const tw = Math.min(260, g.measureText(lab).width) / 2; g.beginPath(); g.moveTo(-tw, -9); g.lineTo(tw, -13); g.stroke(); }
+                g.restore();
+            }
+        }
+        /* the same window in the wall: his lines, and clean paper behind them */
+        function paneTex() {
+            return signTex("pane", 512, 544, function (g, w, h) {
+                g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+                const X = w / 2, Y = h * 0.47, W = 432, H = 448, c = crooked(X, Y, W, H);
+                g.save();
+                g.beginPath(); c.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
+                squared(g, w, h, 36, "#dfe7eb", "rgba(120,152,190,0.55)");
+                g.restore();
+                frameOf(g, X, Y, W, H, 11, 1, 300);
+                pen(g, stroke([X - 246, Y + 226], [X + 214, Y + 252], 9), 1, 11, 1, 310);
+                pen(g, stroke([X + 218, Y + 278], [X - 244, Y + 252], 9), 0.95, 9, 1, 311);
+            });
+        }
+        function haloTex() {
+            return signTex("halo", 256, 256, function (g, w, h) {
+                const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+                [[0, 1], [0.2, 0.86], [0.38, 0.46], [0.6, 0.17], [0.82, 0.04], [1, 0]].forEach(function (q) {
+                    const v = Math.round(236 * q[1]); r.addColorStop(q[0], "rgb(" + v + "," + v + "," + Math.round(v * 0.99) + ")");
+                });
+                g.fillStyle = r; g.fillRect(0, 0, w, h);
+            });
+        }
+        function patchTex() {
+            return signTex("patch", 256, 256, function (g, w, h) {
+                g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+                [[70, 66], [186, 66], [70, 190], [186, 190]].forEach(function (c) {
+                    for (let i = 0; i < 9; i++) { g.fillStyle = "rgba(226,234,240,0.12)"; g.fillRect(c[0] - 52 + i * 2.2, c[1] - 54 + i * 2.4, 104 - i * 4.4, 108 - i * 4.8); }
+                });
+            });
+        }
+        function drawPane(hw) {
+            if (sheet.day < 0.01) return;
+            gl.uniform1f(progScene.u.uWarm, 0);                      // the lamp does not colour it
+            drawSign(mMul(mMul(mTranslate(-hw + 0.176, PANE.y, PANE.z), mRotY(Math.PI / 2)), mScale(PANE.w, PANE.h, 1)), paneTex(), sheet.day, -1);
+            gl.uniform1f(progScene.u.uWarm, warmK);
+        }
+
         function drawCeiling(t, view, proj, rm, hw, zN, zS, hh) {
             const steel = [0.11, 0.12, 0.13], dark = [0.06, 0.065, 0.07], pipe = [0.13, 0.13, 0.14];
             const mid = (zN + zS) / 2;
@@ -3319,6 +3980,121 @@
             drawSolid(mMul(mTranslate(lx + 0.22, hh - 0.28, lz), mScale(0.04, 0.56, 0.04)), 1, steel, bufCube, 36);
             drawSolid(mMul(mTranslate(lx, hh - 0.66, lz), mScale(0.74, 0.30, 0.52)), 1, dark, bufCube, 36);
             drawSolid(mMul(mTranslate(lx, hh - 0.815, lz), mScale(0.62, 0.02, 0.40)), 1, [0.16, 0.12, 0.08], bufCube, 36);
+        }
+
+        /* the air handler: box, front plate, three fans behind bars, and the duct
+           from its back to the north wall. Nothing here has a normal, so the
+           sides are given their own shade of the same steel. */
+        /* the lamp inside: it dips with a wheel forced past its limit */
+        function serviceLight(f, t) { return f.mode === "race" ? 0.45 + 0.35 * Math.sin(t * 23) * Math.sin(t * 9) : (f.mode === "hard" ? 0.7 : 1); }
+        function drawFans(t, zN, hh) {
+            const v = ventBox(hh), s = v.k;
+            if (!ventFits(zN) || s < 0.3) return;
+            const body = [0.062, 0.068, 0.076], plate = [0.112, 0.122, 0.133], lip = [0.165, 0.178, 0.190], dark = [0.010, 0.011, 0.013],
+                  blade = [0.300, 0.315, 0.325], bar = [0.150, 0.160, 0.170], strap = [0.42, 0.43, 0.43], inside = [0.34, 0.52, 0.62];
+            const zf = VBOX.z, H = VBOX.h * s, top = v.y + H / 2;
+            const box = function (x, y, z, sx, sy, sz, c) { drawSolid(mMul(mTranslate(x, y, z), mScale(sx, sy, sz)), 1, c, bufCube, 36); };
+            /* the duct, a joint under every beam it passes */
+            const dh = 0.70 * Math.max(0.5, s), dy = top - dh / 2 - 0.04, back = zf - VBOX.d;
+            box(VBOX.x, dy, (back + zN) / 2, 1.30, dh, back - zN, body);
+            box(VBOX.x, dy - 0.05, back - 0.20, 2.50, dh + 0.14, 0.42, body);
+            for (let z = back - 2.1; z > zN + 0.5; z -= 2.6) box(VBOX.x, dy, z, 1.42, dh + 0.12, 0.08, plate);
+            box(VBOX.x, dy, zN + 0.19, 1.56, dh + 0.26, 0.08, plate);                       // the collar in the wall
+            /* the box itself, and the straps it hangs by */
+            box(VBOX.x, v.y, zf - VBOX.d / 2 - 0.03, VBOX.w, H, VBOX.d - 0.06, body);
+            [-1, 1].forEach(function (k) { box(VBOX.x + k * (VBOX.w / 2 - 0.30), top + 0.22, zf - 0.5, 0.07, 0.50, 0.46, plate); });
+            box(VBOX.x, v.y, zf - 0.03, VBOX.w, H, 0.06, plate);
+            [-1, 1].forEach(function (k) {
+                box(VBOX.x, v.y + k * (H / 2 - 0.03), zf + 0.015, VBOX.w + 0.04, 0.06, 0.05, lip);
+                box(VBOX.x + k * (VBOX.w / 2 - 0.01), v.y, zf + 0.015, 0.06, H, 0.05, lip);
+                box(VBOX.x + k * VBOX.gap / 2, v.y, zf + 0.004, 0.02, H - 0.12, 0.012, dark);
+            });
+            FAN_X.forEach(function (x, i) {
+                const f = fans[i], d = VBOX.dia * s, li = f.lit * serviceLight(f, t), mix = function (a, b) { return a.map(function (v, n) { return v + (b[n] - v) * li; }); };
+                const round = function (dz, dia, depth, c, buf, n) {        // the discs lie across x: turn them to face the desk
+                    drawSolid(mMul(mMul(mTranslate(x, v.y, zf + dz), mRotY(Math.PI / 2)), mScale(depth, dia, dia)), 1, c, buf, n);
+                };
+                round(0.006, d, 0.012, mix(dark, inside), bufDisc, discN);
+                for (let k = 0; k < 4; k++) {
+                    drawSolid(mMul(mMul(mTranslate(x, v.y, zf + 0.030), mRotZ(f.a + k * Math.PI / 2)),
+                                   mMul(mMul(mTranslate(0.235 * s, 0, 0), mRotX(0.4)), mScale(0.40 * s, 0.20 * s, 0.012))), 1, mix(blade, [0.05, 0.055, 0.06]), bufCube, 36);
+                }
+                round(0.045, 0.20 * s, 0.05, plate, bufDisc, discN);
+                round(0.040, d * 1.05, 0.09, mix(lip, [0.24, 0.29, 0.32]), bufRing, ringN);
+                for (let k = -2; k <= 2; k++) box(x, v.y + k * 0.185 * s, zf + 0.092, 2 * Math.sqrt(0.25 - Math.pow(k * 0.185 / VBOX.dia, 2)) * d, 0.020, 0.014, bar);
+                box(x, v.y, zf + 0.086, 0.024, d, 0.014, bar);
+                /* two strips of cloth tied to the lowest bar */
+                [-0.20, 0.17].forEach(function (o, n) {
+                    let y = v.y - 0.37 * s, z = zf + 0.11;
+                    for (let k = 0; k < 4; k++) {
+                        const wave = Math.abs(f.lift) * Math.sin(t * (7.5 + n * 1.3) - k * 1.15 + i * 2.1) * (0.10 + 0.09 * k);
+                        const a = Math.max(0, f.lift) * (1.30 - 0.10 * k) + wave, L = 0.115 * Math.max(0.45, s);
+                        drawSolid(mMul(mMul(mTranslate(x + o * s, y, z), mRotX(-a)), mMul(mTranslate(0, -L / 2, 0), mScale(0.036, L, 0.008))), 1, strap, bufCube, 36);
+                        y -= Math.cos(a) * L; z += Math.sin(a) * L;
+                    }
+                });
+                /* the pilot lamp over it */
+                const c = FAN_C[f.mode], on = c ? f.lit * (f.mode === "race" ? 0.55 + 0.45 * Math.sin(t * 31) : 1) : 0;
+                box(x + 0.62 * s, v.y + 0.53 * s, zf + 0.02, 0.15 * s, 0.08 * s, 0.05, dark);
+                box(x + 0.62 * s, v.y + 0.53 * s, zf + 0.05, 0.10 * s, 0.042 * s, 0.02, c ? [0.05 + 2.6 * c[0] * on, 0.05 + 2.6 * c[1] * on, 0.05 + 2.6 * c[2] * on] : [0.05, 0.05, 0.05]);
+            });
+        }
+        /* the pilot lamps, what the fans blow, and the billows of the layer itself */
+        function drawSmoke(t, view, proj, zN, hh, lamp) {
+            const v = ventBox(hh), here = ventFits(zN) && v.k >= 0.3, mist = !!wstate.mist, tint = smokeColor();
+            fans.forEach(function (f, i) {
+                if (f.lit < 0.02 || !FAN_C[f.mode] || !here) return;
+                const at = [FAN_X[i] + 0.62 * v.k, v.y + 0.53 * v.k, VBOX.z + 0.12], c = FAN_C[f.mode];
+                const seen = f.lit * (f.mode === "race" ? 0.6 + 0.4 * Math.sin(t * 31) : 1) / Math.max(0.35, smokeThrough(at));
+                glow(view, proj, at, [0.46, 0.46], c, 1.3 * seen);
+                glow(view, proj, [FAN_X[i], v.y, VBOX.z + 0.20], [1.9 * v.k, 1.9 * v.k], [0.36, 0.66, 0.85], 0.42 * f.lit * serviceLight(f, t));
+                if (f.mode === "race" || f.mode === "hard") glow(view, proj, [FAN_X[i], v.y, VBOX.z + 0.3], [2.0, 1.9], c, 0.35 * seen);
+            });
+            const far = fans.reduce(function (a, f) { return Math.max(a, f.out); }, 0);
+            if (far < 0.01 && smokeNow < 0.01) return;
+            gl.useProgram(progPuff.p);
+            gl.uniformMatrix4fv(progPuff.u.uProj, false, proj);
+            gl.uniformMatrix4fv(progPuff.u.uView, false, view);
+            gl.uniform1f(progPuff.u.uTime, t);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            bindGeom(progPuff, bufQuadXY);
+            const fogD = vo.fog != null ? vo.fog : wstate.fog;
+            const puff = function (p, size, alpha, seed, lift) {
+                const d = Math.hypot(p[0] - cam.x, p[1] - cam.y, p[2] - cam.z);
+                alpha *= Math.max(0, Math.min(1, (d - 0.7) / 2.2)) * Math.exp(-d * fogD * 0.45);
+                if (alpha < 0.008) return;
+                const l1 = Math.hypot(p[0] - PYLON1[0], p[1] - 2.6, p[2] - PYLON1[2]), l0 = Math.hypot(p[0] - TERMINAL[0], p[1] - 1.15, p[2] - TERMINAL[2]);
+                const l = (0.34 + lamp * 1.5 / (1 + 0.05 * l1 * l1) + 0.6 / (1 + 0.16 * l0 * l0)) * (lift || 1);
+                gl.uniform3fv(progPuff.u.uCenter, p);
+                gl.uniform2fv(progPuff.u.uSize, [size, size * 0.86]);
+                gl.uniform3fv(progPuff.u.uColor, [tint[0] * l, tint[1] * l, tint[2] * l]);
+                gl.uniform1f(progPuff.u.uIntensity, alpha);
+                gl.uniform1f(progPuff.u.uSeed, seed);
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            };
+            /* the billows: the edge of the layer, slowly on the move */
+            if (smokeNow > 0.02) {
+                const yl = smokeEdge(), hw = wstate.room.w / 2 - 1.6;
+                for (let i = 0; i < 7; i++) {
+                    const z = -15.5 + i * 2.35 + Math.sin(t * 0.07 + i * 1.9) * 1.3, bob = 0.25 * Math.sin(t * 0.21 + i);
+                    if (z < zN + 0.8) continue;
+                    puff([(prand(i, 41) * 2 - 1) * hw + Math.sin(t * 0.09 + i * 2.3) * 1.2, mist ? Math.max(0.35, yl - 0.55 + bob) : Math.min(hh - 0.7, yl + 0.35 + bob), z],
+                         4.6 + 1.8 * prand(i, 43), 0.34 * Math.min(1, smokeNow * 1.6), prand(i, 47));
+                }
+            }
+            /* out of the three mouths: the vapour is heavy and pours down to the
+               floor, the soot is hot and rolls away under the beams */
+            for (let i = 0; i < 3 && here; i++) {
+                const f = fans[i];
+                if (f.out < 0.02) continue;
+                for (let j = 0; j < PUFFS; j++) {
+                    const u = ((f.puff + j / PUFFS) % 1 + 1) % 1, go = 0.12 + (mist ? 2.3 : 3.6) * (1 - (1 - u) * (1 - u));
+                    const y = mist ? v.y - (v.y - 0.55) * Math.pow(u, 1.7) : v.y + 0.45 * u;
+                    puff([FAN_X[i] + Math.sin(j * 2.1 + i + u * 2.4) * 0.45 * u, y, VBOX.z + go],
+                         0.62 + 2.2 * u, (mist ? 0.95 : 0.80) * f.out * Math.pow(Math.sin(Math.PI * Math.min(0.999, 0.06 + 0.94 * u)), 0.75), prand(j, 51 + i), 2.1 - 0.9 * u);
+                }
+            }
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         }
 
         /* ---------- input ------------------------------------------ */
@@ -3580,13 +4356,45 @@
            old room until the camera is looking. null = the world's own. */
         const vo = { lamp1: null, lamp2: null, fog: null, rings: null, door: null, bolts: null,
                      doorMode: null, doorFlash: 0, strobe: 0, holdBarrier: false, fault: null, pulse: null,
-                     warm: null, h: null };
+                     warm: null, h: null, smoke: null, fans: null, holdRoom: false,
+                     sunk: null, swim: null, lean: null, jolt: false, race: 0, torn: null, tore: null, seek: null, flare: null, strain: null };
         function voClear() {
+            vo.smoke = null; vo.fans = null;
+            vo.sunk = vo.swim = vo.lean = vo.torn = vo.tore = vo.seek = vo.flare = vo.strain = null; vo.jolt = false; vo.race = 0;
             vo.lamp1 = vo.lamp2 = vo.fog = vo.rings = vo.door = vo.bolts = vo.doorMode = null;
             vo.doorFlash = 0; vo.strobe = 0; vo.holdBarrier = false; vo.fault = null; vo.pulse = null;
-            vo.warm = vo.h = null;
+            vo.warm = vo.h = null; vo.holdRoom = false;
         }
-        const rbeat = { active: false, go: false, free: false, t: 0, waitT: 0, spec: null, home: null, look: null,
+        /* across the hall a light is not a dot: from 6 m on it grows with the distance */
+        function farther(x, z) { return Math.max(1, Math.min(2.6, Math.hypot(cam.x - x, cam.z - z) / 6)); }
+        /* a band of light on the air, r from its middle: the hoop itself, three
+           beads running round it, and the air lit by it. Called with the glows:
+           the hoop is added to the picture like they are. */
+        function ringOf(view, proj, x, y, z, r, spin, lv) {
+            const far = farther(x, z), d = 0.26 * far, k = Math.min(1.3, lv) * smokeThrough([x, y, z]);
+            gl.useProgram(progScene.p);
+            drawSolid(mMul(mMul(mTranslate(x, y, z), mRotZ(Math.PI / 2)), mScale(0.034 * far, r * 2.08, r * 2.08)), 11, [0.20 * k, 0.52 * k, 0.62 * k], r > 0.8 ? bufWide : bufHoop, hoopN);
+            for (let j = 0; j < 3; j++) {
+                const a = spin + j * Math.PI * 2 / 3;
+                glow(view, proj, [x + Math.cos(a) * r, y, z + Math.sin(a) * r], [d, d], [0.45, 0.92, 1.0], 0.85 * lv);
+            }
+            glow(view, proj, [x, y, z], [1.7 * Math.max(far, r), 1.0 * far], [0.40, 0.85, 1.0], 0.34 * lv / Math.max(1, r));
+        }
+        /* the lamp of a pylon that is not held, 0 … 1: on easy it breathes, slow
+           and pale; elsewhere it is a fault, red as the ones on the fans */
+        function faultBeat(t, i) {
+            const on = vo.fault != null ? vo.fault : (wstate.fault ? 1 : 0);
+            if (!on) return 0;
+            if (wstate.soft) { const s = 0.5 + 0.5 * Math.sin(t * 2.1 - i * 0.6); return on * (0.10 + 0.62 * s * s); }
+            const k = (t * 0.62 + i * 0.08) % 1;
+            return on * (k < 0.09 || (k > 0.17 && k < 0.26) ? 1 : 0.10);
+        }
+        function faultColor() { return wstate.soft ? [0.62, 0.82, 1.0] : [1.0, 0.07, 0.07]; }
+        function collarLight(i, t) {
+            const lv = Math.min(1.4, ringLevel(i)), f = lv > 0.05 ? 0 : faultBeat(t, i), k = faultColor();
+            return [0.30 * lv + k[0] * f, 0.85 * lv + k[1] * f, 1.0 * lv + k[2] * f];
+        }
+        const rbeat = { active: false, pull: 0, go: false, free: false, t: 0, waitT: 0, spec: null, home: null, look: null,
                        endLook: null, lastPhase: "", fired: {} };
         const beatQueue = [];
         function lampLevel(id, t) {
@@ -3596,7 +4404,7 @@
         }
         function ringLevel(i) {
             if (vo.rings) return vo.rings[i] || 0;
-            return wstate.anchors ? 1 : 0;
+            return wstate.anchors ? 1 : (wstate.bound ? wstate.bound[i] || 0 : 0);
         }
         /* -1: no leaves (the loop) · 0 shut … 1 in the wall */
         function doorLeaf() {
@@ -3608,6 +4416,7 @@
             const id = spec.target;
             if (Array.isArray(id)) return id;
             if (id === "lamp1") return [PYLON1[0], 2.5, PYLON1[2]];
+            if (id === "fans") return [VBOX.x, ventBox(hNow).y - 0.35, VBOX.z];
             if (id === "lamp2") return [PYLON2[0], 2.5, PYLON2[2]];
             if (id === "door") return [DOOR[0], 1.55, DOOR[2]];
             if (id === "gauge1") return [GAUGE1[0], 1.45, GAUGE1[2]];
@@ -3615,14 +4424,31 @@
             if (id === "pylon1") return [PYLON1[0], 1.45, PYLON1[2]];
             if (id === "pylon2") return [PYLON2[0], 1.45, PYLON2[2]];
             if (id === "pylon3") return [PYLON3[0], 1.45, PYLON3[2]];
+            /* the floor under one of them, and the middle of the hall */
+            const foot = { foot1: PYLON1, foot2: PYLON2, foot3: PYLON3 }[id];
+            if (foot) return [foot[0], 0.75, foot[2]];
+            if (id === "hall") return [SEEK[1][0], 1.25, SEEK[1][1]];
+            if (id === "nook") return [-8.1, 0.95, TABLE.z - 0.6];
             return [DOOR[0], 1.55, DOOR[2]];
         }
         /* what the beat shows, at its phase (visual layer only) */
         function beatVisuals(spec, ph) {
             const k = spec.kind, before = ph.phase === "wait" || ph.phase === "out" || ph.phase === "turn";
             const act = ph.phase === "act", ta = act ? ph.since : 0;
-            if (k === "alert") {
+            if (k === "power") {
+                /* the lamp first; then the current finds the fans, one by one */
+                vo.lamp1 = before ? 0 : (act ? beatKeys(BEAT_LAMP_KEYS, ta) : null);
+                if (before || act) {
+                    vo.fans = POWER_T.fans.map(function (s) { return act && ta >= s ? "back" : "off"; });
+                    vo.smoke = act ? (wstate.smoke || 0) * beatEaseInOut((ta - POWER_T.fans[0] - 0.5) / (POWER_T.end - POWER_T.fans[0] - 0.5)) : 0;
+                } else { vo.fans = null; vo.smoke = null; }
+            } else if (k === "vent") {
+                ventVisuals(spec, before, act, ta);
+            } else if (k === "alert") {
                 vo.fault = before ? 0 : null;
+                /* the third one was never switched off: its ring comes on by itself */
+                vo.rings = before ? [0, 0, 0] : (act ? [0, 0, Math.max(0, Math.min(1, (ta - 0.3) / RING_CATCH))] : null);
+                vo.swim = vo.lean = before ? 0 : null;
             } else if (k === "fail") {
                 const lv = act ? beatKeys(BEAT_FAIL_KEYS, ta) : 0;
                 if (spec.target === "lamp1" || spec.target === "lamp2") vo[spec.target] = lv;
@@ -3639,10 +4465,7 @@
                 vo.holdBarrier = before;
                 vo.strobe = act ? 1 : (ph.phase === "hold" ? Math.max(0, 1 - ph.u * 2) : 0);
             } else if (k === "anchors") {
-                vo.pulse = act ? (ta % BEAT_SEG) / BEAT_SEG : null;
-                if (before) vo.rings = [0, 0, 0];
-                else if (act) vo.rings = [0, 1, 2].map(function (i) { return Math.max(0, Math.min(1, (ta - BEAT_RING[i]) / 0.45)); });
-                else vo.rings = null;
+                ringVisuals(spec, before, act, ta);
             } else if (k === "override") {
                 if (before) { vo.door = 0; vo.bolts = 0; vo.doorMode = 1; }
                 else if (act) {
@@ -3654,6 +4477,8 @@
                 /* the first light: the cold goes out of the room, the ceiling lifts */
                 vo.warm = before ? 0 : (act ? beatEaseInOut(ta / 3.0) : null);
                 vo.h = before ? spec.fromH || 5 : null;
+            } else if (k === "walls") {
+                vo.holdRoom = before;                           // they start once he is looking
             } else if (k === "door") {
                 /* door.c: the runaway loop stutters and stops; the leaves are there */
                 if (before) { vo.doorMode = 0; vo.door = -1; }
@@ -3664,19 +4489,130 @@
                 } else { vo.doorMode = null; vo.door = null; }
             }
         }
-        /* where the act looks (the anchors pan pylon 1 → 2 → 3) */
-        function beatLook(spec, ph, eye) {
-            if (spec.kind === "anchors" && ph.phase === "act") {
-                const ps = ["pylon1", "pylon2", "pylon3"].map(function (id) { return beatLookAngles(eye, beatTarget({ target: id })); });
-                const seg = Math.min(2, Math.floor(ph.since / BEAT_SEG));
-                const into = ph.since - seg * BEAT_SEG;
-                if (seg === 0 || into > BEAT_PAN) return ps[seg];
-                const a = ps[seg - 1], b = ps[seg], k = beatEaseInOut(into / BEAT_PAN);
-                const by = beatNearYaw(a.yaw, b.yaw);
-                return { yaw: a.yaw + (by - a.yaw) * k, pitch: a.pitch + (b.pitch - a.pitch) * k };
+        /* His fog code, played by the hall. The mode says what became of it, the
+           track how much of the smoke was gone after each step it made. */
+        function ventVisuals(spec, before, act, ta) {
+            const all = function (m) { return [m, m, m]; };
+            const sm0 = spec.fromSmoke != null ? spec.fromSmoke : (wstate.smoke || 0), sm1 = wstate.smoke || 0;
+            const fg0 = spec.fromFog != null ? spec.fromFog : wstate.fog, fg1 = wstate.fog;
+            const m = spec.mode, now = spec.fromVent || "back";
+            if (before) { vo.fans = all(now); vo.smoke = sm0; vo.fog = fg0; vo.lamp1 = null; return; }
+            if (!act) { vo.fans = null; vo.smoke = null; vo.fog = null; vo.lamp1 = null; return; }
+            vo.fog = null; vo.lamp1 = null;
+            /* no smoke in the hall (easy): what the code does is seen in the fog itself */
+            const swell = function (k) { if (!sm0 && !sm1) vo.fog = fg0 * k; };
+            if (m === "clear") {
+                const st = ventSteps(spec), at = (ta - VENT_T.first) / st.step, tr = spec.track || [0, 1];
+                const j = Math.max(0, Math.min(st.n, Math.floor(at) + 1)), done = Math.round(j / st.n * 3);
+                vo.fans = [0, 1, 2].map(function (i) { return at >= 0 && i < done ? "pull" : now; });
+                /* the air follows the wheel, a moment behind it */
+                const a = tr[Math.max(0, j - 1)] || 0, b = tr[j] || 0, u = beatEaseInOut(at - Math.max(0, j - 1));
+                const k = at < 0 ? 0 : (j >= st.n && at >= st.n ? 1 : a + (b - a) * u);
+                vo.smoke = sm0 * (1 - k); vo.fog = fg0 + (fg1 - fg0) * k;
+            } else if (m === "worse") {
+                vo.fans = [0, 1, 2].map(function (i) { return ta > 0.25 + i * 0.4 && ta < 1.95 ? "hard" : now; });
+                vo.smoke = sm0 + (sm1 - sm0) * beatEaseInOut((ta - 0.3) / 1.6);
+                swell(1 + 0.9 * (beatEaseInOut((ta - 0.3) / 0.9) - beatEaseInOut((ta - 1.5) / 0.8)));
+            } else if (m === "part") {
+                const good = Math.max(1, Math.min(2, spec.good || 1)), won = beatEaseInOut((ta - 0.4) / 0.9) - beatEaseInOut((ta - 1.7) / 1.0);
+                vo.fans = [0, 1, 2].map(function (i) { return i < good && ta > 0.35 + i * 0.35 && ta < 1.7 ? "pull" : now; });
+                vo.smoke = (sm0 + (sm1 - sm0) * beatEaseInOut(ta / VENT_T.part)) * (1 - 0.22 * good * Math.max(0, won));
+                swell(1 - 0.22 * good * Math.max(0, won));
+            } else if (m === "trip") {
+                const dead = ta >= VENT_T.bang && ta < VENT_T.again;
+                vo.fans = all(ta < 0.25 ? now : (dead ? "off" : (ta >= VENT_T.again ? now : "race")));
+                vo.smoke = sm0 + (sm1 - sm0) * beatEaseInOut(ta / VENT_T.bang);
+                if (wstate.lamps.lamp1) {
+                    vo.lamp1 = dead ? 0 : (ta >= VENT_T.again ? beatKeys(BEAT_LAMP_KEYS, (ta - VENT_T.again) * 1.8)
+                                                              : 0.85 + (ta > 0.7 ? 0.5 * Math.sin(ta * 47) * Math.min(1, ta - 0.7) : 0));
+                }
+            } else {
+                /* idle: a tick of the relays, and everything goes on as it was */
+                vo.fans = [0, 1, 2].map(function (i) { return ta > 0.35 + i * 0.3 && ta < 0.62 + i * 0.3 ? (now === "off" ? "pull" : "off") : now; });
+                vo.smoke = sm0 + (sm1 - sm0) * (ta / VENT_T.idle);
             }
-            if (spec.kind === "anchors" && ph.phase !== "turn") return beatLookAngles(eye, beatTarget({ target: "pylon3" }));
-            if (spec.kind === "anchors") return beatLookAngles(eye, beatTarget({ target: "pylon1" }));
+        }
+        /* His list of pylons, played by the hall (ringPlan has the times). */
+        const SEEK = [[-1.9, -11.6], [0.6, -13.4]];                // two places where there is no pylon
+        function ringVisuals(spec, before, act, ta) {
+            const pl = ringPlan(spec), from = pl.from, sunk0 = spec.fromSunk || [0, 0, 0], sw = spec.fromSwim || 0, ln = spec.fromLean || 0;
+            vo.torn = vo.tore = vo.seek = vo.pulse = vo.flare = vo.strain = null; vo.jolt = false; vo.race = 0;
+            vo.lamp1 = vo.lamp2 = null;
+            if (before) { vo.rings = from.slice(); vo.sunk = sunk0; vo.swim = sw; vo.lean = ln; vo.fault = 1; return; }
+            if (!act) { vo.rings = vo.sunk = vo.swim = vo.lean = vo.fault = null; return; }
+            const u = function (at, dur) { return Math.max(0, Math.min(1, (ta - at) / dur)); }, since = ta - pl.tail;
+            /* the program starts: what was held is let go, and taken again in his order */
+            let lit = 0;
+            const rings = from.map(function (f) { return f * (1 - (pl.mode === "idle" ? u(0.35, 0.3) : u(0, 0.2))); });
+            pl.steps.forEach(function (i, k) { const v = u(pl.on[k], RING_CATCH); rings[i] = Math.max(rings[i], v); lit += v; });
+            vo.rings = rings; vo.fault = 1;
+            const flare = [0, 0, 0], burst = function (at, dur) { const s = (ta - at) / dur; return s < 0 || s > 1 ? 0 : (1 - s) * (1 - s); };
+            pl.steps.forEach(function (i, k) { flare[i] = burst(pl.on[k] + 0.12, 0.8); });
+            vo.flare = flare;
+            pl.steps.forEach(function (i, k) {
+                const at = pl.on[k] - 0.55, p = (ta - at) / 0.6;
+                if (p > 0 && p < 1.12) vo.pulse = { to: i, k: Math.min(1, beatEaseInOut(p)) };
+            });
+            vo.sunk = sunk0.map(function (s, i) { return s * (1 - Math.min(1, pl.steps.indexOf(i) >= 0 ? rings[i] : 0)); });
+            vo.swim = sw; vo.lean = ln;
+            if (pl.mode === "clear") {
+                /* each ring takes a third of it back */
+                const k = since > RING_T.level ? 1 : lit / 3 * 0.85;
+                vo.swim = sw * (1 - k); vo.lean = ln * (1 - k);
+            } else if (pl.mode === "part") {
+                if (since > RING_T.sag) { vo.sunk = null; vo.lean = null; }        // the world's own: down it goes
+                vo.strain = [0, 0, 0]; pl.left.forEach(function (i) { vo.strain[i] = burst(pl.tail + RING_T.sag, 1.6); });
+                /* and its lamp browns out as it drops: across the hall that is seen first */
+                const q = since - RING_T.sag;
+                if (q > 0 && q < 1.2) pl.left.forEach(function (i) { const id = "lamp" + (i + 1); if (i < 2 && wstate.lamps[id]) vo[id] = beatKeys(BROWN_KEYS, q); });
+            } else if (pl.mode === "lost") {
+                RING_T.seek.forEach(function (at, n) {
+                    const s = since - at;
+                    if (s < 0 || s > RING_T.shut + 0.1) return;
+                    /* wide, closing; nothing inside it; it drops shut and is gone */
+                    const c = beatEaseInOut(s / 0.6), gone = beatEaseInOut((s - 0.72) / 0.25);
+                    vo.seek = [SEEK[n][0], 0, SEEK[n][1], (2.1 - 1.5 * c) * (1 - 0.8 * gone), Math.min(1, s / 0.15) * 1.25 * (1 - gone)];
+                });
+                const off = since > RING_T.let ? 1 - Math.min(1, (since - RING_T.let) / 0.12) : 1;
+                vo.rings = rings.map(function (r) { return r * off; });
+                if (since > RING_T.let) { vo.sunk = null; vo.lean = null; }
+            } else if (pl.mode === "trip") {
+                const run = Math.max(0, Math.min(1, (since - RING_T.race) / (RING_T.tear - RING_T.race)));
+                vo.race = since < RING_T.tear ? run * run : 0;
+                if (since < RING_T.tear) vo.rings = rings.map(function (r) { return r * (1 + 0.9 * run + 0.35 * run * Math.sin(ta * 61)); });
+                else {
+                    vo.tore = pl.from.map(function (_, i) { return pl.steps.indexOf(i) >= 0; });
+                    vo.torn = (since - RING_T.tear) / 0.75;
+                    vo.flare = vo.tore.map(function (x) { return x ? 1.3 * burst(pl.tail + RING_T.tear, 0.55) : 0; });
+                    vo.rings = [0, 0, 0]; vo.sunk = null; vo.lean = null; vo.jolt = true;
+                }
+            }
+        }
+        /* from one place to another inside an act, u 0 … 1 */
+        function beatPan(eye, from, to, u) {
+            const a = beatLookAngles(eye, beatTarget({ target: from })), b = beatLookAngles(eye, beatTarget({ target: to })), k = beatEaseInOut(u);
+            const by = beatNearYaw(a.yaw, b.yaw);
+            return { yaw: a.yaw + (by - a.yaw) * k, pitch: a.pitch + (b.pitch - a.pitch) * k };
+        }
+        const WALLS = [0, 1.4, -20];
+        /* where the act looks */
+        function beatLook(spec, ph, eye) {
+            if (spec.kind === "power") {
+                const u = ph.phase === "act" ? (ph.since - POWER_T.lamp) / POWER_T.pan : (ph.phase === "turn" ? 0 : 1);
+                return beatPan(eye, "lamp1", "fans", u);
+            }
+            if (spec.kind === "vent") {
+                if (spec.mode !== "clear") return beatPan(eye, "fans", "fans", 1);
+                const u = ph.phase === "act" ? (ph.since - ventSteps(spec).end) / VENT_T.pan : (ph.phase === "turn" ? 0 : 1);
+                return beatPan(eye, "fans", WALLS, u);
+            }
+            if (spec.kind === "anchors") {
+                const look = ringPlan(spec).look, last = look.length - 1;
+                let k = ph.phase === "act" ? 0 : (ph.phase === "turn" ? 0 : last);
+                while (ph.phase === "act" && k < last && ph.since >= look[k + 1].at) k++;
+                return k && ph.phase === "act" ? beatPan(eye, look[k - 1].to, look[k].to, (ph.since - look[k].at) / BEAT_PAN)
+                                               : beatPan(eye, look[k].to, look[k].to, 1);
+            }
             return beatLookAngles(eye, beatTarget(spec));
         }
         function beatEmit(name, info) {
@@ -3699,7 +4635,7 @@
                 return false;
             }
             rbeat.t += dt;
-            const phase = function () { return beatPhaseAt(spec.kind, rbeat.t, rbeat.turn, rbeat.back); };
+            const phase = function () { return beatPhaseAt(beatActOf(spec), rbeat.t, rbeat.turn, rbeat.back); };
             const away = function (a, b) { return Math.max(Math.abs(wrapYaw(a.yaw - b.yaw)), Math.abs(a.pitch - b.pitch)); };
             let ph = phase();
             /* the airlock: no way back to the chair, he stays looking at it */
@@ -3710,10 +4646,17 @@
             }
             /* seated, the head draws back off the glass for as long as it looks away */
             if (seated > 0 && ph.phase !== "done") {
-                const pull = ph.phase === "out" ? beatEaseInOut(ph.u) : (ph.phase === "back" ? 1 - beatEaseInOut(ph.u) : 1);
-                cam.z += 0.35 * pull;
-                cam.y += 0.38 * pull;
-                cam.x += (beatTarget(spec)[0] >= cam.x ? 0.30 : -0.30) * pull;
+                const pull = rbeat.pull = ph.phase === "out" ? beatEaseInOut(ph.u) : (ph.phase === "back" ? 1 - beatEaseInOut(ph.u) : 1);
+                if (spec.kind === "anchors") {
+                    /* three of them, all over the hall, and the monitor in the way:
+                       he gets up and leans out from behind it as he turns */
+                    const out = ph.phase === "out" ? 0 : (ph.phase === "turn" ? beatEaseInOut(ph.u) : pull);
+                    cam.x -= 1.15 * out; cam.y += 0.62 * out; cam.z += 0.30 * out;
+                } else {
+                    cam.z += 0.35 * pull;
+                    cam.y += 0.38 * pull;
+                    cam.x += (beatTarget(spec)[0] >= cam.x ? 0.30 : -0.30) * pull;
+                }
             }
             /* home: the chair's own pose when seated, else where he looks —
                taken once, the first frame the beat has the camera */
@@ -3732,13 +4675,32 @@
             }
             /* key moments inside the act, for the sound */
             if (ph.phase === "act") {
-                const keys = spec.kind === "fail" ? BEAT_FAIL_KEYS : (spec.kind === "lamp" ? BEAT_LAMP_KEYS : null);
+                const keys = spec.kind === "fail" ? BEAT_FAIL_KEYS : (spec.kind === "lamp" || spec.kind === "power" ? BEAT_LAMP_KEYS : null);
+                const once = function (id, at, name, info) { if (ph.since >= at && !rbeat.fired[id]) { rbeat.fired[id] = 1; beatEmit(name, info || {}); } };
+                if (spec.kind === "power") POWER_T.fans.forEach(function (s, i) { once("f" + i, s, "fan", { i: i, dir: -1 }); });
+                if (spec.kind === "vent") {
+                    if (spec.mode === "clear") {
+                        const st = ventSteps(spec);
+                        for (let i = 0; i < st.n; i++) once("s" + i, VENT_T.first + i * st.step, "fan", { i: i, of: st.n, dir: 1 });
+                    }
+                    else if (spec.mode === "trip") { once("race", 0.25, "race"); once("bang", VENT_T.bang, "bang"); once("again", VENT_T.again, "again"); }
+                    else if (spec.mode === "worse") [0, 1, 2].forEach(function (i) { once("w" + i, 0.25 + i * 0.4, "fan", { i: i, dir: -1, hard: true }); });
+                    else if (spec.mode === "part") { for (let i = 0; i < Math.max(1, Math.min(2, spec.good || 1)); i++) once("p" + i, 0.35 + i * 0.35, "fan", { i: i, dir: 1 }); once("lost", 1.7, "fan", { i: 0, dir: -1 }); }
+                    else [0, 1, 2].forEach(function (i) { once("i" + i, 0.35 + i * 0.3, "tick", { i: i }); });
+                }
                 if (keys) keys.forEach(function (kf, i) {
                     if (i > 0 && ph.since >= kf[0] && !rbeat.fired["k" + i]) { rbeat.fired["k" + i] = 1; beatEmit("key", { i: i, v: kf[1], last: i === keys.length - 1 }); }
                 });
-                if (spec.kind === "anchors") [0, 1, 2].forEach(function (i) {
-                    if (ph.since >= BEAT_RING[i] && !rbeat.fired["r" + i]) { rbeat.fired["r" + i] = 1; beatEmit("ring", { i: i }); }
-                });
+                if (spec.kind === "anchors") {
+                    const pl = ringPlan(spec), T = pl.tail;
+                    pl.on.forEach(function (at, k) { once("r" + k, at, "ring", { i: pl.steps[k], n: k }); });
+                    if (pl.mode === "part") once("sag", T + RING_T.sag, "sag");
+                    if (pl.mode === "lost") { RING_T.seek.forEach(function (at, n) { once("q" + n, T + at, "seek", { i: n }); }); once("let", T + RING_T.let, "let"); }
+                    if (pl.mode === "trip") { once("race", T + RING_T.race, "race"); once("tear", T + RING_T.tear, "tear"); }
+                    if (pl.mode === "clear" && (spec.fromSwim || spec.fromLean)) once("level", T + RING_T.level, "level");
+                    if (pl.mode === "idle") once("tick", 0.35, pl.from.some(Boolean) ? "let" : "tick");
+                }
+                if (spec.kind === "walls" && ph.since > 0.4 && !roomGo) once("set", 0.4, "set");
                 if (spec.kind === "override" && ph.since >= 0.8 && !rbeat.fired.slide) { rbeat.fired.slide = 1; beatEmit("slide", {}); }
                 if (spec.kind === "door" && ph.since >= 0.7 && !rbeat.fired.halt) { rbeat.fired.halt = 1; beatEmit("halt", {}); }
             }
@@ -3763,24 +4725,30 @@
             if (spec.kind === "interlock" && ph.phase === "act") shk = 0.010 * (1 - ph.since / BEAT_ACT.interlock * 0.6);
             if (spec.kind === "override" && ph.phase === "act" && ph.since > 0.7 && ph.since < 1.0) shk = 0.012;
             if (spec.kind === "fail" && ph.phase === "act" && ph.since > 1.38 && ph.since < 1.5) shk = 0.008;
+            if (spec.kind === "vent" && spec.mode === "trip" && ph.phase === "act" && ph.since < VENT_T.bang + 0.15) shk = 0.011 * Math.min(1, ph.since / VENT_T.bang);
+            if (spec.kind === "anchors" && spec.mode === "trip" && ph.phase === "act") {
+                const s = ph.since - ringPlan(spec).tail;
+                shk = (spec.soft ? 0.4 : 1) * (s < RING_T.race ? 0 : (s < RING_T.tear + 0.15 ? 0.011 * Math.min(1, (s - RING_T.race) / 1.2) : 0.012 * Math.max(0, 1 - (s - RING_T.tear) / 0.6)));
+            }
             cam.yaw = c.yaw + (shk ? Math.sin(rbeat.t * 53) * shk : 0);
             cam.pitch = c.pitch + (shk ? Math.sin(rbeat.t * 71 + 1) * shk : 0);
             return true;
         }
         function beatBegin(spec) {
             voClear();
-            rbeat.active = true; rbeat.go = !spec.wait; rbeat.t = 0; rbeat.waitT = 0;
+            rbeat.active = true; rbeat.pull = 0; rbeat.go = !spec.wait; rbeat.t = 0; rbeat.waitT = 0;
             rbeat.spec = spec; rbeat.home = null; rbeat.endLook = null; rbeat.lastPhase = ""; rbeat.fired = {};
             rbeat.turn = rbeat.back = beatTurnFor(1);
             beatVisuals(spec, { phase: "wait", u: 0, since: 0 });
         }
-        /* spec: { kind: fail|lamp|fog|interlock|anchors|override|door,
+        /* spec: { kind: fail|lamp|power|vent|fog|interlock|anchors|override|door,
                    target: "lamp1"|"lamp2"|"door"|"pylon1..3"|"gauge1"|"barrier"|[x,y,z],
                    fromFog, wait (hold until beatGo()), maxWait,
+                   anchors: mode, steps, fromBound, fromSunk, fromSwim, fromLean (ringPlan),
                    onPhase(name, info), onDone() }
            One beat at a time; another one waits for it. */
         function roomBeat(spec) {
-            if (!spec || !BEAT_ACT[spec.kind]) return false;
+            if (!spec || !beatActOf(spec)) return false;
             if (rbeat.active) { beatQueue.push(spec); return true; }
             beatBegin(spec);
             return true;
@@ -3800,6 +4768,11 @@
             gait.phase = 0; gait.k = 0; gait.rate = 1; gait.vx = gait.vz = gait.y = gait.breath = gait.run = 0;
             pro.active = false; pro.fade = 0; pro.shards = []; pro.secs = {};
             wk.active = false; knockT = -1; arcTo = arcK = 0;
+            wstate.vent = "off"; wstate.smoke = 0; smokeNow = 0;
+            roomGo = null; roomLive = 0; sheet.k = sheet.day = wstate.pane ? 1 : 0; sheet.dur = 0; sheet.shown = "";
+            wstate.fault = false; wstate.bound = wstate.sunk = null; wstate.swim = wstate.lean = 0;
+            swimNow = leanNow = headOut = 0; sagNow[0] = sagNow[1] = sagNow[2] = 0;
+            fans.forEach(function (f) { f.v = 0; f.out = 0; f.lit = 0; f.lift = 0; f.mode = "off"; });
             /* the bridge's black fade and fall outlived the run: the next one drew black */
             bridge.active = false; bridge.fade = 0; bridge.shut = 0; bridge.fallT = -1;
             bridge.hold = null; bridge.wire = false; bridge.onDone = null; bridge.onBeat = null;
@@ -3814,7 +4787,7 @@
             seated = 0; seatTarget = 0; standPose = null;
             enabled = {
                 terminal: true, pylon1: false, pylon2: false, pylon3: false,
-                gauge1: false, gauge2: false, fusebox: false, door: false
+                gauge1: false, gauge2: false, fusebox: false, nook: false, door: false
             };
             /* a new run: the partition stands where the world says, at once */
             for (let i = 0; i < 4; i++) barrierSunk[i] = i >= wstate.room.barrier ? 1 : 0;
@@ -3822,6 +4795,7 @@
             rbeat.active = false; beatQueue.length = 0; voClear();
             syncGeometry();
             warmK = wstate.warm ? 1 : 0;
+            bareK = wstate.bare || 0;
             hNow = wstate.room.h;
             guideId = "terminal";
             cut.active = false; cut.fade = 0; cut.t = 0; cut.beats = {};
@@ -3903,10 +4877,9 @@
                 lamp0: !!w.lamps.lamp0, lamp1: !!w.lamps.lamp1, lamp2: !!w.lamps.lamp2
             };
             if (w.room) {
-                wstate.room = {
-                    w: w.room.w, d: w.room.d, h: w.room.h,
-                    barrier: w.room.barrier | 0
-                };
+                const was = wstate.room;
+                wstate.room = { w: was.w, d: was.d, h: w.room.h, barrier: w.room.barrier | 0 };
+                roomTo(w.room.w, w.room.d);
                 /* raised (a new run, or the conf putting panels back): up at once */
                 for (let i = 0; i < wstate.room.barrier && i < 4; i++) barrierSunk[i] = 0;
                 syncGeometry();
@@ -3922,8 +4895,18 @@
             }
             wstate.alice = !!w.alice;
             wstate.warm = !!w.warm;
+            if (!!w.pane !== !!wstate.pane) { wstate.pane = !!w.pane; if (!w.pane) sheet.k = sheet.day = 0; else if (!sheet.dur) sheet.k = 1; }
+            wstate.vent = w.vent || "off";
+            wstate.mist = !!w.mist;
+            if (typeof w.smoke === "number") wstate.smoke = w.smoke;
+            if (typeof w.bare === "number") wstate.bare = w.bare;
             if (typeof w.anchors === "boolean") wstate.anchors = w.anchors;
             wstate.fault = !!w.fault;
+            wstate.soft = !!w.soft;
+            wstate.bound = w.bound ? w.bound.slice() : null;
+            wstate.sunk = w.sunk ? w.sunk.slice() : null;
+            wstate.swim = +w.swim || 0;
+            wstate.lean = +w.lean || 0;
         }
         /* the 2D canvas the shell paints its last activity onto */
         function setScreen(cv) { screenSrc = cv; screenDirty = true; }
@@ -3975,6 +4958,9 @@
             wakeFace: wakeFace, wakeHold: wakeHold, wakeT: function () { return wk.t; }, WAKE_UP: WK_UP, knock: knock, knockEnd: knockEnd,
             onBridge: function () { return bridge.active; },
             lampFail: lampFail,
+            /* the drawing behind the west wall: its window put in, in so many seconds */
+            poseAt: poseAt, pane: paneDraw, paneFinish: paneFinish, walls: function () { return !!roomGo; },
+            smoke: function () { return smokeNow; },          // as it is on screen, a beat's own included
             /* the room reacting on camera (see BEAT-CORE) */
             roomBeat: roomBeat, beatGo: beatGo, beatInfo: beatInfo,
             inBeat: function () { return rbeat.active; },

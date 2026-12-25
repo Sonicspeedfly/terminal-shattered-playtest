@@ -41,6 +41,8 @@
 "# не горит. питание отключено в его же файле, /opt/room/lamp.cfg\n" +
 "set fog.density 0.02\n" +
 "# отказ. вентиляторы гонят туман внутрь, рукой это не поправить\n" +
+"set room.width 16\n" +
+"# стена встала. стола больше не видно\n" +
 "fsck /dev/core0\n" +
 "# семь битых файлов. чинить по одному, по порядку\n" +
 "ls /etc\n" +
@@ -224,6 +226,8 @@
 "# it worked. there is a pylon out there. i saw it come on.\n" +
 "set fog.density 0.02\n" +
 "# i could see the door after that. i wish i could not.\n" +
+"set room.width 16\n" +
+"# the wall is in place. the table is out of sight\n" +
 "fsck /dev/core0\n" +
 "# i got one of them clean. then something walked past the desk\n" +
 "# and i stopped writing things down.",
@@ -419,6 +423,8 @@
 "# кор кард. он ҷо, дар берун, пилон истодааст. дидам, ки фурӯзон шуд.\n" +
 "set fog.density 0.02\n" +
 "# баъд аз он дар намоён шуд. кош намешуд.\n" +
+"set room.width 16\n" +
+"# девор ба ҷояш омад. миз дигар наменамояд\n" +
 "fsck /dev/core0\n" +
 "# як сарчашмаро тоза кардам. баъд аз назди миз чизе гузашт,\n" +
 "# ва ман навиштанро бас кардам.",
@@ -430,7 +436,7 @@
 "  svc stop <ном>        хидматро мефурорад\n" +
 "  svc restart <ном>     мефурорад, баъд мебардорад\n\n" +
 "Хидматҳо дар ин ҳуҷра оҳанпораанд. lamp1 ва lamp2 пилонҳоеанд, ки\n" +
-"дар торикӣ истодаанд. door0 ҳамон дар аст. alice-ро бо даст\n" +
+"дар торикӣ истодаанд. door0 ҳамон дар аст. core-ро бо даст\n" +
 "бардоштан мумкин нест — `man recover`-ро бин.",
 
 "man.set":
@@ -612,6 +618,8 @@
 "# кор кард. он ҷо пилон истодагӣ. дидам, ки даргирифт.\n" +
 "set fog.density 0.02\n" +
 "# баъдаш дар намоён шуд. кош намешуд.\n" +
+"set room.width 16\n" +
+"# девор ба ҷояш омад. миз дигар наменамояд\n" +
 "fsck /dev/core0\n" +
 "# як сарчашмаро тоза кардам. баъд аз назди миз чизе гузашт,\n" +
 "# ва ман навиштанро мондам.",
@@ -623,7 +631,7 @@
 "  svc stop <ном>        хидматро мефурорад\n" +
 "  svc restart <ном>     мефурорад, баъд мебардорад\n\n" +
 "Хидматҳо дар ин хона оҳанпораанд. lamp1 ва lamp2 пилонанд, ки дар\n" +
-"торикӣ истодаанд. door0 ҳамон дар. alice-ро бо даст бардоштан\n" +
+"торикӣ истодаанд. door0 ҳамон дар. core-ро бо даст бардоштан\n" +
 "намешавад — `man recover`-ро бин.",
 
 "man.set":
@@ -1311,11 +1319,19 @@
         };
         OWN.tj_col = OWN.tj;
         const RU_FILES = {
+ "plate.nook.wall": "СТОЛ В СТЕНЕ\nРучка\nЛисток в клетку, на нём одни окна, все зачёркнуты\nДальше бетон",
+ "plate.nook.part": "СТОЛ В СТЕНЕ\nКрай большого листа, виден угол комнаты\nОстальное в бетоне",
+ "plate.nook.sheet": "БОЛЬШОЙ ЛИСТ\nКомната, начерчена шариковой ручкой\nПодпись внизу: „окно потом“",
+ "plate.nook.dark": "ЛАМПА\nЛампочка целая, не горит\nБирка на проводе: shadow_core",
+ "plate.nook.done": "БОЛЬШОЙ ЛИСТ\nПодпись внизу зачёркнута",
+ "cfg.pane": "window        = later  # просила. сказал: потом",
+ "cfg.paneDone": "window        = 1      # есть. кривое, не исправлять",
+ "out.slip": "// опора 01 не держит стены. room.width снова 16",
  "readme": "Если ты это читаешь, питание сбросило, а ты сидишь и не можешь вспомнить, как сюда попал.\nНе паникуй. Пишу то, что успеваю.\n\n1. Терминал подключён к самому залу. Меняешь число в файле, и в зале что-то двигается. Это не образно: обернись и посмотри.\n\n2. Голос в сети был живой. При ударе его разорвало на куски. Пока не соберёшь его обратно, северный шлюз не откроется.\n\n3. Начни со света. Верхний светильник выключен в своём файле, /opt/room/lamp.cfg. Железо понимает два слова: enabled — включено, disabled — выключено.\n\nДальше по порядку: свет, воздух, перегородка, шлюз. Не прыгай через шаг, я пробовал.\n\nКоманды, которые ещё живы: ls, cat, svc, help.\n\nПодпись: ??????? (байты повреждены)",
  "note.room": "Про этот зал, пока не забыл.\n\nОбошёл его шагами: шестнадцать поперёк, двадцать шесть вдоль. Выход один, северный шлюз, и он сломан.\n\nТе же 16 и 26 записаны в /etc/void.conf. Сначала я думал, что файл описывает зал. Теперь думаю наоборот: зал такой, потому что так написано в файле.\n\nПоперёк стоит бронеперегородка. Её держит датчик давления: пока числа не сойдутся, она не поедет.\n\nВ зале три опоры. Горит одна, третья, у самого стола. До двух других надо дойти ногами и прочитать, что на них выбито: сканеры сгорели при скачке.\n\nСтарый блокнот я не стёр, он лежит рядом с этим файлом. Слово в нём записано не так, как произносится. Она читает всё, что есть на диске, а этого ей видеть не надо.",
  "note.door": "Северный шлюз.\n\nОн собирает себя до 60 %, рвётся с треском и начинает сначала. И так без остановки. От этого звука ноет затылок.\n\nВыключить его совсем нельзя: за порогом пока пусто, и дверь — единственное, что эту пустоту держит.\n\nПравило у него простое, я проверял на бумаге:\n  образ повреждён — НЕ открывать, подождать и проверить снова;\n  образ цел — открывать.\n\nКонтроллер, похоже, делает всё ровно наоборот. Чинить надо его, а не глушить службу.",
  "note.alice": "Голос из динамиков.\n\nЭто не программа, двойным щелчком её не запустишь. Она лежит прямо на шине и отзывается на ключ одного человека. Похоже, на мой.\n\nПосле удара от неё остались куски. Внешняя память отрезана, всё, что уцелело, лежит здесь, в локальном буфере.\n\nДаже если я сошью её обратно, она, скорее всего, проснётся и не узнает ни себя, ни меня.\n\nВсё равно буду сшивать. Сделал бы и без шлюза.",
- "note.old": "Старый блокнот. Переписал сюда с бумаги, бумага сыплется.\n\nЛист 3. Лампу на ночь не гасить. Ей так спокойнее, хотя она говорит, что ей всё равно.\n\nЛист 7. Запер самую первую версию: /etc/shadow_core. Там то, с чего она началась, ещё до имени. Пусть полежит, пока я не пойму, как ей про это рассказать.\n\nСлово на замке:   МХОФД\n\nЭто не оно. Настоящее я сдвинул: каждую букву вперёд по алфавиту, все на одно и то же число шагов.\n\nСколько шагов, здесь не пишу. Она прочтёт. Число я выцарапал на щитке с предохранителями, у стены за столом: там у неё нет камеры.",
+ "note.old": "Старый блокнот. Переписал сюда с бумаги, бумага сыплется.\n\nЛист 3. Лампу на ночь не гасить. Ей так спокойнее, хотя она говорит, что ей всё равно.\n\nЛист 7. Запер самую первую версию: /etc/shadow_core. Там то, с чего она началась, ещё до имени. Пусть полежит, пока я не пойму, как ей про это рассказать.\n\nСлово на замке:   ЛПЗШН\n\nЭто не оно. Настоящее я сдвинул. Чтобы прочесть, каждую букву надо вести вперёд по алфавиту, все на одно и то же число шагов.\n\nСколько шагов, здесь не пишу. Она прочтёт. Число я выцарапал на щитке с предохранителями, у стены за столом: там у неё нет камеры.",
  "log.recorder": "РЕГИСТРАТОР. Приём записей перед сбросом\n\nполучено кадров: 6\n\nкадр 1  ->  место 0\nкадр 2  ->  место 0   (кадр 1 стёрт)\nкадр 3  ->  место 0   (кадр 2 стёрт)\nкадр 4  ->  место 0   (кадр 3 стёрт)\nкадр 5  ->  место 0   (кадр 4 стёрт)\nкадр 6  ->  место 0   (кадр 5 стёрт)\n\nсохранено: 1, потеряно: 5\nместа с 1 по 5: пусто",
  "log.lock": "ЗАМОК СЕВЕРНОГО ШЛЮЗА. Аварийный протокол\n\nЗамок снимут три ключа подряд: первый, второй, третий.\nКлючи — имена трёх опор.\n\nПоследняя попытка:\n{K}\n\nПринято 2 из 3. Замок закрыт.",
  "log.lock.first": "  ключ 1   не получен\n  ключ 2   принят\n  ключ 3   принят",
@@ -1334,8 +1350,16 @@
  "plate.fusebox": "ЩИТ 2 · ПРЕДОХРАНИТЕЛИ\nКрышку не снимать\nНиже, гвоздём: |\u2060\u00a0\u2060|\u2060\u00a0\u2060|\u2060\u00a0\u2060|\u2060\u00a0\u2060→"
 };
         const EN_FILES = {
+ "plate.nook.wall": "TABLE IN THE WALL\nA pen\nA scrap of squared paper, nothing on it but windows, all crossed out\nThen concrete",
+ "plate.nook.part": "TABLE IN THE WALL\nThe edge of a large sheet, the corner of a room\nThe rest is in the concrete",
+ "plate.nook.sheet": "LARGE SHEET\nA room, drawn in ballpoint pen\nWritten below: “window later”",
+ "plate.nook.dark": "LAMP\nThe bulb is whole, it is not lit\nTag on the cord: shadow_core",
+ "plate.nook.done": "LARGE SHEET\nThe words below are crossed out",
+ "cfg.pane": "window        = later  # asked for one. he said: later",
+ "cfg.paneDone": "window        = 1      # there is one. crooked, leave it",
+ "out.slip": "// pylon 01 does not hold the walls. room.width is 16 again",
  "filters": "# data sheet of the exhaust filters\nfilter.count  = 3          # filters in the exhaust\nfilter.pass   = -0.030     # how much each one takes off the fog density\nfilter.floor  = 0.005      # the air does not get cleaner than this",
- "note.old": "Old notebook. Copied from paper, the paper is falling apart.\n\nPage 3. Leave the lamp on at night. She is calmer that way, though she says she doesn't mind.\n\nPage 7. I have locked up the very first version: /etc/shadow_core. It is what she started from, before the name. Let it lie there until I work out how to tell her.\n\nThe word on the lock:   WTEVO\n\nThat is not it. I shifted the real one: every letter forward in the alphabet, all by the same number of steps.\n\nHow many steps, I am not writing here. She would read it. I scratched the number on the fuse box, on the wall behind the desk: she has no camera there.",
+ "note.old": "Old notebook. Copied from paper, the paper is falling apart.\n\nPage 3. Leave the lamp on at night. She is calmer that way, though she says she doesn't mind.\n\nPage 7. I have locked up the very first version: /etc/shadow_core. It is what she started from, before the name. Let it lie there until I work out how to tell her.\n\nThe word on the lock:   LQHOA\n\nThat is not it. I shifted the real one. To read it, take every letter forward in the alphabet, all by the same number of steps.\n\nHow many steps, I am not writing here. She would read it. I scratched the number on the fuse box, on the wall behind the desk: she has no camera there.",
  "log.recorder": "RECORDER. Records received before the reset\n\nframes received: 6\n\nframe 1  ->  place 0\nframe 2  ->  place 0   (frame 1 erased)\nframe 3  ->  place 0   (frame 2 erased)\nframe 4  ->  place 0   (frame 3 erased)\nframe 5  ->  place 0   (frame 4 erased)\nframe 6  ->  place 0   (frame 5 erased)\n\nkept: 1, lost: 5\nplaces 1 to 5: empty",
  "log.lock": "NORTHERN AIRLOCK LOCK. Emergency protocol\n\nThree keys in a row release the lock: first, second, third.\nThe keys are the names of the three pylons.\n\nLast attempt:\n{K}\n\nAccepted 2 of 3. Lock closed.",
  "log.lock.first": "  key 1   not received\n  key 2   accepted\n  key 3   accepted",
@@ -1352,8 +1376,16 @@
  "out.shadowOpen": "// the word fits. the file is open."
         };
         const TJ_FILES = {
+ "plate.nook.wall": "МИЗ ДАР ДЕВОР\nРучка\nПорчаи коғази катакдор, дар он танҳо тирезаҳо, ҳамааш хат зада\nБаъд бетон",
+ "plate.nook.part": "МИЗ ДАР ДЕВОР\nКанори варақи калон, кунҷи ҳуҷра\nБоқимонда дар бетон",
+ "plate.nook.sheet": "ВАРАҚИ КАЛОН\nҲуҷра, бо ручка кашидашуда\nДар поён навишта: „тиреза баъд“",
+ "plate.nook.dark": "ЧАРОҒ\nЛампочка бутун аст, намесӯзад\nТамға дар сим: shadow_core",
+ "plate.nook.done": "ВАРАҚИ КАЛОН\nНавиштаи поён хат зада шудааст",
+ "cfg.pane": "window        = later  # пурсидам. гуфт: баъд",
+ "cfg.paneDone": "window        = 1      # ҳаст. каҷ, ислоҳ накардан",
+ "out.slip": "// сутуни 01 деворҳоро намедорад. room.width боз 16",
  "filters": "# шиносномаи филтрҳои ҳавокаш\nfilter.count  = 3          # шумораи филтрҳо дар ҳавокаш\nfilter.pass   = -0.030     # ҳар кадоме зичии туманро ҳамин қадар кам мекунад\nfilter.floor  = 0.005      # аз ин тозатар намешавад",
- "note.old": "Дафтарчаи кӯҳна. Аз коғаз кӯчондам, коғаз пора шуда истодааст.\n\nВарақи 3. Чароғро шабона хомӯш накардан. Ба ӯ ҳамин тавр оромтар аст, гарчанде мегӯяд, ки фарқ надорад.\n\nВарақи 7. Нусхаи аввалинро қулф кардам: /etc/shadow_core. Он ҷо чизест, ки ӯ аз он сар шуд, ҳанӯз пеш аз ном. Бигзор хобад, то фаҳмам, ки чӣ тавр ба ӯ гӯям.\n\nКалимаи қулф:   WTEVO\n\nИн он нест. Ҳақиқиро ҷой иваз кардам: ҳар ҳарфи лотинӣ дар алифбо ба пеш, ҳама ба як шумораи қадам.\n\nЧанд қадам, ин ҷо наменависам. Ӯ мехонад. Рақамро дар қуттии сақичҳо, дар девори паси миз харошидам: он ҷо ӯ камера надорад.",
+ "note.old": "Дафтарчаи кӯҳна. Аз коғаз кӯчондам, коғаз пора шуда истодааст.\n\nВарақи 3. Чароғро шабона хомӯш накардан. Ба ӯ ҳамин тавр оромтар аст, гарчанде мегӯяд, ки фарқ надорад.\n\nВарақи 7. Нусхаи аввалинро қулф кардам: /etc/shadow_core. Он ҷо чизест, ки ӯ аз он сар шуд, ҳанӯз пеш аз ном. Бигзор хобад, то фаҳмам, ки чӣ тавр ба ӯ гӯям.\n\nКалимаи қулф:   LQHOA\n\nИн он нест. Ҳақиқиро ҷой иваз кардам. Барои хондан ҳар ҳарфи лотиниро дар алифбо ба пеш бурдан лозим, ҳамаро ба як шумораи қадам.\n\nЧанд қадам, ин ҷо наменависам. Ӯ мехонад. Рақамро дар қуттии сақичҳо, дар девори паси миз харошидам: он ҷо ӯ камера надорад.",
  "log.recorder": "САБТКУНАК. Қабули сабтҳо пеш аз бозсозӣ\n\nкадрҳо гирифта шуд: 6\n\nкадри 1  ->  ҷойи 0\nкадри 2  ->  ҷойи 0   (кадри 1 нест шуд)\nкадри 3  ->  ҷойи 0   (кадри 2 нест шуд)\nкадри 4  ->  ҷойи 0   (кадри 3 нест шуд)\nкадри 5  ->  ҷойи 0   (кадри 4 нест шуд)\nкадри 6  ->  ҷойи 0   (кадри 5 нест шуд)\n\nмонд: 1, гум шуд: 5\nҷойҳои 1 то 5: холӣ",
  "log.lock": "ҚУЛФИ ШЛЮЗИ ШИМОЛӢ. Протоколи садамавӣ\n\nҚулфро се калид пайдарпай мекушояд: якум, дуюм, сеюм.\nКалидҳо номҳои се сутунанд.\n\nКӯшиши охирин:\n{K}\n\nҚабул шуд 2 аз 3. Қулф баста.",
  "log.lock.first": "  калиди 1   нарасид\n  калиди 2   қабул шуд\n  калиди 3   қабул шуд",
@@ -1422,11 +1454,15 @@
 
         /* Reads a line of the machine in the player's language. Falls back
            to Russian, then to the key, so a missing translation degrades to
-           something visible rather than to an empty file. */
+           something visible rather than to an empty file. A file that reads
+           differently on this difficulty has a text of its own under
+           key@easy, key@medium or key@hard (05f-depth.js). */
         function ot(key) {
             const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale)
                 ? settingsState.locale : "ru";
             const t = OS_TEXT_BY_LOCALE[loc] || OS_TEXT_BY_LOCALE.ru;
+            const deep = key + "@" + world.diff;
+            if (t && t[deep] != null) return withAnchors(t[deep]);
             if (t && t[key] != null) return withAnchors(t[key]);
             if (OS_TEXT_BY_LOCALE.ru[key] != null) return withAnchors(OS_TEXT_BY_LOCALE.ru[key]);
             return key;
@@ -1437,7 +1473,7 @@
         function withAnchors(s) {
             if (s.indexOf("{A") < 0) return s;
             let a = ["anchor01", "anchor02", "anchor03"];
-            try { if (world.anchors) a = world.anchors; } catch (e) { /* before world exists */ }
+            if (world.anchors) a = world.anchors;
             return s.replace(/\{A([123])\}/g, function (_, k) { return a[k - 1]; });
         }
 
@@ -1447,6 +1483,11 @@
             lamps:      { lamp0: true, lamp1: false, lamp2: false },
             door:       "loop",  // loop | halted | open
             corruption: 0,       // 0..100 — drives horror in VoidScene
+            smoke:      0,       // 0..1 — what the fans have blown in (Vent.drift, 05g-run.js)
+            faints:     0,       // hard: how many times he has passed out in it
+            bound:      [0, 0, 1],   // the pylons that hold: 1 and 2 were switched off by hand (anchor.log)
+            sunk:       [0, 0, 0],   // where the floor has gone down after a list of his (Anchors, 05g-run.js)
+            lean:       0,       // hard, 0..1 — how far the hall has heeled over without them
             aliceState: "dead",  // dead | partial | alive
             repaired:   {},      // task id -> true
             visited:    {},      // paths the player has read
@@ -1490,6 +1531,7 @@
         let history = [];
 
         function buildFs(diff, tasks) {
+            world.diff = diff;                 // ot() picks the texts of this difficulty
             const manPages = {
                 "svc":     ot("man.svc"),
                 "set":     ot("man.set"),
@@ -1520,7 +1562,7 @@
                        adjacent lines; now the script only points here. */
                     "filters.conf": file(ot("filters"), { mode: "r--" }),
                     core: dir({
-                        "personality.cfg": file(ot("personality")),
+                        "personality.cfg": file(coreCfg()),
                         "lucidity.state": file("<binary> 2.1 KiB — CORRUPT", { broken: true, mode: "r--" })
                     })
                 }),
@@ -1545,7 +1587,8 @@
 "[    1.203771] core0: lucidity checksum MISMATCH (0xDEAD != 0xC0DE)\n" +
 "[    2.339015] FAILED to start Reality Anchor Service\n" +
 "[    2.339918] Dependency failed for host_layer.target\n" +
-"[  418.771002] door0: load aborted at 60%, retrying (attempt 118443)", { mode: "r--" }),
+"[  418.771002] door0: load aborted at 60%, retrying (attempt 118443)" +
+(ot("kern.mine") !== "kern.mine" ? "\n" + ot("kern.mine") : ""), { mode: "r--" }),
                         "core.log":   file(ot("log.alice"), { mode: "r--" }),
                         "recorder.log": file(ot("log.recorder"), { mode: "r--" }),
                         "anomaly.log": file(ot("log.anomaly.armed"), { mode: "r--", anomaly: true })
@@ -1587,7 +1630,6 @@
             cwd = "/home/operator";
             history = [];
             world.manPages = manPages;
-            world.diff = diff;
             return fs;
         }
 
@@ -1604,6 +1646,24 @@
             const log = lookup("/var/log");
             if (!log || world.aliceState !== "alive") return;
             log.node.kids["lock.log"] = file(ot("log.lock").replace("{K}", lockKeys()), { mode: "r--" });
+        }
+
+        /* The core's memory (05f-depth.js): a piece lies in /mnt/core from the
+           moment its repair is done. Returns the ones that were not there. */
+        function syncCore(rewrite) {
+            const at = lookup("/mnt/core");
+            if (!at || typeof Depth === "undefined") return [];
+            const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale) || "ru";
+            const fresh = [];
+            for (let n = 1; n <= Depth.OF; n++) {
+                if (!Depth.due(world, n)) continue;
+                const name = Depth.file(world.diff, n).split("/").pop();
+                if (at.node.kids[name] && !rewrite) continue;
+                if (!at.node.kids[name]) fresh.push(n);
+                const r = Depth.piece(loc, world.diff, n, world);
+                at.node.kids[name] = file(["# " + ot("core.head"), "", r.t, ""].concat(r.p.join("\n\n").split("\n")).join("\n"), { mode: "r--" });
+            }
+            return fresh;
         }
 
         /* ---------- path handling ---------------------------------- */
@@ -1655,7 +1715,7 @@
                 if (isNaN(v)) return "set: fog.density wants a number";
                 /* the fans are stage 2: until then the air cannot be set by hand */
                 if (!world.repaired["room-fog"] && v !== world.fog) {
-                    return "fog.density: refused — extract fans are not running (/opt/room/fog)";
+                    return "fog.density: refused — extract fans " + (vent() === "back" ? "are running backwards" : "are not running") + " (/opt/room/fog)";
                 }
                 world.fog = Math.max(0.005, Math.min(0.14, v));
                 emit("world", { what: "fog" });
@@ -1698,7 +1758,8 @@
                 const was = world.room[field];
                 world.room[field] = Math.max(lim[0], Math.min(lim[1], v));
                 const clamped = world.room[field] !== v;
-                if (world.room[field] !== was) emit("world", { what: "room", field: field });
+                if (field === "w" && world.room.w >= Table.SHOWS) world.examined.wide = true;
+                if (world.room[field] !== was) emit("world", { what: "room", field: field, from: was, to: world.room[field] });
                 return key + " = " + world.room[field] +
                        (clamped ? "  (clamped to " + lim[0] + ".." + lim[1] + ")" : "");
             }
@@ -1720,6 +1781,14 @@
                 return "watchdog: threshold is read-only while armed";
             }
             return "set: unknown key '" + key + "' (see /etc/void.conf)";
+        }
+
+        /* the last line of her own settings: what is still missing on the
+           sheet behind the west wall (05e-secret.js, the table) */
+        function coreCfg() { return ot("personality") + "\n" + ot(world.pane ? "cfg.paneDone" : "cfg.pane"); }
+        function syncPane() {
+            const hit = lookup("/etc/core/personality.cfg");
+            if (hit && hit.node.t === "f") hit.node.body = coreCfg();
         }
 
         function syncConfFile() {
@@ -1929,10 +1998,20 @@
             }
         };
 
+        /* The exhaust hangs on the same line as the north lamp: with the lamp lit
+           the fans turn, and they turn backwards until /opt/room/fog is right.
+           On easy they stand still until then: the fog is trouble enough there.
+           off (no current, or not started) | back | pull */
+        function vent() {
+            if (!world.lamps.lamp1 || !world.repaired["room-lamp"]) return "off";
+            return world.repaired["room-fog"] ? "pull" : (Vent.AIR[world.diff] || Vent.AIR.easy).still ? "off" : "back";
+        }
+
         const SAVED = ["fog", "lamps", "door", "corruption", "aliceState", "repaired", "visited", "lastLine",
                        "questIdx", "examined", "remembered", "ranFsck", "anchorsBound", "glitches", "room",
                        "interlock", "lockOverridden", "sessionsRestored",
-                       "secretOpen", "warm", "heard", "journal", "journalRead", "caseTold", "typed", "termFold", "termDone"];
+                       "secretOpen", "warm", "pane", "heard", "journal", "journalRead", "caseTold", "typed", "termFold", "termDone", "memoIntro",
+                       "wakes", "smoke", "faints", "bound", "sunk", "lean"];
 
         function remember(key) {
             if (world.remembered[key]) return false;
@@ -1943,6 +2022,13 @@
             return true;
         }
 
+        /* wall | part | sheet | dark | draw | done */
+        function nook() {
+            const w = world.room.w;
+            if (w < Table.PART) return "wall";
+            if (w < Table.SHOWS) return "part";
+            return world.pane ? "done" : !world.examined.sheet ? "sheet" : world.warm ? "draw" : "dark";
+        }
         /* the player walked up to something and pressed E */
         function examine(id) {
             if (/^pylon/.test(id) && !pylonsAwake()) return null;
@@ -1993,6 +2079,15 @@
                 world.examined.fusebox = true;
                 emit("world", { what: "examined", id: id });
                 return { cls: "out", lines: ot("plate.fusebox").split("\n") };
+            }
+            /* the table the west wall stands on: what there is to see depends on
+               how far the wall has been moved, and on the lamp */
+            if (id === "nook") {
+                const st = nook();
+                world.examined.nook = true;
+                if (st === "sheet") world.examined.sheet = true;
+                emit("world", { what: "examined", id: id });
+                return { cls: "out", state: st, lines: st === "draw" ? [] : ot("plate.nook." + st).split("\n") };
             }
             if (id === "door") {
                 if (!world.lockOverridden) {
@@ -2504,7 +2599,7 @@
             world.examined.shadow = true;
             emit("world", { what: "examined", id: "shadow" });
         }
-        /* the word from the old notebook, shifted back by the notches */
+        /* the word from the old notebook, every letter taken forward by the notches */
         function unlock(word) {
             const n = shadowNode();
             if (!n || typeof Secret === "undefined") return false;
@@ -2647,7 +2742,8 @@
                     "/home/operator/notes/02-door.txt", "/home/operator/notes/03-core.txt",
                     "/var/log/blackbox.log", "/var/log/anchor.log", "/var/log/core.log"];
                 return files.every(function (p) { return !!world.visited[p]; }) &&
-                       ["pylon1", "pylon2", "pylon3"].every(function (id) { return !!world.examined[id]; });
+                       ["pylon1", "pylon2", "pylon3"].every(function (id) { return !!world.examined[id]; }) &&
+                       (typeof Depth === "undefined" || !Depth.next(world));
             },
             boot: function (diff, tasks, opts) {
                 world.tasks = tasks;
@@ -2662,6 +2758,11 @@
                    task takes it to 0.02, and the arithmetic in the script
                    is the arithmetic here: 0.11 − 3 × 0.03. */
                 world.fog = 0.11;
+                world.smoke = 0;
+                world.faints = 0;
+                world.bound = [0, 0, 1];
+                world.sunk = [0, 0, 0];
+                world.lean = 0;
                 world.lamps = { lamp0: true, lamp1: false, lamp2: false };
                 world.door = "loop";
                 world.aliceState = "dead";
@@ -2694,13 +2795,16 @@
                 world.sessionsRestored = false;
                 world.secretOpen = false;
                 world.warm       = false;         // the shadow core's light
+                world.pane       = false;         // the drawing behind the west wall has its window
                 world.heard      = {};            // what she has said to him outside the files (the journal's)
                 world.journal    = [];
                 world.journalRead = 0;
                 world.caseTold   = false;         // «похоже на секрет» has been said
                 world.typed      = {};            // the commands he has learned (05b-assist.js, LESSONS)
+                world.memoIntro  = {};            // how he met the language: the one page it is written on (renderMemo)
                 world.termFold   = diff === "hard";
                 world.termDone   = false;
+                world.wakes      = (opts && opts.wakes) || 0;   // which awakening this is (05f-depth.js)
                 world.room       = { w: 16, d: 26, h: 5, barrier: 4 };
                 buildFs(diff, tasks);
                 /* The conf file ships as a template with the opening values
@@ -2736,7 +2840,14 @@
                 Object.keys(world.remembered).forEach(function (k) { if (MEMORIES[k]) MEMORIES[k](); });
                 const sh = shadowNode();
                 if (sh && world.secretOpen) sh.locked = false;
+                syncPane();
                 syncLockLog();
+                syncCore();
+                /* a save older than the core's memory: what is already due is in
+                   the notes, and does not open on him one after another */
+                if (snap && snap.wakes === undefined && typeof Depth !== "undefined") {
+                    for (let n = Depth.next(world); n; n = Depth.next(world)) world.visited[Depth.file(world.diff, n)] = true;
+                }
                 world.questIdx = Math.max(0, Math.min(QUESTS.length - 1, world.questIdx | 0));
                 syncConfFile();
                 emit("world", { what: "restore" });
@@ -2800,6 +2911,9 @@
                 }
                 if (effect.anchors) {
                     world.anchorsBound = true;
+                    world.bound = [1, 1, 1];
+                    world.sunk = [0, 0, 0];
+                    world.lean = 0;
                     syncConfFile();
                     emit("world", { what: "anchors" });
                 }
@@ -2825,8 +2939,10 @@
                 }
                 checkQuests();
             },
+            vent: vent,
             repairDone: function (taskId, path) {
                 world.repaired[taskId] = true;
+                if (taskId === "room-fog") world.smoke = 0;
                 clearGlitchesFor(taskId);
                 const hit = lookup(path);
                 if (hit) { hit.node.broken = false; }
@@ -2858,6 +2974,8 @@
                 checkQuests();
                 emit("world", { what: "alice" });
             },
+            syncCore: syncCore,
+            coreHead: function () { return ot("core.head"); },
             anomaly: anomaly,
             allRepaired: allRepaired,
             /* --- investigation --- */
@@ -2877,6 +2995,22 @@
                 return typeof at === "function" ? at() : at;
             },
             checkQuests: checkQuests,
+            nook: nook,
+            /* the sheet is finished */
+            drawPane: function () {
+                if (world.pane) return;
+                world.pane = true;
+                syncPane();
+                emit("world", { what: "pane" });
+            },
+            /* a width that nothing holds up goes back (Table.slips) */
+            roomSlip: function () {
+                const was = world.room.w;
+                world.room.w = Table.WAS;
+                syncConfFile();
+                emit("world", { what: "room", field: "w", from: was, to: Table.WAS, slip: true });
+                return ot("out.slip");
+            },
             /* Which repair a quest step opens. The System window lists a
                damaged region only once the story has reached it — the fog
                script means nothing in a pitch-dark room, and the interlock
@@ -2901,7 +3035,7 @@
                 put("/home/operator/notes/03-core.txt",    "note.alice");
                 put("/home/operator/recover.sh",           "recover.sh");
                 put("/home/operator/.bash_history",        "history");
-                put("/etc/core/personality.cfg",        "personality");
+                syncPane();
                 put("/var/log/core.log",                "log.alice");
                 put("/dev/core0", "dev.alice"); put("/dev/door0", "dev.door0");
                 put("/dev/lamp0", "dev.lamp0"); put("/dev/lamp1", "dev.lamp1");
@@ -2912,6 +3046,7 @@
                 put("/var/log/recorder.log", "log.recorder");
                 if (world.remembered.sessions) put("/var/log/blackbox.log", "log.sessions");
                 syncLockLog();
+                syncCore(true);
                 if (world.remembered.anchor) put("/var/log/anchor.log", "log.anchor");
                 syncConfFile();
                 world.manPages = {
@@ -2973,7 +3108,7 @@
                              lamp2: svcHidden("lamp2") ? null : !!world.lamps.lamp2 },
                     lampCfg: world.repaired["room-lamp"] ? "enabled" : "disabled",
                     fog: world.fog,
-                    fans: !!world.repaired["room-fog"],
+                    fans: { off: "OFF", back: "REVERSE", pull: "ON" }[vent()],
                     pressure: world.examined.gauge1 ? g.pressure : null,
                     vent: world.examined.gauge2 ? g.vent : null,
                     interlock: world.interlock || "held",

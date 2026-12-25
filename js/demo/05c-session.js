@@ -19,6 +19,19 @@
     const SaveGame = (function () {
         const KEY = "ts_save", V = 1;
 
+        /* builds 12 to 16 lay beside build 10 on one site and kept a slot of
+           their own. Whoever played both goes on with the run played last. */
+        (function () {
+            const WAS = "ts_save_next";
+            const at = function (raw) { try { return +JSON.parse(raw).at || 0; } catch (e) { return -1; } };
+            try {
+                const old = localStorage.getItem(WAS);
+                if (old === null) return;
+                if (at(old) > at(localStorage.getItem(KEY))) localStorage.setItem(KEY, old);
+                localStorage.removeItem(WAS);
+            } catch (e) {}
+        })();
+
         function read() {
             try {
                 const s = JSON.parse(localStorage.getItem(KEY) || "null");

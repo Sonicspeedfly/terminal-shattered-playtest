@@ -169,14 +169,16 @@
        commands, root@ lines, timestamps and session ids are for the eyes. */
     function voReadSegments(lines, loc) {
         /* a file or plate with a written narration is said as that narration,
-           found by its first line */
+           found by its first line (a text of one difficulty is key@easy …) */
         const own = loc || (typeof settingsState !== "undefined" && settingsState.locale) || "ru";
         const script = typeof VO_SCRIPTS !== "undefined" ? VO_SCRIPTS[own] : null;
         if (script) {
             const body = [].concat(lines).join("\n");
             const key = Object.keys(VO_SCRIPT_READS).filter(function (k) {
-                const first = String(voRawText(k, own) || "").split("\n")[0].split("{")[0].trim();
-                return first && body.indexOf(first) >= 0;
+                return ["", "@easy", "@medium", "@hard"].some(function (d) {
+                    const first = String(voRawText(k + d, own) || "").split("\n")[0].split("{")[0].trim();
+                    return first && body.indexOf(first) >= 0;
+                });
             })[0];
             if (key) return VO_SCRIPT_READS[key].map(function (id) {
                 return { who: script[id].who === "op" ? "neikon" : "alice", text: script[id].sub };

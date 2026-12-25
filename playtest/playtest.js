@@ -391,6 +391,18 @@
             } catch (e) { console.warn("[playtest] archive:", e); }
         }
 
+        /* The pitch and the developer notes were written for the jury and call
+           both of them by name. In Episode 0 nobody has said the names yet, so
+           in the archive they are struck out, as in any file let out early. */
+        const NAMES = /ALICE_CORE|Alice|Элис(?=ро|$|[^А-Яа-яЁёӣӯҳҷқғ])|Алис[аыуое]й?(?![а-яё])|Neikon|Neykon|Н[еэ]йкон(?:а|у|ом|е|ай)?(?![а-яё])/gi;
+        function strike(text) { return text.replace(NAMES, function (n) { return "█".repeat(Math.min(n.length, 6)); }); }
+        function strikeIn(el) {
+            const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            while (walk.nextNode()) {
+                const n = walk.currentNode, clean = strike(n.nodeValue);
+                if (clean !== n.nodeValue) n.nodeValue = clean;
+            }
+        }
         /* the pitch, as dumps: every slide's title and body, read in place */
         function openSlides() {
             const list = (typeof SLIDES !== "undefined" && SLIDES) || [];
@@ -401,6 +413,7 @@
             const show = function (i) {
                 const sl = list[i] || {};
                 d.querySelector(".pt-doc").innerHTML = '<h3>' + esc(sl.title || "") + '</h3><div class="pt-sub">' + esc(sl.sub || "") + '</div>' + (sl.body || "");
+                strikeIn(d.querySelector(".pt-doc"));
                 d.querySelectorAll(".pt-tabs button").forEach(function (b) { b.classList.toggle("on", +b.dataset.i === i); });
             };
             d.addEventListener("click", function (e) { const b = e.target.closest(".pt-tabs button"); if (b) show(+b.dataset.i); });
@@ -410,7 +423,7 @@
             const d = openDrawer("pt-reader", '<h2>' + esc(s("arArch")) + '</h2><pre class="pt-doc pt-md">…</pre>');
             fetch("docs/ARCHITECTURE.md").then(function (r) { return r.ok ? r.text() : ""; }).then(function (txt) {
                 const pre = d.querySelector(".pt-md");
-                if (pre) pre.textContent = txt || "—";
+                if (pre) pre.textContent = strike(txt) || "—";
             }).catch(function () {});
         }
 

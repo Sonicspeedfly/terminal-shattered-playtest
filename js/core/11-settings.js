@@ -847,11 +847,11 @@
             setStatus("!! KERNEL PANIC !!");
             setPct(100);
             const crashLines = [
-                { t: 50,   text: "[ERR ] segmentation fault @ alice.core", cls: "err" },
+                { t: 50,   text: "[ERR ] segmentation fault @ voice.core", cls: "err" },
                 { t: 220,  text: "[ERR ] memory corrupted: 0xdeadbeef",     cls: "err" },
                 { t: 420,  text: "[ERR ] stack overflow in physics_init()", cls: "err" },
                 { t: 620,  text: "[WARN] reality not bounded",              cls: "warn" },
-                { t: 830,  text: "[FATAL] alice.exe stopped responding",     cls: "err" },
+                { t: 830,  text: "[FATAL] voice.exe stopped responding",     cls: "err" },
                 { t: 1050, text: "[ KILL ] kernel halted. core dumped.",     cls: "err" }
             ];
             crashLines.forEach(l => setTimeout(() => addLine(l.text, l.cls), l.t));
@@ -902,8 +902,8 @@
             addLine("> terminal-shattered :: session 048 loading", "ok");
             addLine("> mounting runtime…");
             await ramp(8,  500);
-            await ramp(20, 650, "mounting /alice …", [
-                { text: "[ OK ] /dev/alice mounted",   cls: "ok" }
+            await ramp(20, 650, "mounting /voice …", [
+                { text: "[ OK ] /dev/voice mounted",   cls: "ok" }
             ]);
             if (canceled) return;
             /* 24%: the trailer hijacks the screen (16b-trailer.js). The old
@@ -945,16 +945,16 @@
             if (canceled) return;
             await ramp(74, 720, "loading characters …", [
                 { text: "[ OK ] operator · idle",        cls: "ok" },
-                { text: "[WARN] alice.core fragmented", cls: "warn" }
+                { text: "[WARN] voice.core fragmented", cls: "warn" }
             ]);
             if (canceled) return;
-            await ramp(88, 560, "starting alice_core …", [
+            await ramp(88, 560, "starting voice_core …", [
                 { text: "[WARN] memory blocks missing: 12", cls: "warn" },
                 { text: "[WARN] integrity: 38%",            cls: "warn" }
             ]);
             if (canceled) return;
             await ramp(94, 450, "finalizing …", [
-                { text: "[ERR ] alice.exe not responding", cls: "err" }
+                { text: "[ERR ] voice.exe not responding", cls: "err" }
             ]);
             if (!canceled) setTimeout(panic, 200);
         })();

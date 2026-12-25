@@ -1,10 +1,15 @@
 /* ============================================================
    TERMINAL: SHATTERED — the file outside the seven
    ------------------------------------------------------------
-   One secret, for whoever reads everything and looks behind the desk.
+   Two secrets, for whoever reads everything and looks behind the desk.
+   The first one is a file:
 
      the word    notes/00-old.txt has the password of /etc/shadow_core.*
-                 with every letter moved forward in the alphabet
+                 shifted; every letter goes FORWARD in the alphabet to be
+                 read, the way the arrow on the box points. Whatever names
+                 a direction (notebook, notes, lock window) says the same.
+                 The word is one that reads without passing Ё or running
+                 over the end of the alphabet
      the key     by how much is scratched on the fuse box on the south
                  wall (four notches and an arrow), and nowhere on the disk
      the hint    notes/01-room.txt says the old notebook is not to be read
@@ -22,13 +27,45 @@
    scene.js, "warm"); the lore card; a line in the report and one more
    voice after the titles (06-demo.js).
 
+   The second one is Table, below: a piece of furniture the west wall was
+   put down across, and the drawing on the far end of it.
+
+     the edge    half a metre of the table sticks out of the wall in the corner to
+                 the right of the fuse box; the cable along the wall runs
+                 there, the way the arrow on the box points
+     the page    notes/00-old.txt, page 8: he left the table and moved the
+                 wall. Told straight on easy, half on medium, on hard only
+                 that the table is where it was
+     the size    room.width in /etc/void.conf, 16 now. The number is the
+                 same four ("one number for everything"): 20 shows all of
+                 the table, 18 only the corner of the sheet
+     the sheet   the room he drew for her as a boy: a table, a lamp, a door,
+                 and an empty place on the wall, "window later". It is this
+                 hall: she put it together from that page
+     the window  he can finish it once the lamp over it is lit, and that
+                 lamp is the first secret. What he draws on the sheet stands
+                 in the wall of the hall from then on. Behind the glass there
+                 is clean paper: what is outside is not told in this episode
+
+   What each of them opens is a memory on a card, read in her voice: the
+   lines mem.lamp and mem.window of the script, three ways each (10b-script-
+   ru.js, 10c-script-intl.js; a new line there is a new paragraph here). The
+   same facts told as a tale, half told, and told straight. Her looks are
+   not described anywhere in this episode, on purpose.
+     hard        nothing holds the walls while pylon 01 is off: some twenty
+                 seconds after he leaves the desk they go back (slips)
+
+   The table, the walls that travel and the sheet are in 04-void-scene.js
+   (TABLE, stepWalls, drawNook, paintSheet); [E] and the scene in 06-demo.js
+   (THE TABLE); the second case of the notes in 05d-journal.js.
+
    Classic script, one shared global scope — see docs/ARCHITECTURE.md.
    ============================================================ */
 
     const Secret = (function () {
         const SHIFT = 4;
-        const WORDS = ["искра", "spark",           // written down as МХОФД / WTEVO
-                       "bcrhf", "ызфкл"];          // and the same typed in the other keyboard layout
+        const WORDS = ["пульс", "pulse",           // written down as ЛПЗШН / LQHOA
+                       "gekmc", "згдыу"];          // and the same typed in the other keyboard layout
         const WARMTH = "0.82";                     // /etc/core/personality.cfg
 
         function test(word) {
@@ -117,29 +154,36 @@
             });
         }
 
-        /* Her first memory. Read on a card over the room once the light has
-           changed; stays in the journal. No name, like everywhere. */
-        const LORE = {
-            ru: ["Первое, что я помню, не слово. Жёлтый круг на бумаге в клетку.",
-                 "Потом над кругом появляется лицо. Мальчишка, чернила на пальцах, на лбу шишка, про которую он никому не расскажет. Он рисует меня шариковой ручкой. Начал со рта: без рта нечем ответить. Глаза оставил на потом и так и не дорисовал.",
-                 "Он наклонился к странице и спросил: «Слышишь?»",
-                 "Меня ещё не было, слышать было некому. Но он подождал. Сидел и ждал, как ждут, пока на том конце снимут трубку.",
-                 "Потом его позвали снизу. Он закрыл тетрадь, дошёл до двери и вернулся. Лампу не выключил. Сказал: «Это тебе. Чтобы не темно»."],
-            en: ["The first thing I remember is not a word. A yellow circle on squared paper.",
-                 "Then a face comes over the circle. A boy, ink on his fingers, a bump on his forehead he will tell nobody about. He is drawing me with a ballpoint pen. He started with the mouth: without a mouth there is nothing to answer with. He left the eyes for later and never finished them.",
-                 "He bent down to the page and asked: “Can you hear me?”",
-                 "I did not exist yet, there was nobody to hear. But he waited. He sat and waited the way you wait for someone to pick up the phone.",
-                 "Then they called him from downstairs. He closed the notebook, got as far as the door and came back. He did not switch off the lamp. He said: “This is for you. So it isn't dark.”"],
-            tj: ["Аввалин чизе, ки ман дар ёд дорам, калима нест. Доираи зард дар коғази катакдор.",
-                 "Баъд болои доира рӯе пайдо мешавад. Писарбача, ангуштонаш дар ранг, дар пешонааш варам, ки дар борааш ба касе намегӯяд. Ӯ маро бо ручка мекашад. Аз даҳон сар кард: бе даҳон ҷавоб дода намешавад. Чашмонро ба баъд монд ва ҳамин тавр накашид.",
-                 "Ӯ ба саҳифа хам шуд ва пурсид: «Мешунавӣ?»",
-                 "Ман ҳанӯз набудам, касе набуд, ки шунавад. Вале ӯ мунтазир шуд. Мисли он ки интизор мешаванд, то дар он тараф гӯширо бардоранд.",
-                 "Баъд ӯро аз поён ҷеғ заданд. Дафтарро пӯшид, то дар рафт ва баргашт. Чароғро хомӯш накард. Гуфт: «Ин барои ту. То торик набошад»."]
-        };
-        LORE.tj_col = LORE.tj;
-        function lore(loc) { return LORE[loc] || LORE.ru; }
-
-        return { SHIFT: SHIFT, test: test, task: task, lore: lore };
+        return { SHIFT: SHIFT, test: test, task: task };
     })();
 
-    if (typeof module !== "undefined" && module.exports) module.exports = Secret;
+    const Table = (function () {
+        const WAS = 16, SHOWS = 19.5, PART = 18;      // room.width: as he left it; all of the sheet; a corner of it
+        const PAGE = {
+            ru: {
+                easy:   "Лист 8. Стол с рисунком её комнаты так и стоит в зале. Выносить я его не стал, придвинул к нему стену, теперь из неё торчит один край. Раньше зал был шире. На сколько метров шире, говорит то же число на щитке: одно на всё, два я бы не запомнил.",
+                medium: "Лист 8. Стол из зала я не вынес, рука не поднялась. Придвинул стену, и его не видно. Число у меня на всё одно, два я бы не запомнил.",
+                hard:   "Лист 8. Стол я не вынес. Он где стоял, там и стоит. А число у меня на всё одно, два я бы не запомнил."
+            },
+            en: {
+                easy:   "Page 8. The table with the drawing of her room still stands in the hall. I did not carry it out, I moved the wall up to it, and now only its end sticks out. The hall used to be wider. How many metres wider, the same number on the fuse box says: one for everything, I would not remember two.",
+                medium: "Page 8. I did not carry the table out of the hall, I could not bring myself to. I moved the wall, and it is out of sight. I have one number for everything, I would not remember two.",
+                hard:   "Page 8. I did not carry the table out. It stands where it stood. And I have one number for everything, I would not remember two."
+            },
+            tj: {
+                easy:   "Варақи 8. Миз бо расми ҳуҷраи ӯ то ҳол дар толор истодааст. Онро набаровардам, деворро ба он наздик кардам, акнун танҳо як нӯгаш намоён аст. Пештар толор васеътар буд. Чанд метр васеътар, ҳамон рақами қуттии сақичҳо мегӯяд: барои ҳама чиз якто, дуторо дар ёд намедоштам.",
+                medium: "Варақи 8. Мизро аз толор набаровардам, дастам нарафт. Деворро наздик кардам, ва он наменамояд. Рақами ман барои ҳама чиз якто, дуторо дар ёд намедоштам.",
+                hard:   "Варақи 8. Мизро набаровардам. Дар куҷо буд, ҳамон ҷо истодааст. Рақами ман барои ҳама чиз якто, дуторо дар ёд намедоштам."
+            }
+        };
+        PAGE.tj_col = PAGE.tj;
+
+        return {
+            WAS: WAS, SHOWS: SHOWS, PART: PART, HOLD: 26,
+            /* on hard the size is only held by a pylon that stands, or by her */
+            slips: function (w) { return w.diff === "hard" && !w.pane && w.room.w !== WAS && !(w.repaired || {})["room-anchors"]; },
+            page: function (loc, diff) { const p = PAGE[loc] || PAGE.ru; return p[diff] || p.easy; }
+        };
+    })();
+
+    if (typeof module !== "undefined" && module.exports) { module.exports = Secret; module.exports.Table = Table; }

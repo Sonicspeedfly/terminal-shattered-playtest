@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script>window.__STATIC_HOST = location.protocol === "file:" || /(^|\.)(github\.io|itch\.io|itch\.zone|hwcdn\.net|netlify\.app|vercel\.app|pages\.dev)$/.test(location.hostname);</script>
+<script>window.__STATIC_HOST = location.protocol === "file:" || /(^|\.)(github\.io|itch\.io|itch\.zone|hwcdn\.net|netlify\.app|vercel\.app|pages\.dev)$/.test(location.hostname);
+/* what fails before playtest/trace.js is there to hear it */
+window.__early = []; addEventListener("error", function (e) { if (window.__early) window.__early.push(e); }, true);</script>
 <meta charset="UTF-8">
 <title data-i18n="page.title">VOID // CORE_BUS — Аварийный терминал</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,26 +44,16 @@
     <div class="boot-cave"></div>
     <div class="boot-rain" id="bootRain"></div>
 
-    <!-- floating cave crystal -->
-    <!-- Big floating cave crystal on the title screen (decorative,
-         NOT the studio logo).  Keeping the original solid hex crystal
-         with a teal gradient — only the corner brand mark is the cluster. -->
+    <!-- The soul crystal of the title screen (decorative, NOT the studio logo):
+         drawn in the logo's hand by tools/build-soul.js, with a light inside and
+         a piece broken off. Five sheets of one size; styles.css moves them whole. -->
     <div class="boot-crystal" aria-hidden="true">
-        <svg viewBox="0 0 110 140" preserveAspectRatio="xMidYMid meet">
-            <defs>
-                <linearGradient id="cg" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%"  stop-color="#cdfdf3" stop-opacity="0.95"/>
-                    <stop offset="55%" stop-color="#7ecfc4" stop-opacity="0.85"/>
-                    <stop offset="100%" stop-color="#1d4a4e" stop-opacity="0.95"/>
-                </linearGradient>
-            </defs>
-            <polygon points="55,4 92,38 86,118 55,134 24,118 18,38"
-                     fill="url(#cg)" stroke="#e6fffa" stroke-width="1.2"/>
-            <polyline points="55,4 55,134" stroke="#ffffff" stroke-width="0.7" opacity="0.5"/>
-            <polyline points="24,38 86,38" stroke="#ffffff" stroke-width="0.7" opacity="0.5"/>
-            <polyline points="18,38 55,68 92,38" stroke="#ffffff" stroke-width="0.7" opacity="0.55"/>
-            <polyline points="24,118 55,68 86,118" stroke="#ffffff" stroke-width="0.7" opacity="0.45"/>
-        </svg>
+        <i class="bc-halo"></i>
+        <img class="bc-light" src="assets/soul/light.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-body" src="assets/soul/body.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-shard s1" src="assets/soul/shard-1.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-shard s2" src="assets/soul/shard-2.svg" alt="" draggable="false" loading="lazy">
+        <img class="bc-shard s3" src="assets/soul/shard-3.svg" alt="" draggable="false" loading="lazy">
     </div>
 
     <div class="boot-scan"></div>
@@ -102,8 +94,11 @@
          lettering alone is 145 sub-paths — inlining both would bury this
          file under 120KB of trace data. Animation lives inside the SVGs
          (CSS in <img>-embedded SVG still runs), so the crystals keep
-         drifting without any script here. -->
-    <div class="boot-brand" aria-label="CrystalCore Studio">
+         drifting without any script here.
+
+         It is a link to the studio's channel, in a tab of its own. -->
+    <a class="boot-brand" id="bootBrandLink" href="https://t.me/crystalcore_studio" target="_blank" rel="noopener noreferrer"
+       aria-label="CrystalCore Studio, канал в Telegram" title="t.me/crystalcore_studio">
         <span class="by">DEV BY</span>
         <div class="brand-lockup">
             <img id="bootBrand" class="brand-mark"
@@ -115,7 +110,7 @@
                 <span class="w2">// Studio</span>
             </span>
         </div>
-    </div>
+    </a>
 
     <!-- popup container (reused for LOAD / SETTINGS / EXTRA / EXIT) -->
     <div class="boot-popup-back" id="bootPopupBack">
@@ -159,7 +154,7 @@
 
         <div class="menu-foot">
             <div>[ OPERATOR.exe ] <span data-i18n="menu.status">STATUS</span>:&nbsp;<span class="blink" data-i18n="menu.unstable">UNSTABLE</span></div>
-            <div>[ ALICE.core ]  <span data-i18n="menu.memory">MEMORY</span>:&nbsp;<span data-i18n="menu.fragmented">FRAGMENTED</span></div>
+            <div>[ VOICE.core ]  <span data-i18n="menu.memory">MEMORY</span>:&nbsp;<span data-i18n="menu.fragmented">FRAGMENTED</span></div>
             <div>[ host_layer ] <span data-i18n="menu.reality">REALITY</span>:&nbsp;<span data-i18n="menu.null">NULL</span></div>
             <div style="margin-top:6px;" data-i18n="menu.controls_html" data-i18n-html="1">Управление: <span style="color:var(--blood)">←&nbsp;→</span> или <span style="color:var(--blood)">1..6</span></div>
         </div>
@@ -181,9 +176,9 @@
     </main>
 
     <!-- ============ ALICE CHAT ============ -->
-    <section class="alice" aria-label="alice live channel">
+    <section class="alice" aria-label="voice live channel">
         <div class="alice-head">
-            <div class="label"><span class="heart">&#9829;</span>ALICE :: <span data-i18n="alice.live_link">live link</span> // /dev/core0 // tty3</div>
+            <div class="label"><span class="heart">&#9829;</span>VOICE :: <span data-i18n="alice.live_link">live link</span> // /dev/core0 // tty3</div>
             <div class="stats"><span data-i18n="alice.sanity">SANITY</span>&nbsp;<span id="sanity">47.3%</span> &nbsp;|&nbsp; <span data-i18n="alice.packets">PACKETS</span>&nbsp;<span id="packets">0</span></div>
         </div>
         <div class="alice-stream" id="aliceStream" aria-live="polite"></div>
@@ -218,6 +213,10 @@
         </div>
     </div>
     <div class="dg-jr-toast" id="dgJrToast" aria-live="polite"></div>
+    <!-- The exhaust running backwards (06-demo.js, THE AIR): smoke at the edges of
+         whatever he looks at, and the dark when there is no air left (hard) -->
+    <div class="dg-smoke" aria-hidden="true"><i></i><i></i></div>
+    <div class="dg-faint" aria-hidden="true"></div>
     <!-- The way out is the pause menu (06-demo.js, THE PAUSE MENU): Escape or M
          on foot. The button is for touch screens only, which have no keys. -->
     <button type="button" class="dg-pause-btn" id="dgPauseBtn" aria-label="пауза" data-i18n-aria="demo.pause.title"><i></i><i></i></button>
@@ -266,24 +265,24 @@
         <h2 data-i18n="demo.diff.title">ВЫБЕРИ СЛОЖНОСТЬ</h2>
         <!-- These are the Russian fallbacks the page shows before applyLocale()
              runs; they must track the strings in js/core/10-i18n.js. -->
-        <p class="dg-diff-lead" data-i18n="demo.diff.lead_html" data-i18n-html="1">история и семь задач одни и те же. режим решает, <strong>на каком языке код и сколько помощи ты получишь.</strong></p>
+        <p class="dg-diff-lead" data-i18n="demo.diff.lead_html" data-i18n-html="1">ночь и семь задач одни и те же. режим решает, <strong>на каком языке код, сколько помощи ты получишь и сколько правды тебе расскажут.</strong></p>
         <div class="dg-diff-cards">
             <button type="button" class="dg-diff-card easy" data-diff="easy" aria-pressed="false">
-                <span class="dgtag" data-i18n="demo.diff.tag1">лёгкая · сюжет</span>
+                <span class="dgtag" data-i18n="demo.diff.tag1">лёгкая · сказка</span>
                 <h3 data-i18n="demo.diff.easy.name">SAFE MODE</h3>
-                <p data-i18n="demo.diff.easy.desc">Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, Элис объясняет каждый шаг. Комната прощает промахи.</p>
+                <p data-i18n="demo.diff.easy.desc">Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, голос объясняет каждый шаг. Что здесь случилось, расскажут как сказку на ночь.</p>
                 <span class="dgmeta" data-i18n="demo.diff.easy.meta">помощь: вся включена · старт сразу</span>
             </button>
             <button type="button" class="dg-diff-card medium" data-diff="medium" aria-pressed="false">
-                <span class="dgtag" data-i18n="demo.diff.tag2">средняя · инженер</span>
+                <span class="dgtag" data-i18n="demo.diff.tag2">средняя · загадки</span>
                 <h3 data-i18n="demo.diff.medium.name">STANDARD</h3>
-                <p data-i18n="demo.diff.medium.desc_html" data-i18n-html="1">C++. Помощь настраиваешь сам: включи то, что нужно, и начинай. Ошибка здесь всерьёз ломает комнату, и это видно из окна терминала.</p>
+                <p data-i18n="demo.diff.medium.desc_html" data-i18n-html="1">C++. Помощь настраиваешь сам. Ошибка всерьёз ломает комнату. В записях дыры, и закрыл их кто-то изнутри: вопросов останется больше, чем ответов.</p>
                 <span class="dgmeta" data-i18n="demo.diff.medium.meta">помощь: выбираешь перед стартом</span>
             </button>
             <button type="button" class="dg-diff-card hard" data-diff="hard" aria-pressed="false">
-                <span class="dgtag" data-i18n="demo.diff.tag3">высокая · хардкор</span>
+                <span class="dgtag" data-i18n="demo.diff.tag3">высокая · вся правда</span>
                 <h3 data-i18n="demo.diff.hard.name">BARE CORE</h3>
-                <p data-i18n="demo.diff.hard.desc_html" data-i18n-html="1">Чистый Си, отладка руками. Экран глитчит под пальцами, каждая ошибка остаётся в комнате до конца сеанса. Досиди до конца титров.</p>
+                <p data-i18n="demo.diff.hard.desc_html" data-i18n-html="1">Чистый Си, отладка руками. Экран глитчит под пальцами, ошибки остаются до конца сеанса. Записи без пропусков: кто стоял за пультом и что случилось в ту ночь. Досиди до конца титров.</p>
                 <span class="dgmeta" data-i18n="demo.diff.hard.meta">помощь: выключена</span>
             </button>
         </div>
@@ -299,7 +298,7 @@
             <div class="as-list" id="dgAssistList" data-assist-list hidden>
                 <label class="as-row"><input type="checkbox" data-assist="highlight"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.highlight">Подсветка сбоя</b><small data-i18n="demo.assist.highlight.desc">строка с ошибкой отмечена прямо в коде</small></span><span class="st" aria-hidden="true"></span></label>
                 <label class="as-row"><input type="checkbox" data-assist="tokens"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.tokens">Патч готовыми токенами</b><small data-i18n="demo.assist.tokens.desc">выбираешь вариант кнопкой, синтаксис печатать не нужно</small></span><span class="st" aria-hidden="true"></span></label>
-                <label class="as-row"><input type="checkbox" data-assist="alice"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.alice">Подсказки Элис</b><small data-i18n="demo.assist.alice.desc">Элис объясняет задачу обычными словами</small></span><span class="st" aria-hidden="true"></span></label>
+                <label class="as-row"><input type="checkbox" data-assist="alice"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.alice">Подсказки голоса</b><small data-i18n="demo.assist.alice.desc">Голос объясняет задачу обычными словами</small></span><span class="st" aria-hidden="true"></span></label>
                 <label class="as-row"><input type="checkbox" data-assist="diagnostics"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.diagnostics">Диагностика контура</b><small data-i18n="demo.assist.diagnostics.desc">показания датчиков и перевод ошибки сборки на понятный язык</small></span><span class="st" aria-hidden="true"></span></label>
             </div>
             <div class="as-foot">
@@ -336,7 +335,7 @@
         <!-- bottom-left control legend, swapped per input type -->
         <div class="dg-void-help" id="dgVoidHelp">
             <span class="k" data-i18n="demo.void.help_html" data-i18n-html="1">
-                <b>W A S D</b> — идти · <b>Shift</b> — бежать · <b>мышь</b> — осмотреться · <b>E</b> — включить
+                <b>W A S D</b> — идти<span class="run"> · <b>Shift</b> — бежать</span> · <b>мышь</b> — осмотреться · <b>E</b> — включить
             </span>
         </div>
 
@@ -484,6 +483,9 @@
             <span class="os-panel-mid">core0@void</span>
             <span class="os-tray">
                 <button type="button" class="os-journal" data-journal data-i18n-title="demo.journal.title"><kbd>J</kbd><span data-i18n="demo.journal.short">ЗАМЕТКИ</span><b class="jr-new" data-journal-new hidden></b></button>
+                <span class="os-chip" id="dgDeskAirChip" hidden>
+                    <b data-i18n="demo.desk.air">ВОЗДУХ</b>&nbsp;<i id="dgMeterAirVal">90%</i>
+                </span>
                 <span class="os-chip" id="dgDeskAnomalyChip">
                     <b data-i18n="demo.desk.anomaly">АНОМАЛИИ</b>&nbsp;<i id="dgMeterAnomalyVal">0 / 45</i>
                 </span>
@@ -597,7 +599,10 @@
     <div class="dg-stage dg-end" data-stage="end">
         <h2 id="dgEndTitle">кадр обрывается.</h2>
         <p class="dg-end-sub" id="dgEndSub">это была демо-сцена. в полной игре сюжет идёт дальше — но это уже не про экран.</p>
-        <pre class="dg-end-log" id="dgEndLog"></pre>
+        <div class="dg-end-cols">
+            <div class="dg-end-depth" id="dgEndDepth" hidden></div>
+            <pre class="dg-end-log" id="dgEndLog"></pre>
+        </div>
         <div class="dg-end-actions">
             <button type="button" id="dgRestart" data-i18n="demo.end.again">▶ СЫГРАТЬ СНОВА</button>
             <button type="button" id="dgFeedbackEnd" data-i18n="demo.end.feedback" hidden>✎ ОСТАВИТЬ ОТЗЫВ ПЛЕЙТЕСТА</button>
@@ -619,6 +624,7 @@
      Declares VOICE_CLIPS, which AliceVoice checks before falling back to
      speech synthesis. Loaded first because it only declares a table and
      everything below reads it at call time, never at load. -->
+<script src="playtest/trace.js" defer></script>
 <script src="js/core/00-voice-clips.js" defer></script>
 <!-- Generated by the voice studio. Translations of
      Alice's deck lines, laid over the Russian base in 08-alice-lines.js. -->
@@ -637,6 +643,8 @@
 <script src="js/demo/05c-session.js" defer></script>
 <script src="js/demo/05d-journal.js" defer></script>
 <script src="js/demo/05e-secret.js" defer></script>
+<script src="js/demo/05f-depth.js" defer></script>
+<script src="js/demo/05g-run.js" defer></script>
 <script src="js/demo/06-demo.js" defer></script>
 <script src="js/presentation/07-deck.js" defer></script>
 <script src="js/presentation/08-alice-lines.js" defer></script>
@@ -669,9 +677,9 @@
 <script src="js/core/24-voice-queue.js" defer></script>
 <!-- playtest: survey + telemetry, then the game-first menu (tools/build-playtest.js) -->
 <script src="feedback-config.js" defer></script>
+<script src="playtest/report.js" defer></script>
 <script src="feedback.js" defer></script>
 <script src="playtest/playtest.js" defer></script>
-<script src="playtest/editions.js" defer></script>
 
 <!-- ============================================================
      JURY CHECKLIST  —  collapsible side panel pinned to the right

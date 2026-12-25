@@ -19,13 +19,13 @@
 
     const VOICE_CLIPS = {
         "ru": {
-            "jury_act1": "assets/voice/ru/jury_act1.mp3?v=1792727967838",
+            "jury_act1": "assets/voice/ru/jury_act1.mp3?v=1798195200000",
             "jury_act2": "assets/voice/ru/jury_act2.mp3?v=1792727967852",
             "jury_act3": "assets/voice/ru/jury_act3.mp3?v=1792727967861",
             "jury_act4": "assets/voice/ru/jury_act4.mp3?v=1792727967871",
             "jury_act5": "assets/voice/ru/jury_act5.mp3?v=1792727967875",
-            "secret_locked": "assets/voice/ru/secret_locked.mp3?v=1792727967890",
-            "voice_test": "assets/voice/ru/voice_test.mp3?v=1792727967901"
+            "secret_locked": "assets/voice/ru/secret_locked.mp3?v=1798195200000",
+            "voice_test": "assets/voice/ru/voice_test.mp3?v=1798195200000"
         },
         "en": {
             "deck.bg01": "assets/voice/en/deck.bg01.mp3?v=1792641672933",
@@ -44,13 +44,13 @@
             "deck.slide03": "assets/voice/en/deck.slide03.mp3?v=1792641619531",
             "deck.slide04": "assets/voice/en/deck.slide04.mp3?v=1792641635019",
             "deck.slide05": "assets/voice/en/deck.slide05.mp3?v=1792641648398",
-            "jury_act1": "assets/voice/en/jury_act1.mp3?v=1792725173789",
+            "jury_act1": "assets/voice/en/jury_act1.mp3?v=1798195200000",
             "jury_act2": "assets/voice/en/jury_act2.mp3?v=1792725176462",
             "jury_act3": "assets/voice/en/jury_act3.mp3?v=1792725177855",
             "jury_act4": "assets/voice/en/jury_act4.mp3?v=1792725178792",
             "jury_act5": "assets/voice/en/jury_act5.mp3?v=1792725179723",
-            "secret_locked": "assets/voice/en/secret_locked.mp3?v=1792725181616",
-            "voice_test": "assets/voice/en/voice_test.mp3?v=1792725183246"
+            "secret_locked": "assets/voice/en/secret_locked.mp3?v=1798195200000",
+            "voice_test": "assets/voice/en/voice_test.mp3?v=1798195200000"
         },
         "tj": {
             "deck.bg01": "assets/voice/tj/deck.bg01.mp3?v=1792640770525",
@@ -69,13 +69,13 @@
             "deck.slide03": "assets/voice/tj/deck.slide03.mp3?v=1792640687977",
             "deck.slide04": "assets/voice/tj/deck.slide04.mp3?v=1792640724557",
             "deck.slide05": "assets/voice/tj/deck.slide05.mp3?v=1792640748002",
-            "jury_act1": "assets/voice/tj/jury_act1.mp3?v=1792725195155",
+            "jury_act1": "assets/voice/tj/jury_act1.mp3?v=1798195200000",
             "jury_act2": "assets/voice/tj/jury_act2.mp3?v=1792725196829",
             "jury_act3": "assets/voice/tj/jury_act3.mp3?v=1792725198348",
             "jury_act4": "assets/voice/tj/jury_act4.mp3?v=1792725200533",
             "jury_act5": "assets/voice/tj/jury_act5.mp3?v=1792725201941",
-            "secret_locked": "assets/voice/tj/secret_locked.mp3?v=1792725204195",
-            "voice_test": "assets/voice/tj/voice_test.mp3?v=1792725205826"
+            "secret_locked": "assets/voice/tj/secret_locked.mp3?v=1798195200000",
+            "voice_test": "assets/voice/tj/voice_test.mp3?v=1798195200000"
         },
         "tj_col": {
             "deck.bg01": "assets/voice/tj_col/deck.bg01.mp3?v=1792641339758",
@@ -94,12 +94,12 @@
             "deck.slide03": "assets/voice/tj_col/deck.slide03.mp3?v=1792641287649",
             "deck.slide04": "assets/voice/tj_col/deck.slide04.mp3?v=1792641301758",
             "deck.slide05": "assets/voice/tj_col/deck.slide05.mp3?v=1792641316627",
-            "jury_act1": "assets/voice/tj_col/jury_act1.mp3?v=1792725207629",
+            "jury_act1": "assets/voice/tj_col/jury_act1.mp3?v=1798195200000",
             "jury_act2": "assets/voice/tj_col/jury_act2.mp3?v=1792725210065",
             "jury_act3": "assets/voice/tj_col/jury_act3.mp3?v=1792725211721",
             "jury_act4": "assets/voice/tj_col/jury_act4.mp3?v=1792725213533",
             "jury_act5": "assets/voice/tj_col/jury_act5.mp3?v=1792725214111",
-            "secret_locked": "assets/voice/tj_col/secret_locked.mp3?v=1792725216546",
-            "voice_test": "assets/voice/tj_col/voice_test.mp3?v=1792725218011"
+            "secret_locked": "assets/voice/tj_col/secret_locked.mp3?v=1798195200000",
+            "voice_test": "assets/voice/tj_col/voice_test.mp3?v=1798195200000"
         }
     };

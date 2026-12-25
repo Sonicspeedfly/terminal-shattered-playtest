@@ -228,6 +228,10 @@
             { id: "fsck",   put: function () { return "fsck"; }, when: function (w) { return Object.keys(w.repaired).length > 1; } },
             { id: "unlock", put: function () { return "unlock "; }, now: true,
               when: function (w) { return !!w.visited[HOME + "/notes/00-old.txt"] && !!(w.examined || {}).fusebox && !w.secretOpen; } },
+            /* the west wall has been seen standing on a table; on hard he has to
+               have come across the file with the sizes himself */
+            { id: "set",    put: function () { return "set room.width "; }, now: true,
+              when: function (w) { const e = w.examined || {}; return !!e.nook && !e.wide && (w.diff !== "hard" || !!w.visited["/etc/void.conf"]); } },
             { id: "run",    put: function () { return "run " + HOME + "/recover.sh"; }, now: true,
               when: function (w) { return w.aliceState !== "alive" && !!(w.tasks || []).length &&
                                           w.tasks.every(function (x) { return !!w.repaired[x.id] || x.id === "room-override"; }); } }
@@ -264,7 +268,6 @@
             if (s.multi) {
                 const on = s.on.slice(), i = on.indexOf(value);
                 if (i >= 0) on.splice(i, 1); else on.push(value);
-                on.sort();
                 put = on.map(function (a) { return '"' + a + '"'; }).join(", ");
             }
             return code.slice(0, s.at) + put + code.slice(s.at + s.len);
@@ -274,6 +277,7 @@
         /* What a build error means, by the flag it carries: an i18n key under
            demo.plain.*  Unflagged ones are the lamp's config. */
         function plainKey(diag) {
+            if (diag && diag.plain) return "demo.plain." + diag.plain;      // the executor names its own (05g-run.js)
             const f = String((diag && diag.flag) || "").replace(/^-W(error=)?/, "");
             return "demo.plain." + ({ "room-filter": "filter", "room-literal": "literal", "room-placeholder": "literal", "room-logic": "logic",
                 "room-index": "index", "array-bounds": "bounds", "room-bound": "bound", "room-coherence": "coherence",

@@ -100,6 +100,15 @@ DIAGNOSIS: <одна строка краткой технической сути
         const ANSWER_LANG = {
             en: { tail: "IMPORTANT: write all three lines in ENGLISH. Do not use Russian.", ask: "ANALYZE THE CODE (reply in English):" }
         };
+        /* Her name is not known in Episode 0: the model is told not to say it,
+           and if it does the reaction loses the word before it is shown. */
+        const NAMELESS = "ИМЯ: своего имени ты не знаешь. Не называй себя по имени и к Оператору по имени не обращайся.";
+        function unnamed(s) {
+            return s.replace(/(^|[^A-Za-zА-Яа-яЁё])(?:ALICE_CORE|Alice|Элис)(?![A-Za-zА-Яа-яЁё])/gi, function (_, p, at) {
+                const w = loc() === "en" ? "the core" : "ядро", first = !/[^\s«"“(]/.test(s.slice(0, at + p.length).replace(/^[\s\S]*[.!?…]/, ""));
+                return p + (first ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+            });
+        }
         const LOCS = ["ru", "en", "tj", "tj_col"];
         function loc() {
             const l = (typeof settingsState !== "undefined" && settingsState && settingsState.locale) || "ru";
@@ -108,7 +117,7 @@ DIAGNOSIS: <одна строка краткой технической сути
         function liveLang() { return loc() === "ru" || !!ANSWER_LANG[loc()]; }
         function systemPrompt() {
             const a = ANSWER_LANG[loc()];
-            return a ? ALICE_SYSTEM_PROMPT.replace(RU_ONLY, "") + "\n\n" + a.tail : ALICE_SYSTEM_PROMPT;
+            return a ? ALICE_SYSTEM_PROMPT.replace(RU_ONLY, "") + "\n\n" + NAMELESS + "\n\n" + a.tail : ALICE_SYSTEM_PROMPT + "\n\n" + NAMELESS;
         }
 
         const PRESETS = {
@@ -474,12 +483,12 @@ DIAGNOSIS: <одна строка краткой технической сути
             const unquote = function (s) { return s.trim().replace(/^[«"“„']+|[»"”']+$/g, "").trim(); };
             const out = {
                 lucidity: lm ? Math.max(0, Math.min(100, parseInt(lm[1], 10))) : null,
-                alice: unquote(alice),
-                diagnosis: unquote(diagnosis.split("\n").filter(Boolean).join(" "))
+                alice: unnamed(unquote(alice)),
+                diagnosis: unnamed(unquote(diagnosis.split("\n").filter(Boolean).join(" ")))
             };
             if (!partial) {
                 if (out.lucidity == null) out.lucidity = 50;
-                if (!am) out.alice = unquote(text.replace(/(?:^|\n)\s*(?:LUCIDITY|DIAGNOSIS)[^\n]*/gi, ""));
+                if (!am) out.alice = unnamed(unquote(text.replace(/(?:^|\n)\s*(?:LUCIDITY|DIAGNOSIS)[^\n]*/gi, "")));
                 if (!out.diagnosis) out.diagnosis = heur().done;
             }
             return out;
