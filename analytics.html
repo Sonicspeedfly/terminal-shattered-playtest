@@ -8,9 +8,12 @@
 <!-- TERMINAL: SHATTERED — playtest analytics. Not linked from the game.
      Loads surveys from the Google Apps Script collector (URL + admin key,
      kept in this browser only), from the local serve.js (/api/feedback),
-     or from dropped .json / .csv files; a demo set shows the layout. -->
+     or from dropped .txt / .json / .csv files; a demo set shows the layout.
+     The .txt is the player's own report file (playtest/report.js), and the
+     same writer makes one file of everything on the list. -->
 <script>window.__STATIC_HOST = location.protocol === "file:" || /(^|\.)(github\.io|itch\.io|itch\.zone|hwcdn\.net|netlify\.app|vercel\.app|pages\.dev)$/.test(location.hostname);</script>
-<script src="feedback-config.js"></script>
+<script src="next/feedback-config.js"></script>
+<script src="next/playtest/report.js"></script>
 <style>
 :root {
   --bg: #030709; --panel: rgba(8, 18, 22, 0.92); --line: rgba(126, 207, 196, 0.28); --line-hi: rgba(126, 207, 196, 0.7);
@@ -68,6 +71,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
 .dossier .sec { margin-top: 14px; }
 .dossier .sec > div:first-child { color: var(--cyan); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 6px; }
 .answer { white-space: pre-wrap; border-left: 2px solid var(--line-hi); padding: 6px 10px; background: rgba(0, 0, 0, 0.35); font-size: 13px; }
+.tape { margin: 8px 0 0; padding: 10px; max-height: 60vh; overflow: auto; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.45); font: 12px/1.5 "Courier New", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; font-size: 12px; }
 .facts span { color: var(--dim); }
 @media (max-width: 860px) { .split { grid-template-columns: 1fr; } .dossier { position: static; } }
@@ -83,11 +87,12 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
       <input type="password" id="key" placeholder="ADMIN_READ_KEY">
       <button id="loadCloud">[ загрузить из облака ]</button>
       <button id="loadLocal">[ локальный сервер ]</button><button id="loadSessions" type="button">журнал этого браузера</button>
+      <button id="expAll">[ всё одним файлом .txt ]</button>
       <button id="demo">[ demo sample data ]</button>
       <button id="expCsv">[ export CSV ]</button>
       <button id="expJson">[ export JSON ]</button>
     </div>
-    <div class="drop" id="drop">перетащите сюда .json или .csv с отзывами (или <label style="text-decoration:underline;cursor:pointer">выберите файл<input type="file" id="file" accept=".json,.csv" hidden multiple></label>)</div>
+    <div class="drop" id="drop">перетащите сюда файл игрока .txt, а также .json или .csv (или <label style="text-decoration:underline;cursor:pointer">выберите файл<input type="file" id="file" accept=".txt,.json,.csv" hidden multiple></label>)</div>
     <div class="status" id="status">…</div>
   </section>
 
@@ -160,6 +165,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
     const rs = Object.values(o.r).filter(v => v != null);
     o.avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
     o.silent = !x.answers && !!x.telemetry;      // from the session log: the survey was never sent
+    o.src = x.telemetry ? x : null;              // as it came, with the timeline (playtest/trace.js)
     return o.id || o.issues || o.memorable || o.avg != null ? o : null;
   }
   /* { highlight: true, … } → "highlight, tokens" ("" = the report has none, "—" = all off) */
@@ -178,7 +184,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
     render();
   }
   function addData(list, source) { setData(real.map(denorm).concat(list), source); }
-  function denorm(o) { return { sessionId: o.id, submittedAt: o.when, build: o.build,
+  function denorm(o) { return o.src || { sessionId: o.id, submittedAt: o.when, build: o.build,
     telemetry: { lang: o.t.lang, entryMode: o.t.entryMode, furthestStageReached: o.t.stage, difficultyMode: o.t.diff, preset: o.t.preset, assists: o.t.assists,
       assistsTouched: o.t.touched, tokenPatches: o.t.tokens, runs: o.t.runList, durationSec: o.t.dur,
       compileAttempts: o.t.compile, hintsUsed: o.t.hints, tasksSolved: o.t.tasks, ending: o.t.ending, trailerWatched: o.t.trailer,
@@ -211,12 +217,19 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
   /* the log this browser keeps of every started run (feedback.js, ts_playtest_sessions):
      also the testers who closed the page without the survey */
   function loadSessions() {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem("ts_playtest_sessions") || "[]"); } catch (e) {}
+    const list = PlayReport.stored(), by = new Map(list.map(x => [x.sessionId, x]));
     let sent = [];
     try { sent = JSON.parse(localStorage.getItem("ts_feedback_history") || "[]"); } catch (e) {}
+    /* a sent survey keeps no timeline of its own: it is in the session's record */
+    sent = sent.map(x => { const s = by.get(x.sessionId); return s ? Object.assign({}, x, { telemetry: s.telemetry }) : x; });
     const has = new Set(sent.map(x => x.sessionId));
     setData(sent.concat(list.filter(x => !has.has(x.sessionId))), "журнал этого браузера");
+  }
+  /* earlier visits of the same run, if they are on the list */
+  const runsOf = x => ((x && x.telemetry && x.telemetry.trace && x.telemetry.trace.runs) || []).map(r => r.id).filter(Boolean);
+  function before(o) {
+    const mine = runsOf(o.src).slice(-1)[0], seen = new Set([o.id]);
+    return items.filter(p => p.src && p !== o && String(p.when) < String(o.when) && mine && runsOf(p.src).includes(mine) && !seen.has(p.id) && seen.add(p.id)).map(p => p.src).reverse();
   }
   function parseCsv(text) {
     const rows = []; let row = [], f = "", q = false;
@@ -239,6 +252,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
         try {
           let list;
           if (/\.csv$/i.test(file.name)) list = parseCsv(rd.result);
+          else if (/\.txt$/i.test(file.name)) { list = PlayReport.read(rd.result); if (!list) throw new Error("в конце файла нет данных"); }
           else { const j = JSON.parse(rd.result); list = Array.isArray(j) ? j : (j.items || [j]); }
           addData(list, "файл " + file.name);
         } catch (e) { status("не прочитал " + file.name + ": " + e.message); }
@@ -368,7 +382,10 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
         fact("пресет", o.t.preset) + fact("помощь", o.t.assists) + fact("тронул тумблеры", o.t.touched) + fact("патчей токенами", o.t.tokens) + fact("запусков", o.t.runs) +
         fact("компиляций", o.t.compile) + fact("подсказок", o.t.hints) + fact("задач решено", o.t.tasks) + fact("вход", o.t.entryMode) +
         fact("язык", o.t.lang) + fact("трейлер", o.t.trailer ? "да" : "нет") + fact("полигон", o.t.sandbox ? "да" : "нет") +
-        fact("архив", o.t.secrets ? "да" : "нет") + fact("экран", o.t.screen) + fact("устройство", o.t.ua) + '</div></div>';
+        fact("архив", o.t.secrets ? "да" : "нет") + fact("экран", o.t.screen) + fact("устройство", o.t.ua) + '</div></div>' +
+      (o.src && o.src.telemetry.trace ? '<div class="sec"><div>журнал игры</div><button type="button" id="oneTxt">[ этот журнал файлом .txt ]</button><pre class="tape">' + esc(PlayReport.text(o.src, { before: before(o) })) + '</pre></div>' : '');
+    const one = $("oneTxt");
+    if (one) one.onclick = () => save("terminal-shattered-" + String(o.when).slice(0, 10) + "-" + String(o.id).slice(0, 8) + ".txt", PlayReport.file(o.src, before(o)), "text/plain;charset=utf-8");
   }
 
   /* ---- wiring ---- */
@@ -378,6 +395,12 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
   $("loadLocal").onclick = () => loadLocal(false);
   $("loadSessions").onclick = loadSessions;
   $("demo").onclick = demo;
+  $("expAll").onclick = () => {
+    const l = filtered().map(denorm);
+    if (!l.length) return status("список пуст: сначала загрузите записи");
+    save("terminal-shattered-vse-" + new Date().toISOString().slice(0, 10) + ".txt", PlayReport.many(l), "text/plain;charset=utf-8");
+    status("в файле записей: " + l.length);
+  };
   $("expCsv").onclick = () => save("terminal-shattered-feedback.csv", toCsv(), "text/csv;charset=utf-8");
   $("expJson").onclick = () => save("terminal-shattered-feedback.json", JSON.stringify(filtered().map(denorm), null, 1), "application/json");
   ["q", "fStatus", "fScore", "fLang"].forEach(id => $(id).addEventListener("input", renderList));

@@ -1081,8 +1081,17 @@ route("POST", "/api/vo/warmup", { guests: true }, async (req, res, m, q) => {
    it runs from this server; a static host has no such route and the page
    just keeps its copy in localStorage / the cloud collector. Phones in the
    room may post (guests); reading them back (analytics.html) is for this
-   computer only. data/ is gitignored. */
+   computer only. data/ is gitignored. Each survey is also laid down as a
+   text to read, data/journals/<day>-<id>.txt (playtest/report.js). */
 const FEEDBACK_FILE = path.join(ROOT, "data", "feedback.json");
+function writeJournal(item) {
+    try {
+        const dir = path.join(ROOT, "data", "journals"), name = (String(item.submittedAt || "").slice(0, 10) + "-" + String(item.sessionId).slice(0, 8)).replace(/[^\w-]/g, "") || "bez-imeni";
+        const text = require("./playtest/report.js").file(item);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, name + ".txt"), text);
+    } catch (e) { console.log("  [FEEDBACK] текст не записан: " + e.message); }
+}
 let feedbackWrite = Promise.resolve();
 function readFeedback() {
     try { const j = JSON.parse(fs.readFileSync(FEEDBACK_FILE, "utf8")); return Array.isArray(j) ? j : []; }
@@ -1093,7 +1102,7 @@ route("POST", "/api/feedback", { guests: true }, async (req, res) => {
     if (!body || typeof body !== "object" || !body.sessionId) return json(res, 400, { ok: false, why: "нет отзыва" });
     const item = Object.assign({}, body, { receivedAt: new Date().toISOString() });
     const text = JSON.stringify(item);
-    if (text.length > 20000) return json(res, 413, { ok: false, why: "слишком длинно" });
+    if (text.length > 250000) return json(res, 413, { ok: false, why: "слишком длинно" });
     await (feedbackWrite = feedbackWrite.catch(() => {}).then(() => {
         const all = readFeedback().filter(x => x.sessionId !== item.sessionId || x.submittedAt !== item.submittedAt);
         all.push(item);
@@ -1101,6 +1110,7 @@ route("POST", "/api/feedback", { guests: true }, async (req, res) => {
         const tmp = FEEDBACK_FILE + ".part";
         fs.writeFileSync(tmp, JSON.stringify(all, null, 1));
         fs.renameSync(tmp, FEEDBACK_FILE);
+        writeJournal(item);
     }));
     console.log("  [FEEDBACK] отзыв " + String(item.sessionId).slice(0, 8) + " · всего " + readFeedback().length);
     json(res, 200, { ok: true });
