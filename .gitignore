@@ -15,3 +15,5 @@ claude-outputs/
 node_modules/
 *.log
 ОЗВУЧКА_*.md
+# the pitch: gifs, zip and pptx made by scripts/ — heavy, kept locally, never deployed
+pitch_assets/

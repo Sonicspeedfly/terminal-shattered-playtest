@@ -1301,21 +1301,24 @@
                   override: "голос вернулся, а дверь заперта протоколом. сбросить замок последовательностью якорей",
                   recover: "собрать голос заново: run /home/operator/recover.sh",
                   seen: "прочитать чёрный ящик: cat /var/log/blackbox.log",
-                  me: "Кто-то стоял за этим пультом до самого конца. Кто — запись не говорит." },
+                  me: "Кто-то стоял за этим пультом до самого конца. Кто — запись не говорит.",
+                  gauge2easy: "КЛАПАН ПРОДУВКИ\nАварийный предел: {v} бар\nРазблокировка при давлении ниже предела" },
             en: { metric: "metric", node: "NODE",
                   override: "the voice is back, but the door is locked by protocol. reset the lock with the anchor sequence",
                   recover: "put the voice together again: run /home/operator/recover.sh",
                   seen: "read the black box: cat /var/log/blackbox.log",
                   me: "It was me. The one standing at this desk during the hit was me.",
                   gauge1: "PRESSURE GAUGE · CHAMBER A\nCompartment pressure: {v} bar",
-                  gauge2: "VENT VALVE\nCut-off limit: {v} bar\nPressure below the limit — lock open" },
+                  gauge2: "VENT VALVE\nCut-off limit: {v} bar\nPressure below the limit — lock open",
+                  gauge2easy: "VENT VALVE\nEmergency limit: {v} bar\nUnlocks at a pressure below the limit" },
             tj: { metric: "метрика", node: "ГИРЕҲ",
                   override: "овоз баргашт, вале дар бо протокол қулф аст. қулфро бо пайдарпаии лангарҳо кушо",
                   recover: "овозро аз нав ҷамъ кун: run /home/operator/recover.sh",
                   seen: "қуттии сиёҳро хон: cat /var/log/blackbox.log",
                   me: "Ин ман будам. Ҳангоми зарба дар назди ин миз худам истода будам.",
                   gauge1: "МАНОМЕТР · КАМЕРАИ А\nФишор дар қисм: {v} бар",
-                  gauge2: "КЛАПАНИ ТОЗАКУНӢ\nҲадди қатъ: {v} бар\nФишор аз ҳад паст — қулф кушода" }
+                  gauge2: "КЛАПАНИ ТОЗАКУНӢ\nҲадди қатъ: {v} бар\nФишор аз ҳад паст — қулф кушода",
+                  gauge2easy: "КЛАПАНИ ТОЗАКУНӢ\nҲадди садамавӣ: {v} бар\nҚулф дар фишори аз ҳад паст кушода мешавад" }
         };
         OWN.tj_col = OWN.tj;
         const RU_FILES = {
@@ -1433,6 +1436,7 @@
            figure in digits: it goes into the script as it stands */
         if (own.gauge1) ru["plate.gauge1"] = own.gauge1;
         if (own.gauge2) ru["plate.gauge2"] = own.gauge2;
+        ru["plate.gauge2@easy"] = own.gauge2easy;           // the limit and the rule; what is in the hall now is on the gauge
         ru["world.gaugeDark"] = S["read.world.gaugeDark.0"].sub;
         ru["world.gaugeFog"] = S["read.world.gaugeDark.0"].sub;
         ru["world.doorLook"] = S["read.world.doorLook.0"].sub;
@@ -1654,6 +1658,7 @@
             const at = lookup("/mnt/core");
             if (!at || typeof Depth === "undefined") return [];
             const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale) || "ru";
+            if (world.diff === "easy") return syncParable(loc, rewrite);
             const fresh = [];
             for (let n = 1; n <= Depth.OF; n++) {
                 if (!Depth.due(world, n)) continue;
@@ -1664,6 +1669,29 @@
                 at.node.kids[name] = file(["# " + ot("core.head"), "", r.t, ""].concat(r.p.join("\n\n").split("\n")).join("\n"), { mode: "r--" });
             }
             return fresh;
+        }
+
+        /* Safe Mode keeps its seven in one file, and grows it: under every
+           fragment the line of the log it was laid over, blacked out. */
+        function syncParable(loc, rewrite) {
+            const kids = lookup("/etc/core").node.kids, had = kids["parable.log"], fresh = [], parts = {};
+            const out = ["# " + ot("core.name"), "# " + ot("core.head")];
+            for (let n = 1; n <= Depth.OF; n++) {
+                if (!Depth.due(world, n)) continue;
+                if (!had || !had.parts[n]) fresh.push(n);
+                parts[n] = true;
+                const r = Depth.piece(loc, "easy", n, world), sm = Depth.seam(ot("log.sessions"), n);
+                out.push("", r.t, "", r.p.join("\n\n"), "", sm.at + "  " + sm.bars);
+            }
+            if (out.length > 2 && (fresh.length || rewrite)) {
+                kids["parable.log"] = file(out.join("\n"), { mode: "r--", parts: parts });
+            }
+            return fresh;
+        }
+        /* he has this file open in front of him */
+        function sawFile(path) {
+            world.visited[path] = true;
+            if (typeof Depth !== "undefined") Depth.opened(world, path);
         }
 
         /* ---------- path handling ---------------------------------- */
@@ -2426,7 +2454,7 @@
             if (!hit) return noSuch("cat", args[0]);
             if (hit.node.t === "d") return bad(["cat: " + args[0] + ": is a directory", nudge("isDir", args[0])]);
             if (hit.node.locked) { shadowSeen(); return warn(["cat: " + hit.path + ": locked", ot("out.shadowLocked")]); }
-            world.visited[hit.path] = true;
+            sawFile(hit.path);
             emit("read", { path: hit.path });
             checkQuests();
             if (hit.node.broken && hit.node.taskId) {
@@ -2937,7 +2965,7 @@
                 /* a save older than the core's memory: what is already due is in
                    the notes, and does not open on him one after another */
                 if (snap && snap.wakes === undefined && typeof Depth !== "undefined") {
-                    for (let n = Depth.next(world); n; n = Depth.next(world)) world.visited[Depth.file(world.diff, n)] = true;
+                    for (let n = Depth.next(world); n; n = Depth.next(world)) world.visited[Depth.key(world.diff, n)] = true;
                 }
                 world.questIdx = Math.max(0, Math.min(QUESTS.length - 1, world.questIdx | 0));
                 syncConfFile();
@@ -3068,6 +3096,7 @@
             },
             syncCore: syncCore,
             coreHead: function () { return ot("core.head"); },
+            coreLog: function () { return ot("log.sessions"); },
             anomaly: anomaly,
             allRepaired: allRepaired,
             /* --- investigation --- */
@@ -3175,7 +3204,7 @@
                 const hit = lookup(path);
                 if (!hit || hit.node.t === "d") return null;
                 if (hit.node.locked) { shadowSeen(); return { path: hit.path, body: "", readonly: true, broken: false, locked: true, taskId: hit.node.taskId }; }
-                world.visited[hit.path] = true;
+                sawFile(hit.path);
                 return {
                     path: hit.path,
                     body: hit.node.body,
@@ -3218,7 +3247,7 @@
                 const hit = lookup(path);
                 if (!hit || hit.node.t === "d") return null;
                 if (hit.node.locked) return this.readFile(path);
-                world.visited[hit.path] = true;
+                sawFile(hit.path);
                 emit("read", { path: hit.path });
                 checkQuests();
                 return this.readFile(path);

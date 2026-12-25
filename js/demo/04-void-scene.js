@@ -701,6 +701,7 @@
             "uniform float uTime, uGlitch, uWake, uScan, uVig, uFlash, uFade;",
             "uniform float uWarm;",              // a second of the old warmth, passing a door
             "uniform float uAberr, uVigX;",      // prologue: colour split on a stagger, the dark closing in
+            "uniform float uDream;",             // …and the edges of the picture out of focus: half asleep
             "uniform float uMood;",              // -1 a tale by moonlight … 1 the bare core (05f-depth.js)
             NOISE,
             "void main(){",
@@ -719,6 +720,12 @@
             "  col.r = texture2D(uTex, uv + vec2(split, 0.0)).r;",
             "  col.g = texture2D(uTex, uv).g;",
             "  col.b = texture2D(uTex, uv - vec2(split, 0.0)).b;",
+            "  if (uDream > 0.0) {",
+            "    float edge = uDream * smoothstep(0.07, 0.34, r2), far = 0.004 + r2 * 0.030;",
+            "    vec3 soft = texture2D(uTex, uv + vec2(far, 0.0)).rgb + texture2D(uTex, uv - vec2(far, 0.0)).rgb",
+            "              + texture2D(uTex, uv + vec2(0.0, far)).rgb + texture2D(uTex, uv - vec2(0.0, far)).rgb;",
+            "    col = mix(col, soft * 0.25, edge);",
+            "  }",
             /* scanlines + a slow rolling bright bar */
             "  float sl = 0.86 + 0.14 * sin(uv.y * 900.0);",
             "  col *= mix(1.0, sl, uScan);",
@@ -750,7 +757,13 @@
             "    col = mix(col, max(raw * 1.14 - 0.014, 0.0), uMood);",
             "  }",
             "  col = mix(col, vec3(lumW) * vec3(1.55, 1.12, 0.70) + vec3(0.060, 0.034, 0.012), uWarm * 0.6);",
-            "  col += uFlash;",
+            /* sitting down: the tube wakes, a dark teal swell from the middle. Not
+               white: he has been in the dark all this time */
+            "  if (uFlash > 0.0) {",
+            "    float puls = min(uFlash, 1.0); puls *= puls * (3.0 - 2.0 * puls);",
+            "    float beam = 0.75 + 0.25 * sin(vUV.y * 620.0 + uTime * 30.0);",
+            "    col = mix(col, col * 0.45 + vec3(0.010, 0.150, 0.165) * beam * (1.15 - 1.6 * r2), puls);",
+            "  }",
             "  col *= (1.0 - uFade);",          /* the cutscene closes on black */
             "  gl_FragColor = vec4(col, 1.0);",
             "}"
@@ -1281,54 +1294,89 @@
             dropLock();
         }
 
-        /* ---------- THE CORRIDOR: the ending, on his own feet --------------
-           Past the opened airlock the building seems to go on: 14 m of dark
-           concrete with a dim doorway at the far end. At 7.5 m the airlock
-           slams behind him and he turns to it. The lock is feeding itself
-           from the floor's power: the demo runs that exchange (06-demo.js,
-           playEnding), moving the camera with endShot() and draining the
-           bridge with setPower(1 … 0) — the lamps brown out, the cracks
-           spread, the tremor grows. endCue("fall") and the floor is gone.
-           Beats go to opts.onBeat: "onBridge", "slam", "talk", "crack",
+        /* ---------- THE THRESHOLD: the ending, on his own feet --------------
+           Through the open airlock the building seems to go on: 14 m of
+           concrete with a dim doorway at the far end. One step past the frame
+           he is stopped, and the passage ahead comes apart from the far end
+           towards him: it was never built, there is only the deck he stands
+           on, a torn mesh and nothing. The demo runs what is said (06-demo.js,
+           endTalk), turning his head with endShot() and running the deck's
+           buffer down with setPower(1 … 0): the lamps brown out, the cracks
+           spread, the tremor grows. endCue("part") and the deck drops out of
+           its mesh piece by piece, from the lip to his feet; endCue("fall")
+           and he is gone with it.
+           Beats go to opts.onBeat: "onBridge", "stop", "talk", "part",
            "fall", "black"; onDone at the end. */
-        const BRIDGE_LEN = 14, BRIDGE_W = 2.6, BRIDGE_SLAM_AT = 7.5, BRIDGE_TILE = 1.0;
-        const BRIDGE_WAIT = 45;               // s — if he stalls out there, the door decides
-        const BRIDGE_TALK = 60;               // s — the floor does not wait for a voice that never came
+        const BRIDGE_LEN = 14, BRIDGE_W = 2.6, BRIDGE_STOP_AT = 0.85, BRIDGE_TILE = 1.0;
+        const BRIDGE_DECK = 4;                // tiles that are really there
+        const BRIDGE_WAIT = 45;               // s — if he stalls in the doorway, it starts without the step
+        const BRIDGE_TALK = 60;               // s — the deck does not wait for a voice that never came
+        const PART_T = 1.9;                   // s from the first piece to the mesh alone
+        const DRIVE = [1.16, 1.34, 1.72];     // the airlock's drive, on the right wall: x, y, metres past the frame
         const bridge = {
             active: false, t: 0, beats: {}, onBeat: null, onDone: null,
-            slamT: -1, shot: null, power: 1, powerT: 1, cues: {}, hold: null, wire: false,
-            fallT: -1, fade: 0, vy: 0, shut: 0, tiles: []
+            stopT: -1, shot: null, power: 1, powerT: 1, cues: {}, hold: null, wire: false,
+            partT: -1, cells: null, bits: [], fallT: -1, fade: 0, vy: 0
         };
         function playBridge(o) {
             o = o || {};
             bridge.active = true; bridge.t = 0; bridge.beats = {};
             bridge.onBeat = o.onBeat || null; bridge.onDone = o.onDone || null;
-            bridge.slamT = -1; bridge.shot = null; bridge.power = 1; bridge.powerT = 1; bridge.cues = {}; bridge.hold = null; bridge.wire = false;
-            bridge.fallT = -1; bridge.fade = 0; bridge.vy = 0; bridge.shut = 0;
-            bridge.tiles = [];
-            for (let i = 0; i < BRIDGE_LEN / BRIDGE_TILE; i++) bridge.tiles.push({ y: 0, vy: 0, drop: false, spin: 0 });
+            bridge.stopT = -1; bridge.shot = null; bridge.power = 1; bridge.powerT = 1; bridge.cues = {}; bridge.hold = null; bridge.wire = false;
+            bridge.partT = -1; bridge.cells = null; bridge.bits = [];
+            bridge.fallT = -1; bridge.fade = 0; bridge.vy = 0;
             Object.keys(enabled).forEach(function (k) { enabled[k] = false; });
             guideId = "bridge";
         }
-        /* "fall": the last word has been said */
+        /* "part": the deck comes apart under him; "fall": the last word has been said */
         function endCue(name) { bridge.cues[name] = true; }
-        /* how much power the bridge has left, 1 … 0; it gets there in ~1 s */
+        /* how much the deck's buffer has left, 1 … 0; it gets there in ~1 s */
         function setPower(k) { bridge.powerT = Math.max(0, Math.min(1, +k || 0)); }
-        /* where he looks: "door" (the shut airlock), "lock" (closer, at the
-           bolt bar), "floor" (between his feet), "gap" (down, past his toes) */
-        function endShot(name, dur) {
+        /* where he looks: "ahead" (down the passage), "edge" (where the deck
+           ends), "drive" (the motor on the wall), "floor" (the deck before
+           his feet), "gap" (straight down). He does not walk any more. */
+        function endShot(name, dur, out) {
             const h = bridge.hold;
             if (!h) return;
             const zN = -wstate.room.d + 2.4;
-            const step = { door: 0, lock: 1.5, floor: 1.5, gap: 1.5 }[name] || 0;
-            const eye = [h.x * (step ? 0.4 : 1), EYE_H, Math.min(zN - 3.2, h.z + step)];
-            const at = name === "floor" ? [eye[0] * 0.5, 0, eye[2] + 1.15]
-                     : (name === "gap" ? [eye[0], 0, eye[2] + 0.55]
-                     : [DOOR[0], name === "lock" ? 1.62 : 1.75, zN - 0.2]);
+            const eye = [Math.max(-0.45, Math.min(0.45, h.x)), EYE_H, zN - 1.15];
+            const at = { ahead: [0, 1.50, zN - 9], edge: [0, 0, zN - BRIDGE_DECK - 0.4], drive: [DRIVE[0], DRIVE[1], zN - DRIVE[2]],
+                         floor: [eye[0] * 0.5, 0, eye[2] - 1.15], gap: [eye[0], 0, eye[2] - 0.45] }[name];
+            if (!at) return;
             const a = beatLookAngles(eye, at);
             const from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw, pitch: h.pitch };
             bridge.shot = { from: from, to: { x: eye[0], y: eye[1], z: eye[2], yaw: beatNearYaw(from.yaw, a.yaw), pitch: a.pitch },
-                            k: 0, dur: Math.max(0.05, dur || 1) };
+                            k: 0, dur: Math.max(0.05, dur || 1), out: !!out };
+        }
+        /* how much of tile i of the passage is there, 1 … 0. The far ones go
+           as he stops, the deck when it is told to part, his own tile last */
+        function tileLeft(i) {
+            if (i >= BRIDGE_DECK) return bridge.stopT < 0 ? 1 : 1 - sm(0, 0.55, bridge.stopT - 0.30 - (BRIDGE_LEN - 1 - i) * 0.10);
+            if (bridge.partT < 0) return 1 - 0.42 * sm(0.25, 1, 1 - bridge.power) * (0.55 + 0.45 * i / BRIDGE_DECK);      // holes in it, more with every per cent
+            return 0.60 - 0.60 * sm(0, 0.8, bridge.partT / PART_T * 1.8 - (BRIDGE_DECK - 1 - i) * 0.25);
+        }
+        /* the mesh the far tiles leave behind thins out into nothing */
+        function tileGone(i) { return i >= BRIDGE_DECK + 3 && bridge.stopT > 0.30 + (BRIDGE_LEN - 1 - i) * 0.10 + 0.75; }
+        function stepDeck(dt) {
+            if (bridge.partT < 0) return;
+            const zN = -wstate.room.d + 2.4, c = ROT_CELL;
+            if (!bridge.cells) {
+                bridge.cells = [];
+                for (let x = -BRIDGE_W / 2 + c / 2; x < BRIDGE_W / 2; x += c) for (let d = c / 2; d < BRIDGE_DECK; d += c) {
+                    const far = d / BRIDGE_DECK;
+                    bridge.cells.push({ x: x, z: zN - d, at: PART_T * Math.min(1, 0.05 + 0.80 * (1 - far) + 0.15 * prand(x * 13, d * 7)) });
+                }
+            }
+            bridge.partT += dt;
+            bridge.cells = bridge.cells.filter(function (q) {
+                if (bridge.partT < q.at) return true;
+                bridge.bits.push({
+                    x: q.x, y: -0.06, z: q.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.2 - Math.random() * 0.5, vz: (Math.random() - 0.5) * 0.4,
+                    rx: 0, ry: 0, rz: 0, wx: (Math.random() - 0.5) * 4, wy: (Math.random() - 0.5) * 3, wz: (Math.random() - 0.5) * 4,
+                    s: c, c: [0.15, 0.16, 0.17], t: 0, life: 4.5, g: 0.9
+                });
+                return false;
+            });
         }
         function bbeat(name) {
             if (bridge.beats[name]) return;
@@ -1343,48 +1391,41 @@
             if (p > 0.4) bbeat("onBridge");
             /* by distance, or — if he stands there hesitating — by time.
                Never while he is still in the room. */
-            if (bridge.slamT < 0 && p > 0.4 && (p >= BRIDGE_SLAM_AT || bridge.t > BRIDGE_WAIT)) { bridge.slamT = 0; bbeat("slam"); }
-            if (bridge.slamT < 0) return false;
+            if (bridge.stopT < 0 && p > 0.4 && (p >= BRIDGE_STOP_AT || bridge.t > BRIDGE_WAIT)) { bridge.stopT = 0; bbeat("stop"); }
+            if (bridge.stopT < 0) return false;
             if (!bridge.hold) {
                 bridge.hold = { x: cam.x, y: cam.y, z: cam.z,
                                 yaw: Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)), pitch: cam.pitch };
                 resetInput();
+                endShot("ahead", 1.0, true);                       // the step he is in runs out by itself
             }
-            bridge.slamT += dt;
-            bridge.shut = Math.min(1, bridge.shut + dt * 5.5);     // it comes down fast
+            bridge.stopT += dt;
             const h = bridge.hold;
             if (bridge.fallT < 0) {
-                /* the leaf comes down behind him: he turns to it */
-                if (bridge.slamT > 0.35 && !bridge.beats.turned) { bridge.beats.turned = true; endShot("door", 1.25); }
-                if (bridge.slamT > 1.35) bbeat("talk");
+                if (bridge.stopT > 1.75) bbeat("talk");             // by then there is nothing ahead of him
+                if (bridge.cues.part && bridge.partT < 0) { bridge.partT = 0; bbeat("part"); }
                 const sh = bridge.shot;
                 if (sh) {
                     sh.k = Math.min(1, sh.k + dt / sh.dur);
-                    const e = sh.k * sh.k * (3 - 2 * sh.k), a = sh.from, b = sh.to;
+                    const e = sh.out ? 1 - Math.pow(1 - sh.k, 3) : sh.k * sh.k * (3 - 2 * sh.k), a = sh.from, b = sh.to;
                     ["x", "y", "z", "yaw", "pitch"].forEach(function (p) { h[p] = a[p] + (b[p] - a[p]) * e; });
                     if (sh.k >= 1) bridge.shot = null;
                 }
                 bridge.power += (bridge.powerT - bridge.power) * Math.min(1, dt * 2.2);
                 /* the floor holds; the tremor grows as the power goes */
-                const amp = (1 - bridge.power) * 0.013 + Math.max(0, 0.5 - bridge.slamT) * 0.07;
+                const amp = (1 - bridge.power) * 0.011 + (bridge.partT < 0 ? 0 : 0.010);
                 cam.x = h.x + Math.sin(bridge.t * 31) * amp;
                 cam.y = h.y + Math.sin(bridge.t * 47 + 1) * amp + Math.sin(bridge.t * BREATH_W) * 0.005;
                 cam.z = h.z;
                 cam.yaw = h.yaw; cam.pitch = h.pitch;
                 cam.roll = Math.sin(bridge.t * 0.9) * 0.006;
-                if (!bridge.cues.fall && bridge.slamT < BRIDGE_TALK) return true;
+                stepDeck(dt); stepBits(bridge.bits, dt);
+                if (!bridge.cues.fall && bridge.stopT < BRIDGE_TALK) return true;
+                bridge.partT = Math.max(bridge.partT, PART_T);      // whatever is left goes with him
                 bridge.fallT = 0; bridge.vy = 0; bridge.wire = true;
-                bbeat("crack");
-                for (let i = 0; i < bridge.tiles.length; i++) {
-                    const tl = bridge.tiles[i];
-                    tl.drop = true; tl.vy = -Math.random() * 1.4;
-                }
                 bbeat("fall");
             }
-            for (let i = 0; i < bridge.tiles.length; i++) {
-                const tl = bridge.tiles[i];
-                tl.vy -= GRAVITY * 0.7 * dt; tl.y += tl.vy * dt; tl.spin += dt * (0.8 + (i % 3) * 0.5);
-            }
+            stepDeck(dt); stepBits(bridge.bits, dt);
             /* the fall: gravity, the head going over, a slow tumble */
             bridge.fallT += dt;
             const ft = bridge.fallT;
@@ -1546,10 +1587,14 @@
         /* a door: the opening in the wall, how deep the leaf sits, its plate */
         const DOOR_GAP = 1.12, DOOR_H = 2.14, DOOR_IN = 0.09;
         const PLATE_W = 0.66, PLATE_H = 0.215, PLATE_Y = 1.60;
-        const PLATE_NEAR = 2.7;              // m: passing by, here the name comes up at the edge of his eye…
-        const PLATE_STARE = 4.4;             // m: …or here, if he looks straight at it
-        const PLATE_CLEAR = 0.28;            // s it is whole: enough to catch, not to read twice
+        const PLATE_NEAR = 4.5;              // m: from here the name can be made out…
+        const PLATE_SIDE = 0.80;             // rad: …at the edge of his eye too
+        const PLATE_CONE = 16 * Math.PI / 180;   // …and only looked at like this does it start to go
+        const PLATE_CLEAR = 0.85;            // s of being looked at before the letters come apart
         const PLATE_BREAK = 0.14;            // s it takes to go
+        const ROT_DOOR = 1.15;               // s his door takes to come apart, from the plate outwards…
+        const ROT_FLOOR = [0.70, 1.75];      // …and the floor after it, the slab under his feet last
+        const ROT_CELL = 0.26;               // m: the size of what falls out of them
         const PRO_WARM_T = 1.4;              // the open doorway lasts this long (s)
         const PRO_WAKE = 5.4;                // slumped at the wall → on his feet (s)
         const PRO_SPEED = 1.7;               // m/s: unsteady, slower than in the hall
@@ -1595,7 +1640,7 @@
             warm: 0, fallT: -1, blackT: -1, fade: 0,
             moveK: 0, wakeT: 0, up: false,
             secs: {}, shards: [], brokeTo: -99, seen: [], names: [], hinted: false,
-            warmN: -1, warmT: 0, hold: null, doorT: 0
+            warmN: -1, warmT: 0, hold: null, doorT: 0, rotT: -1, rot: null
         };
         /* the wake sequence on the floor of the room */
         const WK_UP = 12.2;                  // on his feet
@@ -1840,6 +1885,7 @@
             pro.fallT = -1; pro.blackT = -1; pro.fade = 0; pro.secs = {}; pro.shards = []; pro.brokeTo = -99;
             pro.seen = []; pro.names = PRO_DOORS.map(function () { return { look: 0, k: 0, tick: -1, lit: false }; });
             pro.hinted = false; pro.bobY = 0; pro.dazeDip = 0; pro.dazeRoll = 0; pro.warmN = -1; pro.warmT = 0; pro.hold = null; pro.doorT = 0; glance = null; pro.vy = 0;
+            pro.rotT = -1; pro.rot = null;
             pro.sinkT = -1; pro.sinkRoll = 0; pro.wakeOk = false; pro.fallFrom = null; pro.shake = 0; pro.lostAt = 0; pro.lostT = 0;
             pro.x = 0; pro.swayX = 0;
             /* what is already there when he opens his eyes: two behind, four ahead */
@@ -1852,7 +1898,7 @@
         /* the corridor is over, and nothing of it goes on into the hall */
         function proEnd() {
             pro.active = false; pro.up = false; pro.hold = null; glance = null;
-            pro.fallT = -1; pro.blackT = -1; pro.sinkT = -1; pro.fallFrom = null; pro.fade = 0; pro.shards = []; pro.secs = {};
+            pro.fallT = -1; pro.blackT = -1; pro.sinkT = -1; pro.fallFrom = null; pro.fade = 0; pro.shards = []; pro.secs = {}; pro.rotT = -1; pro.rot = null;
         }
         /* the camera is not his any more: straight to his feet in the room */
         function skipIntro() {
@@ -1953,13 +1999,16 @@
             cam.y -= 0.13 * d * d + 0.035 * after + 0.03 * Math.sin(after * 26) * Math.exp(-after * 7);
             cam.roll = pro.sinkRoll = pro.sinkRoll + (0.085 * d - pro.sinkRoll) * Math.min(1, dt * 16);
         }
-        /* "crack": the slab under him lets go at one edge; "fall": it is gone;
+        /* "crack": his door comes apart, and the floor after it (stepRot);
+           "fall": what he stood on is gone;
            "wake": what is said over the black has been said */
         function proCue(name) {
             if (!pro.active) return;
             if (name === "wake") { pro.wakeOk = true; return; }
             if (pro.fallT >= 0) return;
-            if (name === "crack") { pro.shake = 1; pro.sinkT = 0; return; }
+            if (name === "crack") { if (pro.rotT < 0) { pro.rotT = 0; pro.shake = 0.7; } return; }
+            if (pro.rotT < 0) pro.rotT = 0;
+            pro.rotT = Math.max(pro.rotT, ROT_FLOOR[1]);
             pro.fallT = 0; pro.vy = -0.6;
             pro.fallFrom = { yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, x: cam.x, z: cam.z };
             /* only the floor goes. The walls, the lamp and his door stay up
@@ -1967,11 +2016,52 @@
             Object.keys(pro.secs).forEach(function (key) { proDropFloor(pro.secs[key]); });
             proEmit("fall");
         }
+        /* His door and the floor in front of it: chunk by chunk they drop out
+           of the mesh they were drawn on, and the mesh is all that stays. The
+           door goes first, from the burnt plate outwards; the floor from the
+           far edge in, the slab he is standing on last. */
+        function proRotList() {
+            const list = [], x = PRO_OWN.side * (PRO_W / 2 + DOOR_IN), c = ROT_CELL;
+            for (let y = c / 2; y < DOOR_H; y += c) for (let z = -DOOR_GAP / 2 + c / 2; z < DOOR_GAP / 2; z += c) {
+                const from = Math.hypot(y - PLATE_Y, z) / 1.7;
+                list.push({ x: x, y: y, z: PRO_OWN.z + z, at: ROT_DOOR * Math.min(1, 0.12 + 0.72 * from + 0.16 * prand(y * 9, z * 7)), door: true });
+            }
+            for (let ix = -PRO_W / 2 + c / 2; ix < PRO_W / 2; ix += c) for (let z = -2.6; z < 2.2; z += c) {
+                const from = Math.min(1, Math.hypot(ix - pro.x, z) / 2.6);
+                list.push({ x: ix, y: -0.02, z: cam.z + z, at: ROT_FLOOR[0] + (ROT_FLOOR[1] - ROT_FLOOR[0]) * (0.72 - 0.66 * from + 0.16 * prand(ix * 11, z * 5)) });
+            }
+            return list;
+        }
+        function stepRot(dt) {
+            if (pro.rotT < 0) return;
+            if (!pro.rot) pro.rot = proRotList();
+            pro.rotT += dt;
+            const T = pro.rotT, S = PRO_OWN.side;
+            pro.rot = pro.rot.filter(function (c) {
+                if (T < c.at) return true;
+                if (pro.shards.length > 420) pro.shards.shift();
+                pro.shards.push({
+                    x: c.x, y: c.y, z: c.z, vx: c.door ? -S * (0.3 + Math.random() * 0.9) : (Math.random() - 0.5) * 0.3,
+                    vy: c.door ? Math.random() * 0.5 : -0.2 - Math.random() * 0.5, vz: (Math.random() - 0.5) * 0.4,
+                    rx: 0, ry: 0, rz: 0, wx: (Math.random() - 0.5) * 4, wy: (Math.random() - 0.5) * 3, wz: (Math.random() - 0.5) * 4,
+                    s: ROT_CELL * (c.door ? 0.92 : 1.0), t: 0, life: 2.6, g: c.door ? 0.8 : 1.1,
+                    c: c.door ? PRO_OWN.c : (Math.abs(c.x) < 0.55 ? [0.20, 0.075, 0.065] : [0.17, 0.17, 0.18])
+                });
+                return false;
+            });
+            /* the slab he is on starts to give before it is gone */
+            if (pro.sinkT < 0 && T > ROT_FLOOR[1] - 0.42) { pro.sinkT = 0; pro.shake = 1; proEmit("sink"); }
+        }
+        /* how much of the door / of the floor by it is still there, 1 … 0 */
+        function rotLeft(door) {
+            if (pro.rotT < 0) return 1;
+            return 1 - (door ? sm(0.04, ROT_DOOR, pro.rotT) : sm(ROT_FLOOR[0], ROT_FLOOR[1], pro.rotT));
+        }
         function proDropFloor(s) {
             if (s.floor === false || s.state === "gone" || s.state === "breaking") return;
             s.floor = false;
             const near = Math.abs(s.zc - cam.z) < 7;
-            for (let k = 0; k < (near ? 46 : 8); k++) {
+            for (let k = 0; k < (near ? 26 : 8); k++) {
                 if (pro.shards.length > 420) pro.shards.shift();
                 const x = (Math.random() - 0.5) * PRO_W, z = s.zc + (Math.random() - 0.5) * PRO_SEC;
                 const late = Math.random() < 0.35;         // small stuff hangs back and goes past his face
@@ -2018,6 +2108,7 @@
                     pro.blackT = 0; pro.fade = 1;
                     proEmit("black");
                 }
+                stepRot(dt);
                 stepShards(dt);
                 if (pro.blackT >= 0) {
                     pro.blackT += dt;
@@ -2090,6 +2181,7 @@
             cam.bobPitch = -0.008 * pro.moveK + Math.sin(t * BREATH_W + 0.9) * 0.007 * weak + Math.sin(2 * Math.PI * pro.phase) * 0.004 * pro.moveK;
             cam.roll = pro.dazeRoll;
             if (pro.hold) stepHold(dt, lookX, lookY);
+            stepRot(dt);
             stepSink(dt);
 
             /* --- the corridor writes itself ahead and falls apart behind --- */
@@ -2132,26 +2224,31 @@
             stepShards(dt);
         }
 
-        /* The names are caught, not read. From afar a plate is a smear:
-           something is written there. As he passes, at the edge of his eye,
-           the name is suddenly whole for a quarter of a second, and it is
-           gone before he has turned to it. Looking straight at the plate
-           from further off gets him no more than that. Once per door. */
+        /* The names. From afar a plate is a smear: something is written there.
+           Closer it is a name, and it stays one until he looks: the count
+           runs only while the plate is in the middle of his view (PLATE_CONE
+           round the line of sight, nearer than PLATE_NEAR), and after
+           PLATE_CLEAR of that the letters come apart in front of him. Looked
+           away from, it waits. Once per door. */
+        function plateSeen(d) {
+            const dx = d.side * (PRO_W / 2 + DOOR_IN) - cam.x, dy = PLATE_Y - cam.y, dz = d.z - cam.z;
+            const dist = Math.hypot(dx, dy, dz) || 1, cp = Math.cos(cam.pitch);
+            const dot = (-Math.sin(cam.yaw) * cp * dx + Math.sin(cam.pitch) * dy - Math.cos(cam.yaw) * cp * dz) / dist;
+            return { dist: dist, off: Math.acos(Math.max(-1, Math.min(1, dot))) };
+        }
         function stepNames(dt) {
             PRO_DOORS.forEach(function (d, n) {
                 const s = pro.names[n], sec = pro.secs[d.sec];
                 if (d === PRO_OWN || !s || !sec || sec.state !== "solid" || s.k >= 1) return;
-                if (!s.lit) {
-                    const dx = d.side * (PRO_W / 2 + DOOR_IN) - cam.x, dz = d.z - cam.z, dist = Math.hypot(dx, dz);
-                    const off = Math.abs(wrapYaw(Math.atan2(-dx, -dz) - cam.yaw));
-                    if (Math.abs(cam.pitch) > 0.6 || !(dist < PLATE_NEAR && off < 0.78 || dist < PLATE_STARE && off < 0.15)) return;
-                    s.lit = true;
-                    brokenPlate(d.key, plateText(d), 0, 0);
-                    return;
-                }
-                s.look += dt;
-                if (s.look < PLATE_CLEAR) return;
                 if (s.k === 0) {
+                    const eye = plateSeen(d);
+                    if (!s.lit) {
+                        if (eye.dist >= PLATE_NEAR || eye.off >= PLATE_SIDE) return;
+                        s.lit = true;
+                        brokenPlate(d.key, plateText(d), 0, 0);
+                    }
+                    if (eye.dist < PLATE_NEAR && eye.off < PLATE_CONE) s.look += dt;
+                    if (s.look < PLATE_CLEAR) return;
                     proEmit("name", { n: n + 1, key: d.key, pos: [d.side * PRO_W / 2, PLATE_Y, d.z] });
                     pro.warmN = n; pro.warmT = -0.22;       // the doorway opens right after the last letter
                 }
@@ -2161,11 +2258,13 @@
             });
         }
 
-        function stepShards(dt) {
-            for (let i = pro.shards.length - 1; i >= 0; i--) {
-                const s = pro.shards[i];
+        function stepShards(dt) { stepBits(pro.shards, dt); }
+        /* pieces of a floor or a wall on their way down */
+        function stepBits(bits, dt) {
+            for (let i = bits.length - 1; i >= 0; i--) {
+                const s = bits[i];
                 s.t += dt;
-                if (s.t > s.life) { pro.shards.splice(i, 1); continue; }
+                if (s.t > s.life) { bits.splice(i, 1); continue; }
                 s.vy -= GRAVITY * (s.g || 1) * dt;
                 s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
                 s.rx += s.wx * dt; s.ry += s.wy * dt; s.rz += s.wz * dt;
@@ -2397,6 +2496,15 @@
             return Math.max(hit, arcK * spit);
         }
 
+        function drawBits(bits) {
+            bits.forEach(function (s) {
+                const sc = s.s * Math.min(1, (s.life - s.t) / 0.9);
+                if (sc <= 0.01) return;
+                const m = mMul(mMul(mTranslate(s.x, s.y, s.z), mMul(mMul(mRotX(s.rx), mRotY(s.ry)), mRotZ(s.rz))),
+                               mScale(sc, sc * 0.6, sc * 0.9));
+                drawSolid(m, 9, s.c, bufCube, 36);
+            });
+        }
         /* draw the corridor instead of the room */
         function renderCorridor(t, view, proj) {
             const U = progScene.u;
@@ -2438,31 +2546,40 @@
                 if (s.state === "gone" || Math.abs(s.zc - cam.z) > 34) return;
                 const k = s.state === "breaking" ? 0.12 : written(s);
                 gl.uniform1f(U.uCompile, k);
+                /* by his door the floor goes piece by piece, and its mesh stays */
+                const rots = pro.rotT >= 0 && Math.abs(s.zc - PRO_OWN.z) < PRO_SEC * 1.5, floorK = Math.min(k, rotLeft(false));
                 (s.door ? PRO_CUT[s.door.side] : PRO_PARTS).forEach(function (p) {
                     if (!s.walls && p[8] === "wall") return;
-                    if (s.floor === false && p[8] === "floor") return;
+                    const floor = p[8] === "floor";
+                    if (s.floor === false && floor && !rots) return;
+                    if (floor && rots) gl.uniform1f(U.uCompile, floorK);
                     drawSolid(mMul(mTranslate(p[0], p[1], s.zc + p[2]), mScale(p[3], p[4], p[5])), 9, p[7], bufCube, 36);
+                    if (floor && rots) gl.uniform1f(U.uCompile, k);
                 });
                 if (s.lamp) box(0, PRO_H - 0.03, s.zc, 0.34, 0.07, 0.62, [0.16, 0.13, 0.10]);
-                if (s.door && s.walls) drawDoor(box, s.door, s.floor !== false);
-                /* cubes flying in while it compiles */
-                if (s.state === "wire") {
+                if (s.door && s.walls) {
+                    const own = s.door === PRO_OWN && pro.rotT >= 0;
+                    if (own) gl.uniform1f(U.uCompile, Math.min(k, rotLeft(true)));
+                    drawDoor(box, s.door, s.floor !== false && !(own && rotLeft(false) < 0.6));
+                    if (own) gl.uniform1f(U.uCompile, k);
+                }
+                /* cubes flying in while it compiles. Past his own door nothing is
+                   built any more: a bare mesh going off into the dark, no
+                   cubes hanging there for him to walk into */
+                if (s.state === "wire" && s.i < PRO_LAST) {
                     const e = 1 - Math.pow(1 - k, 3), r = 1 - e;
-                    if (s.i < PRO_LAST || k < 0.42) {
-                        gl.uniform1f(U.uCompile, 0);
-                        s.fly.forEach(function (c) {
-                            const m = mMul(mMul(mTranslate(c[0] + c[3] * r, c[1] + c[4] * r, s.zc + c[2] + c[5] * r),
-                                                mMul(mRotY(c[6] + k * 4), mRotX(c[6] * 0.7 + k * 3))),
-                                           mScale(0.55 * r + 0.04, 0.55 * r + 0.04, 0.55 * r + 0.04));
-                            drawSolid(m, 9, [0.2, 0.2, 0.2], bufCube, 36);
-                        });
-                    }
+                    gl.uniform1f(U.uCompile, 0);
+                    s.fly.forEach(function (c) {
+                        const m = mMul(mMul(mTranslate(c[0] + c[3] * r, c[1] + c[4] * r, s.zc + c[2] + c[5] * r),
+                                            mMul(mRotY(c[6] + k * 4), mRotX(c[6] * 0.7 + k * 3))),
+                                       mScale(0.55 * r + 0.04, 0.55 * r + 0.04, 0.55 * r + 0.04));
+                        drawSolid(m, 9, [0.2, 0.2, 0.2], bufCube, 36);
+                    });
                     /* the scan front: a wire lattice across the corridor, sweeping
                        through the section toward him as it is written — the walls
                        run along the line of sight, this is what he sees face-on */
                     gl.uniform1f(U.uCompile, 0);
-                    const sweep = s.i < PRO_LAST ? e : 0.5 + 0.35 * Math.sin(t * 0.9);      // past his door it never gets through
-                    drawSolid(mMul(mTranslate(0, PRO_H / 2, s.zc - PRO_SEC / 2 + PRO_SEC * sweep), mScale(PRO_W + 0.6, PRO_H + 0.3, 1)), 9, [0.2, 0.2, 0.2], bufQuadXY, 6);
+                    drawSolid(mMul(mTranslate(0, PRO_H / 2, s.zc - PRO_SEC / 2 + PRO_SEC * e), mScale(PRO_W + 0.6, PRO_H + 0.3, 1)), 9, [0.2, 0.2, 0.2], bufQuadXY, 6);
                 }
             });
             gl.uniform1f(U.uCompile, 1);
@@ -2483,6 +2600,7 @@
                 const s = pro.secs[d.sec];
                 if (!s || !s.walls || s.state === "gone" || s.state === "breaking" || written(s) < 0.9) return;
                 const own = d === PRO_OWN, name = pro.names[n] || { k: 0 };
+                if (own && rotLeft(true) < 0.90) return;           // the first thing to go
                 const m = mMul(mTranslate(d.side * (PRO_W / 2 + DOOR_IN - 0.022), PLATE_Y, d.z), mRotY(-d.side * Math.PI / 2));
                 const glowK = own ? 0.62 + 0.22 * (Math.sin(t * 13) * Math.sin(t * 3.1) > 0.2 ? 1 : 0)
                     : (name.k >= 1 ? 0.46 + 0.05 * Math.sin(t * 9 + d.z) : (name.lit ? 1.25 : 0.55 + 0.05 * Math.sin(t * 1.7 + d.z)));       // the lamp over it catches with the name
@@ -2492,13 +2610,7 @@
 
             /* shards falling away */
             gl.uniform1f(U.uCompile, 0.985);
-            pro.shards.forEach(function (s) {
-                const sc = s.s * Math.min(1, (s.life - s.t) / 0.9);
-                if (sc <= 0.01) return;
-                const m = mMul(mMul(mTranslate(s.x, s.y, s.z), mMul(mMul(mRotX(s.rx), mRotY(s.ry)), mRotZ(s.rz))),
-                               mScale(sc, sc * 0.6, sc * 0.9));
-                drawSolid(m, 9, s.c, bufCube, 36);
-            });
+            drawBits(pro.shards);
             gl.uniform1f(U.uCompile, 1);
 
             gl.enable(gl.BLEND);
@@ -2527,7 +2639,7 @@
                 const own = d === PRO_OWN, name = pro.names[n] || { k: 0 };
                 if (!own) glow(view, proj, [d.side * (PRO_W / 2 - 0.04), PLATE_Y + 0.17, d.z], [0.80, 0.34], [1.0, 0.80, 0.48], (name.lit && name.k < 1 ? 0.42 : 0.16) * (1 - 0.65 * name.k));
                 glow(view, proj, [d.side * (PRO_W / 2 - 0.08), DOOR_H + 0.20, d.z], [0.26, 0.26], [1.0, 0.16, 0.10],
-                     own ? (Math.sin(t * 9.0) * Math.sin(t * 2.3) > 0 ? 0.75 : 0.10) : 0.55 + 0.25 * Math.sin(t * 2.2 + d.z));
+                     own ? (Math.sin(t * 9.0) * Math.sin(t * 2.3) > 0 ? 0.75 : 0.10) * rotLeft(true) : 0.55 + 0.25 * Math.sin(t * 2.2 + d.z));
                 if (wd === d && pro.warm > 0.02) {
                     glow(view, proj, [d.side * (PRO_W / 2 - 0.25), 1.25, d.z], [2.6, 3.4], [1.0, 0.66, 0.30], 0.16 * pro.warm);
                     glow(view, proj, [d.side * 0.7, 0.06, d.z], [2.4, 0.5], [1.0, 0.66, 0.30], 0.35 * pro.warm);
@@ -2945,7 +3057,7 @@
                 nz = Math.max(-rm2.d + 3.1, Math.min(1.8, res[1]));
                 if (bridge.active) {
                     /* the doorway (3 m) and the span (BRIDGE_W) are the only
-                       way north; once the airlock is shut, there is no back */
+                       way north */
                     const zN2 = -rm2.d + 2.4;
                     /* Through the doorway only. Inside its width (or once he is
                        already in the frame or out on the span) the north-wall
@@ -2957,7 +3069,6 @@
                         const half = (freeZ < zN2 - 0.3 ? BRIDGE_W / 2 : 1.3) - 0.28;
                         nx = Math.max(-half, Math.min(half, freeX));
                         nz = Math.max(zN2 - BRIDGE_LEN + 0.6, Math.min(1.8, freeZ));
-                        if (bridge.shut > 0 && nz > zN2 - 0.6) nz = zN2 - 0.6;
                     }
                 }
 
@@ -3296,19 +3407,37 @@
                           null, bufCube, 36);
             }
 
-            /* the door: frame bars around a portal that keeps dropping out */
+            /* The door: a portal that keeps dropping out, in a steel frame with
+               the run of its leaves on show. Two posts with a guide slot down
+               the inner face, a housing on each side that a leaf goes into, the
+               beam over them with the rail the leaves hang from, and a sill with
+               the groove. Nothing comes further out of the wall than 0.52 m: the
+               walk stops at 0.70. */
             const frameC = [0.14, 0.17, 0.19];
             const dx = DOOR[0], dz = DOOR[2];
-            drawSolid(mMul(mTranslate(dx - 1.30, 1.60, dz), mScale(0.22, 3.30, 0.30)), 1, frameC, bufCube, 36);
-            drawSolid(mMul(mTranslate(dx + 1.30, 1.60, dz), mScale(0.22, 3.30, 0.30)), 1, frameC, bufCube, 36);
-            drawSolid(mMul(mTranslate(dx, 3.32, dz), mScale(2.82, 0.24, 0.30)), 1, frameC, bufCube, 36);
-            /* bevels: a lighter inner lip, and dim amber status strips */
-            const lipC = [0.20, 0.22, 0.23], amberC = [0.34, 0.22, 0.07];
+            const lipC = [0.24, 0.27, 0.285], slotC = [0.012, 0.014, 0.016], caseC = [0.105, 0.125, 0.14], lampC = [0.07, 0.20, 0.23];
+            const bar = function (x, y, z, w, h, d, c) { drawSolid(mMul(mTranslate(dx + x, y, dz + z), mScale(w, h, d)), 1, c, bufCube, 36); };
             [-1, 1].forEach(function (s) {
-                drawSolid(mMul(mTranslate(dx + s * 1.20, 1.58, dz + 0.17), mScale(0.05, 3.18, 0.05)), 1, lipC, bufCube, 36);
-                drawSolid(mMul(mTranslate(dx + s * 1.33, 1.75, dz + 0.17), mScale(0.035, 0.90, 0.02)), 1, amberC, bufCube, 36);
+                bar(s * 1.37, 1.65, 0.18, 0.36, 3.30, 0.66, frameC);                       // the post
+                bar(s * 1.183, 1.60, 0.10, 0.014, 3.06, 0.23, slotC);                      // the slot the leaf runs in…
+                bar(s * 1.185, 1.60, 0.235, 0.035, 3.06, 0.035, lipC);                     // …and its two lips
+                bar(s * 1.185, 1.60, -0.035, 0.035, 3.06, 0.035, lipC);
+                bar(s * 1.225, 1.62, 0.515, 0.05, 3.24, 0.03, lipC);
+                bar(s * 1.515, 1.62, 0.515, 0.05, 3.24, 0.03, lipC);
+                bar(s * 1.37, 1.75, 0.517, 0.035, 0.90, 0.02, lampC);
+                bar(s * 2.15, 1.56, 0.23, 1.20, 3.12, 0.18, caseC);                        // the housing
+                [0.42, 1.56, 2.70].forEach(function (y) { bar(s * 2.15, y, 0.335, 1.20, 0.09, 0.05, frameC); });
+                bar(s * 2.72, 1.60, 0.24, 0.07, 3.20, 0.24, frameC);
+                [0.16, 1.02, 2.14, 3.0].forEach(function (y) { bar(s * 2.62, y, 0.335, 0.05, 0.05, 0.03, lipC); bar(s * 1.68, y, 0.335, 0.05, 0.05, 0.03, lipC); });
             });
-            drawSolid(mMul(mTranslate(dx, 3.19, dz + 0.17), mScale(2.45, 0.05, 0.05)), 1, lipC, bufCube, 36);
+            bar(0, 3.62, 0.16, 5.56, 0.56, 0.62, frameC);                                  // the beam, up to the wall over it
+            bar(0, 3.355, 0.485, 5.56, 0.05, 0.03, lipC);
+            bar(0, 3.86, 0.485, 5.56, 0.05, 0.03, lipC);
+            bar(0, 3.62, 0.482, 0.62, 0.30, 0.05, caseC);                                  // the drive, over the seam
+            bar(0, 3.255, 0.255, 5.36, 0.055, 0.045, lipC);                                // the rail
+            bar(0, 0.022, 0.18, 5.56, 0.044, 0.62, caseC);                                 // the sill
+            bar(0, 0.046, 0.10, 5.36, 0.006, 0.16, slotC);
+            [0.005, 0.195].forEach(function (z) { bar(0, 0.050, z, 5.36, 0.014, 0.016, lipC); });
             /* The airlock leaves. Halted (door.c fixed), the loop stops and
                the door is a door: two steel leaves and three bolts across
                the seam. The override retracts the bolts and slides the
@@ -3319,6 +3448,17 @@
                 const leafC = [0.15, 0.17, 0.19];
                 drawSolid(mMul(mTranslate(dx - 0.63 - slide, 1.58, dz + 0.10), mScale(1.24, 3.06, 0.18)), 1, leafC, bufCube, 36);
                 drawSolid(mMul(mTranslate(dx + 0.63 + slide, 1.58, dz + 0.10), mScale(1.24, 3.06, 0.18)), 1, leafC, bufCube, 36);
+                [-1, 1].forEach(function (s) {
+                    const x = s * (0.63 + slide);
+                    [-0.38, 0.38].forEach(function (k) {                                    // what it hangs on, two to a leaf
+                        bar(x + k, 3.255, 0.29, 0.17, 0.11, 0.05, lipC);
+                        bar(x + k, 3.16, 0.225, 0.07, 0.20, 0.03, frameC);
+                    });
+                    if (slide < 0.70) {                                                     // the ribs go in after it
+                        [0.42, 2.72].forEach(function (y) { bar(x, y, 0.20, 1.10, 0.10, 0.03, frameC); });
+                        bar(x - s * 0.58, 1.58, 0.20, 0.05, 3.0, 0.03, lipC);
+                    }
+                });
                 const bolt = vo.bolts != null ? vo.bolts : 0;
                 if (bolt < 0.999) {
                     [0.75, 1.6, 2.45].forEach(function (by) {
@@ -3359,13 +3499,14 @@
                    metres. As wireframe it is the same boxes drawn with the
                    compiler's lattice (kind 9). */
                 if (bridge.active || wstate.door === "open" || leaf > 0.001) {
-                    const wire = bridge.active && bridge.wire;
-                    const kind = wire ? 9 : 1, cyan = [0.12, 0.14, 0.16];
-                    if (wire) gl.uniform1f(progScene.u.uCompile, 0);
-                    const part = function (x, y, z, sx, sy, sz, c, rot) {
-                        let m = mTranslate(x, y, z);
-                        if (rot) m = mMul(m, rot);
-                        drawSolid(mMul(m, mScale(sx, sy, sz)), kind, wire ? cyan : c, bufCube, 36);
+                    const U9 = progScene.u, there = bridge.active && bridge.stopT >= 0;
+                    /* a piece as it stands: concrete in the hall's light; on its
+                       way out, the same concrete dropping out of its mesh (kind 9) */
+                    let left = 1;
+                    const part = function (x, y, z, sx, sy, sz, c) {
+                        const solid = left > 0.995 && !bridge.wire;
+                        if (!solid) gl.uniform1f(U9.uCompile, bridge.wire ? Math.min(left, 0) : left);
+                        drawSolid(mMul(mTranslate(x, y, z), mScale(sx, sy, sz)), solid ? 1 : 9, c, bufCube, 36);
                     };
                     const half = BRIDGE_W / 2 + 0.1;
                     /* its own three ceiling lamps, dying toward the far end;
@@ -3373,19 +3514,18 @@
                     const lamp = function (u, i, depth, power) {
                         gl.uniform3f(u, 0, 2.9, zN - depth); gl.uniform1f(i, power);
                     };
-                    /* the lock is drinking their power: they brown out and stutter */
+                    /* the buffer is what they burn on: they brown out and stutter */
                     const pw = bridge.active ? bridge.power : 1;
-                    const sag = pw * (pw > 0.9 || Math.sin(t * 23) * Math.sin(t * 7.1) > -0.5 * pw ? 1 : 0.35) + 0.07;
-                    lamp(progScene.u.uL0, progScene.u.uI0, 2.0, 0.85 * sag);
-                    lamp(progScene.u.uL1, progScene.u.uI1, 7.5, 0.55 * sag);
-                    lamp(progScene.u.uL2, progScene.u.uI2, 13.4, 0.40 * sag);
+                    const sag = pw * (pw > 0.9 || Math.sin(t * 23) * Math.sin(t * 7.1) > -0.5 * pw ? 1 : 0.35) + 0.15;
+                    lamp(U9.uL0, U9.uI0, 2.0, 0.85 * sag);
+                    lamp(U9.uL1, U9.uI1, 7.5, 0.55 * sag * (there ? tileLeft(7) : 1));
+                    lamp(U9.uL2, U9.uI2, 13.4, 0.40 * sag * (there ? tileLeft(13) : 1));
                     for (let i = 0; i < BRIDGE_LEN / BRIDGE_TILE; i++) {
-                        const tl = bridge.active ? bridge.tiles[i] : null;
-                        const y = tl ? tl.y : 0;
+                        if (there && tileGone(i)) continue;
                         const zc = zN - BRIDGE_TILE * (i + 0.5);
-                        const rot = tl && tl.drop ? mMul(mRotX(tl.spin * 0.7), mRotZ(tl.spin * (i % 2 ? 0.5 : -0.5))) : null;
-                        if (y > -80) part(0, -0.1 + y, zc, BRIDGE_W, 0.2, BRIDGE_TILE * 0.985,
-                                          i % 2 ? [0.105, 0.11, 0.115] : [0.095, 0.10, 0.105], rot);
+                        left = there ? tileLeft(i) : 1;
+                        part(0, -0.1, zc, BRIDGE_W, 0.2, BRIDGE_TILE * 0.985, i % 2 ? [0.105, 0.11, 0.115] : [0.095, 0.10, 0.105]);
+                        if (i < BRIDGE_DECK && there) left = bridge.partT < 0 ? 1 : Math.max(left, bridge.wire ? 0 : 0.35);        // the walls hold longer than the floor
                         part(-half, 1.6, zc, 0.2, 3.4, BRIDGE_TILE, [0.115, 0.125, 0.13]);
                         part(half, 1.6, zc, 0.2, 3.4, BRIDGE_TILE, [0.115, 0.125, 0.13]);
                         part(0, 3.38, zc, BRIDGE_W + 0.4, 0.18, BRIDGE_TILE, [0.07, 0.075, 0.08]);
@@ -3396,30 +3536,26 @@
                         }
                     }
                     /* the far wall and the doorway he thinks he is walking to */
-                    const ze = zN - BRIDGE_LEN - 0.1;
-                    part(0, 1.6, ze, BRIDGE_W + 0.4, 3.4, 0.2, [0.07, 0.075, 0.08]);
-                    part(0, 1.15, ze + 0.12, 1.0, 2.3, 0.05, [0.30, 0.22, 0.11]);
-                    part(0, 1.12, ze + 0.15, 0.78, 2.2, 0.04, [0.02, 0.02, 0.025]);
-                    part(0, 2.55, ze + 0.15, 0.34, 0.08, 0.04, [0.75, 0.52, 0.18]);
-                }
-                /* fractures creeping out from under his feet, floor still whole */
-                if (bridge.active && bridge.hold && !bridge.wire) {
-                    const g = 1 - bridge.power;
-                    gl.uniform1f(progScene.u.uCompile, 0);
-                    for (let i = 0; i < Math.floor(g * 11); i++) {
-                        const side = i % 2 ? 1 : -1;
-                        drawSolid(mMul(mMul(mTranslate(bridge.hold.x + side * (0.18 + i * 0.09), 0.012,
-                                                       bridge.hold.z + (i % 3 - 1) * 0.55 * i * 0.4), mRotY(i * 1.3)),
-                                       mScale(0.10 + 0.5 * g, 1, 0.25 + 1.5 * g)), 9, [0.1, 0.1, 0.1], bufQuadXZ, 6);
+                    left = there ? tileLeft(BRIDGE_LEN - 1) : 1;
+                    if (left > 0.01) {
+                        const ze = zN - BRIDGE_LEN - 0.1;
+                        part(0, 1.6, ze, BRIDGE_W + 0.4, 3.4, 0.2, [0.07, 0.075, 0.08]);
+                        part(0, 1.15, ze + 0.12, 1.0, 2.3, 0.05, [0.30, 0.22, 0.11]);
+                        part(0, 1.12, ze + 0.15, 0.78, 2.2, 0.04, [0.02, 0.02, 0.025]);
+                        part(0, 2.55, ze + 0.15, 0.34, 0.08, 0.04, [0.75, 0.52, 0.18]);
                     }
+                    /* the drive: a motor on the right wall, its shaft and its
+                       cable going back to the leaf, and a pull handle */
+                    left = bridge.wire ? 0 : 1;
+                    const mz = zN - DRIVE[2], mx = DRIVE[0], my = DRIVE[1];
+                    part(mx + 0.06, my, mz, 0.16, 0.52, 0.62, [0.17, 0.19, 0.20]);
+                    part(mx - 0.05, my + 0.02, mz + 0.05, 0.10, 0.34, 0.34, [0.24, 0.26, 0.27]);
+                    part(mx - 0.02, my + 0.02, mz + 0.72, 0.07, 0.07, 0.86, [0.30, 0.32, 0.33]);      // the shaft to the frame
+                    part(mx + 0.08, my + 0.20, mz + 0.76, 0.03, 0.03, 0.94, [0.05, 0.055, 0.06]);
+                    part(mx - 0.13, my - 0.02, mz - 0.20, 0.03, 0.30, 0.03, [0.42, 0.30, 0.08]);      // the handle
+                    [-0.17, 0.13].forEach(function (y) { part(mx - 0.08, my + y, mz - 0.20, 0.12, 0.03, 0.03, [0.42, 0.30, 0.08]); });
+                    if (bridge.bits.length) { gl.uniform1f(U9.uCompile, 0.985); drawBits(bridge.bits); }
                 }
-                if (bridge.shut > 0) {
-                    /* the blast door, dropping into the 3 m gap behind him */
-                    const leafY = 1.6 + (1 - bridge.shut) * 3.3;
-                    drawSolid(mMul(mTranslate(dx, leafY, zN), mScale(2.6, 3.2, 0.36)), 1, [0.13, 0.15, 0.17], bufCube, 36);
-                    drawSolid(mMul(mTranslate(dx, leafY, zN - 0.2), mScale(2.2, 0.14, 0.06)), 1, [0.42, 0.30, 0.08], bufCube, 36);
-                }
-
                 /* Knocked off its bracket and leaning on the west jamb. x is
                    2.10 out so it sits clear of the 3.0 m doorway gap and the
                    player never walks through it. */
@@ -3427,7 +3563,7 @@
                                     mMul(mMul(mRotY(0.62), mRotX(-0.42)), mRotZ(-0.26))),
                                mScale(0.95, 0.68, 1)), 8, null, bufQuadXY, 6);
                 /* the snapped bracket, still on the jamb */
-                drawSolid(mMul(mMul(mTranslate(dx - 1.44, 1.98, zN + 0.20), mRotZ(0.34)),
+                drawSolid(mMul(mMul(mTranslate(dx - 1.44, 1.98, zN + 0.55), mRotZ(0.34)),
                                mScale(0.06, 0.42, 0.06)), 1, frameC, bufCube, 36);
             }
 
@@ -3449,11 +3585,12 @@
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.depthMask(false);
-            /* the lock on the shut leaf: red, and brighter for every watt it takes */
-            if (bridge.active && bridge.shut > 0.98) {
-                const grab = 0.35 + 0.65 * (1 - bridge.power), beatL = 0.7 + 0.3 * Math.sin(t * (4 + 9 * grab));
-                [-0.8, 0, 0.8].forEach(function (x) { glow(view, proj, [dx + x, 1.62, zN - 0.34], [0.7, 0.36], [1.0, 0.20, 0.10], grab * beatL); });
-                glow(view, proj, [dx, 1.62, zN - 0.5], [4.2, 2.6], [1.0, 0.16, 0.08], 0.28 * grab * beatL);
+            /* the drive's pilot: green when he comes through, and the redder
+               and the quicker the less there is left to hold with */
+            if (bridge.active && !bridge.wire) {
+                const g = 1 - bridge.power, live = 0.65 + 0.35 * Math.sin(t * (4 + 12 * g));
+                glow(view, proj, [DRIVE[0] - 0.12, DRIVE[1] + 0.17, zN - DRIVE[2] + 0.18], [0.24, 0.24], g < 0.2 ? [0.20, 1.0, 0.45] : [1.0, 0.30, 0.12], (0.5 + 0.5 * g) * live);
+                glow(view, proj, [DRIVE[0] - 0.30, DRIVE[1], zN - DRIVE[2]], [1.6, 1.4], g < 0.2 ? [0.15, 0.8, 0.4] : [1.0, 0.22, 0.10], 0.10 + 0.16 * g * live);
             }
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
             gl.useProgram(progScene.p);
@@ -3597,6 +3734,13 @@
             postPass(t, gAmt, w, h);
         }
 
+        /* the dark at the edges comes in a little with every beat of the pulse
+           he hears: opts.beat() is the seconds since the last one */
+        function pulseK() {
+            const b = opts.beat ? opts.beat() : NaN;
+            const at = b >= 0 && b < 2 ? b : (pro.t % 1.05);
+            return Math.exp(-at * 4.2) * Math.min(1, at / 0.05);
+        }
         /* ---- post: barrel, tears, colour split, scanlines, vignette ---- */
         function postPass(t, gAmt, w, h) {
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -3619,7 +3763,8 @@
             if (progPost.u.uAberr) gl.uniform1f(progPost.u.uAberr,
                 pro.active ? Math.min(1, pro.warm * 0.22 + 0.8 * Math.max(0, 1 - pro.wakeT / PRO_WAKE)) : (wk.active ? Math.max(0, 1 - wk.t / 4) * 0.6 : 0));
             if (progPost.u.uVigX) gl.uniform1f(progPost.u.uVigX,
-                pro.active ? 0.34 * (1 - 0.7 * pro.warm) + 0.45 * Math.max(0, 1 - pro.wakeT / PRO_WAKE) : 0);
+                pro.active ? (0.46 + 0.13 * pulseK()) * (1 - 0.7 * pro.warm) + 0.40 * Math.max(0, 1 - pro.wakeT / PRO_WAKE) : 0);
+            if (progPost.u.uDream) gl.uniform1f(progPost.u.uDream, pro.active ? 0.85 + 0.15 * pulseK() : 0);
             bindGeom(progPost, bufQuadXY);
             gl.drawArrays(gl.TRIANGLES, 0, 6);
         }
@@ -3680,17 +3825,34 @@
            is behind the wall is drawn too, the wall hides it */
         function drawNook(t, zS, hw) {
             const T = TABLE, box = function (x, y, z, w, h, d, c) { drawSolid(mMul(mTranslate(x, y, z), mScale(w, h, d)), 1, c, bufCube, 36); };
-            const wire = [0.20, 0.215, 0.225], clip = [0.44, 0.47, 0.48], wood = [0.40, 0.385, 0.375], leg = [0.22, 0.23, 0.24];
-            const zc = zS - 0.21, xc = -T.was + 0.42, zt = T.z + 0.62;
-            box(FUSEBOX[0], 0.58, zS - 0.19, 0.055, 1.02, 0.05, wire);
-            box((FUSEBOX[0] + xc) / 2, 0.075, zc, FUSEBOX[0] - xc, 0.055, 0.055, wire);
-            for (let x = FUSEBOX[0] - 0.9; x > xc; x -= 1.7) box(x, 0.08, zc, 0.07, 0.10, 0.09, clip);
-            box(xc, 0.075, (zc + zt) / 2, 0.055, 0.055, zc - zt, wire);
-            box(xc, 0.08, 0.6, 0.09, 0.10, 0.07, clip);
-            box((xc + T.x0) / 2, 0.075, zt, xc - T.x0, 0.055, 0.055, wire);                 // through the wall
-            box(T.x0 + 0.03, 0.075, (zt + T.z - 0.34) / 2, 0.055, 0.055, zt - T.z + 0.34, wire);
-            box(T.x0 + 0.03, 0.42, T.z - 0.34, 0.045, 0.72, 0.045, wire);
-            drawPane(hw);
+            const clip = [0.30, 0.32, 0.33], wood = [0.40, 0.385, 0.375], leg = [0.22, 0.23, 0.24];
+            /* a two-core flex, 14 mm, stapled down every couple of metres; between
+               the staples it lies the way it was dropped */
+            const zc = zS - 0.21, xc = -T.was + 0.42, zt = T.z + 0.62, flex = [0.50, 0.55, 0.58];
+            const run = function (a, b, slack) {
+                const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(L / 0.55)), up = Math.abs(b[1] - a[1]) > 0.1;
+                let p = a;
+                for (let i = 1; i <= n; i++) {
+                    const k = i / n, off = i < n ? slack * (prand(i * 5 + Math.round(a[0] * 7), 21) - 0.5) : 0;
+                    const q = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+                    if (up || Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0])) q[0] += off; else q[2] += off;
+                    const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], len = Math.hypot(dx, dy, dz) + 0.008;
+                    const turn = up ? mRotZ(Math.atan2(dy, dx)) : mRotY(-Math.atan2(dz, dx));
+                    drawSolid(mMul(mMul(mTranslate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), turn), mScale(len, 0.014, 0.014)), 1, flex, bufCube, 36);
+                    p = q;
+                }
+            };
+            const lie = 0.012;
+            run([FUSEBOX[0], 1.08, zS - 0.165], [FUSEBOX[0], lie, zS - 0.165], 0.02);
+            run([FUSEBOX[0], lie, zS - 0.165], [FUSEBOX[0] - 0.10, lie, zc], 0);
+            run([FUSEBOX[0] - 0.10, lie, zc], [xc, lie, zc], 0.055);
+            for (let x = FUSEBOX[0] - 0.9; x > xc; x -= 2.2) box(x, 0.012, zc, 0.022, 0.024, 0.075, clip);
+            run([xc, lie, zc], [xc, lie, zt], 0.055);
+            box(xc, 0.012, 0.6, 0.075, 0.024, 0.022, clip);
+            run([xc, lie, zt], [T.x0 + 0.03, lie, zt], 0.03);                                  // through the wall
+            run([T.x0 + 0.03, lie, zt], [T.x0 + 0.03, lie, T.z - 0.34], 0.02);
+            run([T.x0 + 0.03, lie, T.z - 0.34], [T.x0 + 0.03, T.y - 0.02, T.z - 0.34], 0);
+            cutLine(t, hw);
 
             /* the table: a board on four legs and a rail between them */
             const mid = (T.x0 + T.x1) / 2, len = T.x1 - T.x0;
@@ -3725,6 +3887,38 @@
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) { box(T.stool[0] + k[0] * 0.13, 0.215, T.stool[1] + k[1] * 0.13, 0.035, 0.43, 0.035, leg); });
             flat(T.sheet, T.z + 0.05, 0.44, 0.60, 0.03, sheetTex(), 0.30 + 0.40 * warmK + 0.12 * sheet.day);
         }
+        /* where the wall was put down across the table: the edge of the cut has
+           not settled. A thin line round the section, broken into dashes that
+           drop out and jump, and crumbs of the board that cannot decide which
+           side they are on */
+        function cutLine(t, hw) {
+            const T = TABLE, x = -hw + 0.156;
+            if (x < T.x0 + 0.05 || x > T.x1 - 0.05) return;
+            const tick = Math.floor(t * 11), slow = Math.floor(t * 2.3);
+            const top = T.y + 0.004, bot = T.y - 0.062, low = T.y - 0.168, a = T.w / 2 + 0.008, b = (T.w - 0.14) / 2 + 0.008;
+            const path = [[-a, top], [a, top], [a, bot], [b, bot], [b, low], [-b, low], [-b, bot], [-a, bot], [-a, top]];
+            let n = 0;
+            for (let i = 0; i + 1 < path.length; i++) {
+                const p = path[i], q = path[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.max(1, Math.round(L / 0.11)), flat = Math.abs(q[0] - p[0]) > 0.01;
+                for (let k = 0; k < m; k++, n++) {
+                    const f = prand(n * 13 + tick, 41), hold = prand(n * 7 + slow, 43);
+                    if (f < 0.10 || hold < 0.12) continue;                                     // dropped out
+                    const jump = f > 0.93 ? (prand(n + tick, 47) - 0.5) * 0.10 : 0, u = (k + 0.5) / m, lum = 0.35 + 0.65 * f;
+                    drawSolid(mMul(mTranslate(x, p[1] + (q[1] - p[1]) * u + (flat ? jump * 0.4 : 0), T.z + p[0] + (q[0] - p[0]) * u + jump),
+                                   mScale(0.008, flat ? 0.006 : L / m * 0.94, flat ? L / m * 0.94 : 0.006)), 11, [0.30 * lum, 0.92 * lum, 1.0 * lum], bufCube, 36);
+                }
+            }
+            /* a slice of it slips along the wall for a moment */
+            if (prand(slow, 53) > 0.45) for (let i = 0; i < 3; i++) {
+                const f = prand(i * 17 + tick, 59), s = f > 0.5 ? 1 : -1;
+                drawSolid(mMul(mTranslate(x, low + (top - low) * prand(i + slow, 61), T.z + s * (a + 0.05 + 0.10 * f)), mScale(0.006, 0.005, 0.06 + 0.16 * f)), 11, [0.10, 0.42, 0.52], bufCube, 36);
+            }
+            for (let i = 0; i < 7; i++) {
+                const f = prand(i * 19 + Math.floor(t * 5 + i * 0.37), 67), s = 0.016 + 0.018 * prand(i, 71);
+                drawSolid(mMul(mTranslate(x + 0.01 + 0.055 * f, T.y - 0.004 + 0.022 * prand(i + tick, 73) * (f > 0.7 ? 1 : 0), T.z + (prand(i, 79) - 0.5) * T.w * 0.94), mScale(s, s, s)),
+                          f > 0.82 ? 11 : 1, f > 0.82 ? [0.24, 0.80, 0.90] : [0.40, 0.385, 0.375], bufCube, 36);
+            }
+        }
         /* its lights, with the other glows. Before the wall is moved the lamp
            shows round the table's end: there is something lit in there */
         function glowNook(view, proj, t, hw) {
@@ -3747,8 +3941,9 @@
                 gl.useProgram(progScene.p);
                 gl.uniform1f(progScene.u.uWarm, 0);
                 /* on the wall itself and behind the glass: a billboard here would be cut by the concrete */
-                drawSign(mMul(mMul(mTranslate(-hw + 0.158, PANE.y - 0.1, PANE.z), mRotY(Math.PI / 2)), mScale(6.2, 5.6, 1)), haloTex(), 0.34 * day, 0);
-                drawSign([0, 0, -PANE.w * 1.05, 0,  2.6, 0, 0.55, 0,  0, 1, 0, 0,  -hw + 4.5, 0.02, PANE.z + 0.35, 1], patchTex(), 0.46 * day, 0);
+                drawSign(mMul(mMul(mTranslate(-hw + 0.158, PANE.y - 0.1, PANE.z), mRotY(Math.PI / 2)), mScale(5.4, 5.0, 1)), haloTex(), 0.13 * day, 0);
+                drawPane(hw, t);
+                drawSign([0, 0, -PANE.w * 1.05, 0,  2.6, 0, 0.55, 0,  0, 1, 0, 0,  -hw + 4.5, 0.02, PANE.z + 0.35, 1], patchTex(), 0.40 * day, 0);
                 gl.uniform1f(progScene.u.uWarm, warmK);
             }
             if (on < 0.02) return;
@@ -3794,11 +3989,12 @@
             g.stroke();
         }
         /* a ballpoint line: the same curve twice, never quite the same */
+        let penInk = INK;
         function pen(g, pts, a, lw, k, seed) {
             k = k == null ? 1 : k;
             if (k <= 0) return;
             for (let pass = 0; pass < 2; pass++) {
-                g.strokeStyle = INK + a * (pass ? 0.55 : 1) + ")"; g.lineWidth = lw; g.lineCap = g.lineJoin = "round";
+                g.strokeStyle = penInk + a * (pass ? 0.55 : 1) + ")"; g.lineWidth = lw; g.lineCap = g.lineJoin = "round";
                 g.beginPath();
                 const n = Math.max(2, Math.ceil((pts.length - 1) * k) + 1);
                 for (let i = 0; i < n && i < pts.length; i++) {
@@ -3912,18 +4108,35 @@
                 g.restore();
             }
         }
-        /* the same window in the wall: his lines, and clean paper behind them */
+        /* The same window in the wall. Nothing is cut out and nothing is pasted
+           on: his strokes, in light, on the concrete. They come one after the
+           other as the light comes up, then the slanting ones: the daylight. */
         function paneTex() {
-            return signTex("pane", 512, 544, function (g, w, h) {
+            const now = Math.round(Math.min(1, sheet.day * 1.08) * 32) / 32;
+            if (now === paneTex.shown && signs["sign:pane"]) return signs["sign:pane"];
+            paneTex.shown = now;
+            return signPaint("sign:pane", 512, 544, function (g, w, h) {
                 g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-                const X = w / 2, Y = h * 0.47, W = 432, H = 448, c = crooked(X, Y, W, H);
+                const X = w / 2, Y = h * 0.47, W = 400, H = 416, k = Math.min(1, now / 0.62), c = crooked(X, Y, W, H);
+                const part = function (a, b) { return Math.max(0, Math.min(1, (now - a) / (b - a))); };
+                penInk = "rgba(214,240,246,";
+                g.shadowColor = "rgba(150,226,244,0.95)"; g.shadowBlur = 16;
+                frameOf(g, X, Y, W, H, 5, k, 300);
+                g.shadowBlur = 8;
+                frameOf(g, X + 5, Y - 6, W * 1.03, H * 1.02, 2.2, k, 330);                 // gone over a second time, a little beside
+                pen(g, stroke([X - 232, Y + 214], [X + 206, Y + 240], 9), 1, 5, part(0.52, 0.66), 310);
+                pen(g, stroke([X + 212, Y + 262], [X - 230, Y + 238], 9), 0.8, 3, part(0.60, 0.72), 311);
+                /* the light in it: long slanting strokes, cut off by the frame */
                 g.save();
                 g.beginPath(); c.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
-                squared(g, w, h, 36, "#dfe7eb", "rgba(120,152,190,0.55)");
+                g.shadowBlur = 5;
+                for (let i = 0; i < 17; i++) {
+                    const x = X - W * 0.62 + i * 34 + 12 * prand(i, 83), y0 = Y - H * (0.52 - 0.22 * prand(i, 89)), y1 = Y + H * (0.10 + 0.40 * prand(i, 97));
+                    pen(g, stroke([x + 96, y0], [x - 40, y1], 6), 0.20 + 0.22 * prand(i, 101), 2.4 + 2 * prand(i, 103), part(0.62 + 0.018 * i, 0.70 + 0.018 * i), 340 + i);
+                }
                 g.restore();
-                frameOf(g, X, Y, W, H, 11, 1, 300);
-                pen(g, stroke([X - 246, Y + 226], [X + 214, Y + 252], 9), 1, 11, 1, 310);
-                pen(g, stroke([X + 218, Y + 278], [X - 244, Y + 252], 9), 0.95, 9, 1, 311);
+                penInk = INK;
+                g.shadowBlur = 0;
             });
         }
         function haloTex() {
@@ -3938,16 +4151,18 @@
         function patchTex() {
             return signTex("patch", 256, 256, function (g, w, h) {
                 g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-                [[70, 66], [186, 66], [70, 190], [186, 190]].forEach(function (c) {
-                    for (let i = 0; i < 9; i++) { g.fillStyle = "rgba(226,234,240,0.12)"; g.fillRect(c[0] - 52 + i * 2.2, c[1] - 54 + i * 2.4, 104 - i * 4.4, 108 - i * 4.8); }
+                penInk = "rgba(214,232,238,";
+                [[70, 66], [186, 66], [70, 190], [186, 190]].forEach(function (c, q) {
+                    g.fillStyle = "rgba(200,220,228,0.10)"; g.fillRect(c[0] - 48, c[1] - 50, 96, 100);
+                    for (let i = 0; i < 11; i++) pen(g, stroke([c[0] - 50 + 9 * prand(i, 7 + q), c[1] - 48 + i * 9.4], [c[0] + 50 - 9 * prand(i, 11 + q), c[1] - 46 + i * 9.4], 5), 0.30, 3.2, 1, 400 + q * 20 + i);
                 });
+                penInk = INK;
             });
         }
-        function drawPane(hw) {
-            if (sheet.day < 0.01) return;
-            gl.uniform1f(progScene.u.uWarm, 0);                      // the lamp does not colour it
-            drawSign(mMul(mMul(mTranslate(-hw + 0.176, PANE.y, PANE.z), mRotY(Math.PI / 2)), mScale(PANE.w, PANE.h, 1)), paneTex(), sheet.day, -1);
-            gl.uniform1f(progScene.u.uWarm, warmK);
+        /* with the lights (glowNook), added to the concrete behind it */
+        function drawPane(hw, t) {
+            const live = 0.94 + 0.06 * Math.sin(t * 1.7) * Math.sin(t * 0.6);
+            drawSign(mMul(mMul(mTranslate(-hw + 0.170, PANE.y, PANE.z), mRotY(Math.PI / 2)), mScale(PANE.w, PANE.h, 1)), paneTex(), 1.05 * live, -1);
         }
 
         function drawCeiling(t, view, proj, rm, hw, zN, zS, hh) {
@@ -4340,6 +4555,14 @@
 
         /* the demo turns targets on as the story makes them meaningful */
         function setInteractable(id, on) { enabled[id] = !!on; }
+        /* he stands by it and it is in front of him */
+        function gazeOn(id) {
+            const t = TARGETS.filter(function (q) { return q.id === id; })[0];
+            if (!t) return false;
+            const dx = t.pos[0] - cam.x, dz = t.pos[2] - cam.z, dist = Math.hypot(dx, dz);
+            const off = Math.atan2(-dx, -dz) - cam.yaw;
+            return dist < (t.reach || 2.2) + 1.2 && (dist < 0.9 || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.62);
+        }
         /* the ballast catches and drops: LAMP_FAIL s of stutter, then dark */
         function lampFail(id) { if (id in lampFailT) lampFailT[id] = LAMP_FAIL; }
         function failGlow(id, t) {
@@ -4774,7 +4997,7 @@
             swimNow = leanNow = headOut = 0; sagNow[0] = sagNow[1] = sagNow[2] = 0;
             fans.forEach(function (f) { f.v = 0; f.out = 0; f.lit = 0; f.lift = 0; f.mode = "off"; });
             /* the bridge's black fade and fall outlived the run: the next one drew black */
-            bridge.active = false; bridge.fade = 0; bridge.shut = 0; bridge.fallT = -1;
+            bridge.active = false; bridge.fade = 0; bridge.partT = -1; bridge.cells = null; bridge.bits = []; bridge.stopT = -1; bridge.fallT = -1;
             bridge.hold = null; bridge.wire = false; bridge.onDone = null; bridge.onBeat = null;
             director = null;
             resetInput();
@@ -4950,10 +5173,11 @@
             rearm: rearm, stand: stand, grab: grab, owns: owns,
             locked: function () { return locked; },
             directed: function () { return !!director; },
-            setInteractable: setInteractable, setGuide: setGuide,
+            setInteractable: setInteractable, gazeOn: gazeOn, setGuide: setGuide,
             playCutscene: playCutscene,
             playBridge: playBridge,
             endCue: endCue,
+            endFalling: function () { return bridge.fallT >= 0 || bridge.partT >= 0; },
             direct: direct, release: release, settled: settled, mode: mode, aim: aim, glance: glanceTo,
             wakeFace: wakeFace, wakeHold: wakeHold, wakeT: function () { return wk.t; }, WAKE_UP: WK_UP, knock: knock, knockEnd: knockEnd,
             onBridge: function () { return bridge.active; },
@@ -4972,7 +5196,10 @@
             stage: function () { return pro.active ? "corridor" : (wk.active ? "wake" : "free"); },
             pose: function () { return { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll }; },
             terminalPos: function () { return [TERMINAL[0] + 0.12, 1.16, TERMINAL[2]]; },
-            qaAdvance: qaAdvance, qaState: function () { return { fallT: pro.fallT, blackT: pro.blackT, names: pro.names }; }, pause: pause,
+            qaAdvance: qaAdvance, qaState: function () {
+                return { fallT: pro.fallT, blackT: pro.blackT, rotT: pro.rotT, names: pro.names,
+                         doors: PRO_DOORS.map(function (d) { return { x: d.side * (PRO_W / 2 + DOOR_IN), y: PLATE_Y, z: d.z }; }) };
+            }, pause: pause,
             shot: proShot, cue: proCue, focus: focus, endShot: endShot, setPower: setPower,
             /* the demo slows his walk while a memory is being said (1 = normal) */
             skipIntro: skipIntro,

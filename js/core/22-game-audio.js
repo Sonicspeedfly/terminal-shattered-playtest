@@ -31,7 +31,7 @@
         let ctx = null, sfxIn = null, amb = null, voiceIn = null, lpS = null, lpV = null;
         let noiseBuf = null, irBuf = null;
         let corridor = null, room = null;   // running ambience layers: { nodes, timers }
-        let heartTimer = 0, heartBpm = 0;
+        let heartTimer = 0, heartBpm = 0, heartAt = -1;
         let ducks = 0;                      // voices playing right now
         const decoded = new Map();          // url → Promise<AudioBuffer>
         const voices = new Set();           // live voice sources, for stopAll()
@@ -321,6 +321,7 @@
                 /* in the pause menu the context sleeps: beats asked for there
                    would all sound at once when it wakes */
                 if (ctx.state === "running") {
+                    heartAt = performance.now();
                     const t = now() + 0.01, gap = Math.min(0.32, 60 / heartBpm * 0.35);
                     tone("sine", 58, 40, t, 0.55 * heartVol, 0.012, 0.13);
                     tone("sine", 50, 36, t + gap, 0.38 * heartVol, 0.012, 0.16);
@@ -331,6 +332,9 @@
             heartOn = true;
             beat();
         }
+
+        /* seconds since the last beat: the picture's edges move with it (NaN: no pulse) */
+        function sinceBeat() { return heartOn && heartAt >= 0 ? (performance.now() - heartAt) / 1000 : NaN; }
 
         /* geometry giving way: cracks, a digital sweep, grit falling into nothing */
         function shatter(power) {
@@ -402,6 +406,16 @@
                 if (i % 4 === 0) tone("square", rnd(500, 1900), rnd(180, 700), at, 0.009, 0.001, rnd(0.02, 0.05));
             }
             tone("sine", 210, 96, t + len * 0.76, 0.03, 0.01, 0.35);
+        }
+        /* the core answers, softly: three notes that come up out of nothing, one
+           over the other, and stay in the room for a while */
+        function reply() {
+            if (!ready()) return;
+            const t = now() + 0.02;
+            [[392.0, 0, 0.050], [587.3, 0.16, 0.040], [784.0, 0.38, 0.026]].forEach(function (n) {
+                tone("sine", n[0], n[0], t + n[1], n[2], 0.14, 2.3);
+                tone("sine", n[0] * 2.003, n[0] * 2.003, t + n[1], n[2] * 0.16, 0.10, 1.1);
+            });
         }
         /* a ballpoint on paper over a table: short strokes, a lift between the
            frame and the bars. sec: as long as VoidScene.pane draws */
@@ -1043,8 +1057,8 @@
             startCorridor: startCorridor, stopCorridor: stopCorridor, startRoom: startRoom, stopRoom: stopRoom,
             settleRoom: settleRoom,
             setListener: setListener,
-            step: step, heart: heart, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
-            gasp: gasp, creak: creak, pen: pen, rustle: rustle, palm: palm, tinnitus: tinnitus,
+            step: step, heart: heart, sinceBeat: sinceBeat, shatter: shatter, compile: compile, memoryFlash: memoryFlash, fall: fall, impact: impact,
+            gasp: gasp, creak: creak, reply: reply, pen: pen, rustle: rustle, palm: palm, tinnitus: tinnitus,
             buzz: buzz, arc: arc, breaker: breaker, fans: fans, exhaust: exhaust, fanTurn: fanTurn, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,

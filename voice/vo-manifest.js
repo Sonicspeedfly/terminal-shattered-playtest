@@ -711,13 +711,13 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "duration": 6.35
   },
-  "ru:neikon:hint.stage1:38f00a38": {
-   "file": "voice/ru/hint.stage1.mp3",
-   "text": "[quietly, thinking] Тут гада́ть не́чего: ну́жно откры́ть конфигура́цию пе́рвой ла́мпы и переключи́ть ста́тус пита́ния с вы́ключенного на включённый, а пото́м запусти́ть слу́жбу.",
+  "ru:neikon:hint.stage1:48e98e1c": {
+   "file": "voice/ru/hint.stage1.trim.mp3",
+   "text": "[quiet, tired voice] Ну́жно откры́ть конфигура́цию пе́рвой ла́мпы и переключи́ть ста́тус пита́ния с вы́ключенного на включённый, а пото́м запусти́ть слу́жбу.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -15,
-   "duration": 9.28
+   "duration": 7.66
   },
   "ru:neikon:demo.react.room-lamp:1889f763": {
    "file": "voice/ru/demo.react.room-lamp.mp3",
@@ -744,13 +744,13 @@ window.VO_MANIFEST = {
    "fx": "static",
    "duration": 4.39
   },
-  "ru:neikon:demo.react.room-fog:e228c21c": {
-   "file": "voice/ru/demo.react.room-fog.mp3",
-   "text": "[tense, quiet] Нет, э́то то́чно не галлюцина́ция — на звуково́й ши́не кто́-то пыта́ется достуча́ться! Во́здух наконе́ц-то чи́стый: тепе́рь отчётливо ви́дно прибо́ры по обе́им стена́м у перегоро́дки.",
+  "ru:neikon:demo.react.room-fog:6ae43bf8": {
+   "file": "voice/ru/demo.react.room-fog.trim.mp3",
+   "text": "[quiet, tired voice] Во́здух наконе́ц-то чи́стый: тепе́рь отчётливо ви́дно прибо́ры по обе́им стена́м у перегоро́дки.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -15,
-   "duration": 12.54
+   "duration": 6.25
   },
   "ru:neikon:read.world.gaugeDark.0:8e6c966e": {
    "file": "voice/ru/read.world.gaugeDark.0.mp3",
@@ -1288,13 +1288,13 @@ window.VO_MANIFEST = {
    "lufs": -15,
    "duration": 5.28
   },
-  "en:neikon:hint.stage1:df2a215a": {
-   "file": "voice/en/hint.stage1.mp3",
-   "text": "[quietly, thinking] Nothing to guess here: open the first lamp's configuration, switch its power from disabled to enabled, then start the service.",
+  "en:neikon:hint.stage1:830e3d3e": {
+   "file": "voice/en/hint.stage1.trim.mp3",
+   "text": "[quiet, tired voice] Open the first lamp's configuration, switch its power from disabled to enabled, then start the service.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -16,
-   "duration": 7.89
+   "duration": 6.14
   },
   "en:alice:whisper.stage1:10813355": {
    "file": "voice/en/whisper.stage1.mp3",
@@ -1330,13 +1330,13 @@ window.VO_MANIFEST = {
    "fx": "static",
    "duration": 4.47
   },
-  "en:neikon:demo.react.room-fog:8bd759c6": {
-   "file": "voice/en/demo.react.room-fog.mp3",
-   "text": "[tense, quiet] No, that is definitely not a hallucination — someone on the sound bus is trying to get through! The air is clean at last: now I can clearly see the instruments on both walls by the partition.",
+  "en:neikon:demo.react.room-fog:fe9dd646": {
+   "file": "voice/en/demo.react.room-fog.trim.mp3",
+   "text": "[quiet, tired voice] The air is clean at last: now I can clearly see the instruments on both walls by the partition.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -16,
-   "duration": 11.97
+   "duration": 6.04
   },
   "en:neikon:read.world.gaugeDark.0:ce049239": {
    "file": "voice/en/read.world.gaugeDark.0.mp3",
@@ -1900,13 +1900,13 @@ window.VO_MANIFEST = {
    "lufs": -15,
    "duration": 6.06
   },
-  "tj:neikon:hint.stage1:41636204": {
-   "file": "voice/tj/hint.stage1.mp3",
-   "text": "[quietly, thinking] Ин ҷо чизе барои тахмин нест: танзимоти чароғи якумро кушода, ҳолати барқро аз хомӯш ба даргиронда иваз кун, пас хизматро оғоз намо.",
+  "tj:neikon:hint.stage1:006fbffd": {
+   "file": "voice/tj/hint.stage1.trim.mp3",
+   "text": "[quiet, tired voice] Танзимоти чароғи якумро кушода, ҳолати барқро аз хомӯш ба даргиронда иваз кун, пас хизматро оғоз намо.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -16,
-   "duration": 10.19
+   "duration": 7.73
   },
   "tj:alice:whisper.stage1:498ce162": {
    "file": "voice/tj/whisper.stage1.mp3",
@@ -1942,13 +1942,13 @@ window.VO_MANIFEST = {
    "fx": "static",
    "duration": 5.02
   },
-  "tj:neikon:demo.react.room-fog:ff80c070": {
-   "file": "voice/tj/demo.react.room-fog.mp3",
-   "text": "[tense, quiet] Не, ин аниқ васваса нест — касе дар шинаи садо кӯшиш мекунад, ки худро шунавонад! Ниҳоят ҳаво тоза шуд: акнун асбобҳо дар ҳарду девори назди деворча равшан намоёнанд.",
+  "tj:neikon:demo.react.room-fog:c7e69932": {
+   "file": "voice/tj/demo.react.room-fog.trim.mp3",
+   "text": "[quiet, tired voice] Ниҳоят ҳаво тоза шуд: акнун асбобҳо дар ҳарду девори назди деворча равшан намоёнанд.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -16,
-   "duration": 13.01
+   "duration": 6.27
   },
   "tj:neikon:read.world.gaugeDark.0:478571e1": {
    "file": "voice/tj/read.world.gaugeDark.0.mp3",
@@ -2520,13 +2520,13 @@ window.VO_MANIFEST = {
    "lufs": -16,
    "duration": 6.19
   },
-  "tj_col:neikon:hint.stage1:f0b8e5df": {
-   "file": "voice/tj_col/hint.stage1.mp3",
-   "text": "[quietly, thinking] Ин ҷо фикр кардан даркор не: танзимоти чароғи якумро кушо, барқашро аз хомӯш ба даргиронда гузор, баъд хизматро сар деҳ.",
+  "tj_col:neikon:hint.stage1:cc8dd613": {
+   "file": "voice/tj_col/hint.stage1.trim.mp3",
+   "text": "[quiet, tired voice] Танзимоти чароғи якумро кушо, барқашро аз хомӯш ба даргиронда гузор, баъд хизматро сар деҳ.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -15,
-   "duration": 8.7
+   "duration": 6.38
   },
   "tj_col:alice:whisper.stage1:255a5f93": {
    "file": "voice/tj_col/whisper.stage1.mp3",
@@ -2562,13 +2562,13 @@ window.VO_MANIFEST = {
    "fx": "static",
    "duration": 5.02
   },
-  "tj_col:neikon:demo.react.room-fog:41afeb77": {
-   "file": "voice/tj_col/demo.react.room-fog.mp3",
-   "text": "[tense, quiet] Не, ин аниқ ба назарам наменамояд — касе дар шинаи садо гап заданӣ шуда истодааст! Охир ҳаво тоза шуд: акнун асбобҳои ҳарду деворро нағз дидан мумкин.",
+  "tj_col:neikon:demo.react.room-fog:0e307efd": {
+   "file": "voice/tj_col/demo.react.room-fog.trim.mp3",
+   "text": "[quiet, tired voice] Охир ҳаво тоза шуд: акнун асбобҳои ҳарду деворро нағз дидан мумкин.",
    "voice_id": "qJBO8ZmKp4te7NTtYgzz",
    "model": "eleven_v4",
    "lufs": -16,
-   "duration": 11.39
+   "duration": 5.04
   },
   "tj_col:neikon:read.world.gaugeDark.0:9cd242b7": {
    "file": "voice/tj_col/read.world.gaugeDark.0.mp3",

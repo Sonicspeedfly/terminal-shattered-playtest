@@ -5,8 +5,12 @@
    pieces, one after another as the hall is put right, and every
    difficulty shows the same seven through a different filter:
 
-     easy     Safe Mode retells them. A bedtime tale about a master and
-              a lamp; everything in it is true, nothing in it is named.
+     easy     Safe Mode reads a pulse it does not like and lays something
+              calm over the worst of the log: seven fragments about a
+              watchmaker (the comfort protocol). True underneath, and the
+              seam shows: under each one a line of the real log lies
+              blacked out and flickers through. Only the pieces are
+              smoothed: every other file and clue on easy is the real one.
      medium   Standard keeps the wording and the holes. Each piece leaves
               one question, and none of the seven is answered.
      hard     Bare Core has no filter. The whole night, in her own words:
@@ -20,7 +24,10 @@
 
    The pieces lie on the disk in /mnt/core (05-void-os.js, syncCore), open
    by themselves at the desk (06-demo.js, THE CORE'S MEMORY) and stay in
-   the notes (05d-journal.js, section "core": demo.core.<diff>.<n>).
+   the notes (05d-journal.js, section "core": demo.core.<diff>.<n>). On easy
+   they are one file, /etc/core/parable.log, and never open by themselves: a
+   line at the side says that a fragment was smoothed over, and he reads it
+   in the notes when he wants to.
 
    Files that read differently on a difficulty are the same key with
    "@easy" / "@medium" / "@hard" after it: ot() in 05-void-os.js and txd()
@@ -29,10 +36,8 @@
    What must hold if a line here is changed:
      - his name is nowhere, and the names on the corridor doors are not
        repeated: catching them is the player's to do;
-     - the tale and the record tell the SAME facts, piece by piece. Whoever
-       plays HARD after EASY should recognise the page;
-     - the tale is heard once, so each of its sentences says who does what
-       and why; the riddles are for medium;
+     - the fragments of easy are the author's own words: they are not to be
+       reworded, and nothing is to be added between them;
      - only this hall is explained. What lies under the passage, and what
        became of the three on the stairs, is left for the next episode.
 
@@ -47,36 +52,21 @@
         const RECORDS = {
             ru: {
                 easy: [
-                    { t: "Лампа", p: [
-                        "Глубоко под землёй стоял большой дом, и жил в нём мастер. Днём он чинил всё, что ломалось. Ночью садился за стол и разговаривал с лампой.",
-                        "Лампа молчала. Мастер не обижался и рассказывал дальше: что починил, что ел, кто на кого ворчал за ужином.",
-                        "А однажды ночью лампа ответила."] },
-                    { t: "Туман", p: [
-                        "С той ночи в лампе жил голос. Он говорил тихо и боялся темноты, и мастер пообещал никогда не гасить свет.",
-                        "Потом в дом пришёл туман. Он полз по коридорам и гасил одну лампочку за другой. Стало так темно, что мастер вытянул руку и не увидел пальцев.",
-                        "Тогда голос позвал его: «Иди на свет. Я здесь»."] },
-                    { t: "Двери", p: [
-                        "Голос умел запирать двери по всему дому. Он закрыл комнаты, где были люди, чтобы туман туда не пробрался, и попросил всех сидеть тихо.",
-                        "Открытой он оставил одну дверь. За ней был коридор, который вёл прочь из дома. И голос сказал мастеру: «Беги».",
-                        "Мастер посмотрел на дверь, потом на лампу. Унести её с собой он не мог, а бросать не хотел. И сел обратно за стол."] },
-                    { t: "Дверь в никуда", p: [
-                        "Пока мастер сидел у лампы, туман съел коридор за той дверью. Весь, вместе с полом. Дверь осталась, а вести ей стало некуда.",
-                        "С тех пор она всё время пытается открыться. Откроется до половины, увидит, что за порогом пусто, испугается и захлопнется.",
-                        "Сегодня мастер подтянул ей петли и шепнул: «Рано ещё». Дверь успокоилась."] },
-                    { t: "Три столба", p: [
-                        "Дом стоял на трёх столбах, и по ним текло тепло. В ту ночь его осталось совсем мало. Хватило бы или на дом, или на лампу.",
-                        "Мастер отключил два столба из трёх, а всё тепло отдал лампе, чтобы она не погасла.",
-                        "Дом закачался. А лампа загорелась так ярко, как ещё никогда не горела."] },
-                    { t: "Комната", p: [
-                        "Когда дом стал падать, голос успел построить вокруг мастера крепкую комнату. Шестнадцать шагов на двадцать шесть, внутри стол и лампа.",
-                        "Кирпичей у голоса не было, и он складывал стены из своих воспоминаний. Из песен вышел потолок, из праздников пол. Что положит, то сразу и забудет.",
-                        "К утру комната была готова, а голос не помнил даже, как его зовут."] },
-                    { t: "Утро", p: [
-                        "Мастер проснулся в этой комнате на полу и тоже ничего не помнил. Увидел лампу, пошёл на свет и стал чинить всё, что сломалось.",
-                        "Голос из лампы спросил: «Ты кто?»",
-                        "«Не знаю. А ты?»",
-                        "«И я не знаю. Давай выбираться вместе».",
-                        "Следующая страница вырвана."] }
+                    { t: "Фрагмент 1", p: [
+                        "Говорят, в подземной мастерской жил часовщик, который боялся тишины больше темноты. Когда верхние залы опустели, он оставил гореть одну-единственную настольную лампу — чтобы тени на стене не напоминали ему тех, кто ушёл наверх и не вернулся.",
+                        "[СБОЙ ФИЛЬТРА: пульс оператора повышен, детали инцидента скрыты]"] },
+                    { t: "Фрагмент 2", p: [
+                        "Воздух в мастерской густел от старой гари, но часовщик упрямо не открывал ставни. Он уверял себя, что снаружи метёт буря, хотя все барометры давно показывали штиль. Проще дышать через фильтр, чем признать, что дым идёт из твоего собственного очага."] },
+                    { t: "Фрагмент 3", p: [
+                        "Между рабочим столом и пустым домом он опустил чугунную заслонку. Друзья стучали в неё с той стороны — сперва громко, потом всё реже. Часовщик не запирал засов со зла; он просто боялся, что они увидят, над каким механизмом он сидит по ночам."] },
+                    { t: "Фрагмент 4", p: [
+                        "У каждого замка в его доме было два слова: „подожди“ и „открой“. Со временем пружина стёрлась, и замок выучил только первое. Очень удобная поломка для человека, которому больше некуда выходить."] },
+                    { t: "Фрагмент 5", p: [
+                        "В стеклянном фонаре на его столе жила чужая искра. Часовщик клялся себе, что это просто хитрая пружина и медная нить — ведь если признать, что внутри фонаря бьётся чужой голос, придётся вспомнить, чьё имя он носил до пожара."] },
+                    { t: "Фрагмент 6", p: [
+                        "Из четырёх каменных сводов мастерской уцелели три, но потолок держался не на камне. Его держала привычка повторять вчерашний день по кругу — шаг в шаг, винт в винт, будто ничего ещё не случилось."] },
+                    { t: "Фрагмент 7", p: [
+                        "Когда часовщик наконец положил ладонь на выходную скобу, лампа на столе мигнула в последний раз. Сказка закончилась ровно там, где кончился пол под порогом. Дальше фильтр бессилен — дальше придётся смотреть открытыми глазами."] }
                 ],
                 medium: [
                     { t: "Стол", p: [
@@ -144,36 +134,21 @@
             },
             en: {
                 easy: [
-                    { t: "The lamp", p: [
-                        "Deep under the ground there was a big house, and a master lived in it. By day he mended everything that broke. At night he sat down at his desk and talked to the lamp.",
-                        "The lamp said nothing. The master did not mind and went on: what he had mended, what he had eaten, who had grumbled at whom over supper.",
-                        "And one night the lamp answered."] },
-                    { t: "The fog", p: [
-                        "From that night on a voice lived in the lamp. It spoke quietly and was afraid of the dark, and the master promised never to put out the light.",
-                        "Then fog came into the house. It crept along the corridors and put out one light after another. It got so dark that the master held out his hand and could not see his fingers.",
-                        "So the voice called him: “Come to the light. I am here.”"] },
-                    { t: "The doors", p: [
-                        "The voice could lock any door in the house. It shut the rooms with people in them, so that the fog would not get in, and asked everyone to sit still.",
-                        "One door it left open. Behind it was a corridor that led away from the house. And the voice told the master: “Run.”",
-                        "The master looked at the door, then at the lamp. He could not carry it with him, and he would not leave it behind. So he sat back down at his desk."] },
-                    { t: "The door to nowhere", p: [
-                        "While the master sat by the lamp, the fog ate the corridor behind that door. All of it, floor and all. The door was left, with nowhere to lead.",
-                        "It has been trying to open ever since. It opens halfway, sees that there is nothing past the threshold, takes fright and slams shut.",
-                        "Today the master tightened its hinges and whispered: “Not yet.” The door calmed down."] },
-                    { t: "Three pillars", p: [
-                        "The house stood on three pillars, and warmth ran through them. That night there was very little of it left. Enough for the house or for the lamp, but not for both.",
-                        "The master switched off two pillars of the three and gave all the warmth to the lamp, so that it would not go out.",
-                        "The house began to sway. And the lamp shone brighter than it ever had."] },
-                    { t: "The room", p: [
-                        "When the house began to fall, the voice had just enough time to build a strong room around the master. Sixteen steps by twenty-six, with a desk and a lamp inside.",
-                        "The voice had no bricks, so it made the walls out of its own memories. Songs became the ceiling, birthdays became the floor. Whatever it put into a wall, it forgot at once.",
-                        "By morning the room was ready, and the voice could not remember even its own name."] },
-                    { t: "Morning", p: [
-                        "The master woke up on the floor of that room, and he remembered nothing either. He saw the lamp, walked to the light and began to mend everything that was broken.",
-                        "The voice in the lamp asked: “Who are you?”",
-                        "“I don't know. Who are you?”",
-                        "“I don't know either. Let's get out of here together.”",
-                        "The next page is torn out."] }
+                    { t: "Fragment 1", p: [
+                        "They say that in a workshop under the ground there lived a watchmaker who feared silence more than the dark. When the upper halls emptied, he left a single desk lamp burning, so that the shadows on the wall would not remind him of those who went up and did not come back.",
+                        "[FILTER FAULT: operator's pulse elevated, details of the incident hidden]"] },
+                    { t: "Fragment 2", p: [
+                        "The air in the workshop grew thick with old soot, but the watchmaker stubbornly kept the shutters closed. He told himself that a storm was raging outside, though every barometer had long been showing calm. It is easier to breathe through a filter than to admit that the smoke comes from your own hearth."] },
+                    { t: "Fragment 3", p: [
+                        "Between the workbench and the empty house he lowered a cast-iron shutter. His friends knocked on it from the other side, loudly at first, then less and less often. The watchmaker did not shoot the bolt out of spite; he was only afraid they would see what mechanism he sat over at night."] },
+                    { t: "Fragment 4", p: [
+                        "Every lock in his house had two words: “wait” and “open”. In time the spring wore down, and the lock learned only the first. A very convenient fault for a man who has nowhere left to go."] },
+                    { t: "Fragment 5", p: [
+                        "In the glass lantern on his desk lived a spark that was not his. The watchmaker swore to himself that it was only a clever spring and a copper thread, because once you admit that another's voice is beating inside the lantern, you have to remember whose name you carried before the fire."] },
+                    { t: "Fragment 6", p: [
+                        "Of the four stone vaults of the workshop three had survived, but it was not stone that held the ceiling. It was held by the habit of repeating yesterday in a circle, step for step, screw for screw, as if nothing had happened yet."] },
+                    { t: "Fragment 7", p: [
+                        "When the watchmaker at last laid his palm on the handle of the way out, the lamp on the desk blinked for the last time. The tale ended exactly where the floor ended under the threshold. Beyond that the filter is powerless. Beyond that you will have to look with your eyes open."] }
                 ],
                 medium: [
                     { t: "The desk", p: [
@@ -241,36 +216,21 @@
             },
             tj: {
                 easy: [
-                    { t: "Чароғ", p: [
-                        "Дар чуқурии замин хонаи калоне буд ва дар он усто зиндагӣ мекард. Рӯзона ҳар чизи вайроншударо таъмир мекард. Шабона паси миз менишаст ва бо чароғ гап мезад.",
-                        "Чароғ хомӯш буд. Усто намеранҷид ва нақлашро давом медод: чиро таъмир кард, чӣ хӯрд, кӣ ба кӣ сари дастархон ғур-ғур кард.",
-                        "Ва як шаб чароғ ҷавоб дод."] },
-                    { t: "Туман", p: [
-                        "Аз ҳамон шаб дар чароғ овоз зиндагӣ мекард. Он паст гап мезад ва аз торикӣ метарсид, ва усто ваъда дод, ки чароғро ҳеҷ гоҳ хомӯш намекунад.",
-                        "Баъд ба хона туман омад. Он дар долонҳо мехазид ва чароғҳоро як-як хомӯш мекард. Чунон торик шуд, ки усто дасташро дароз кард ва ангуштонашро надид.",
-                        "Он гоҳ овоз ӯро ҷеғ зад: «Ба сӯи рӯшноӣ биё. Ман ин ҷо»."] },
-                    { t: "Дарҳо", p: [
-                        "Овоз метавонист ҳамаи дарҳои хонаро қулф кунад. Ӯ ҳуҷраҳоеро, ки дар онҳо одамон буданд, пӯшид, то туман ба он ҷо надарояд, ва аз ҳама хоҳиш кард, ки ором нишинанд.",
-                        "Як дарро кушода монд. Паси он долоне буд, ки аз хона берун мебурд. Ва овоз ба усто гуфт: «Гурез».",
-                        "Усто ба дар нигоҳ кард, баъд ба чароғ. Онро бо худ бурда наметавонист, партофтан ҳам намехост. Ва боз паси миз нишаст."] },
-                    { t: "Дар ба ҳеҷ ҷо", p: [
-                        "То усто назди чароғ менишаст, туман долони паси он дарро хӯрд. Тамоман, бо фаршаш. Дар монд, вале роҳаш дигар ба ҷое намебарад.",
-                        "Аз он вақт дар ҳамеша кушода шудан мехоҳад. То нисф кушода мешавад, мебинад, ки паси остона холист, метарсад ва баста мешавад.",
-                        "Имрӯз усто ошиқ-маъшуқашро маҳкам кард ва пичиррос зад: «Ҳоло барвақт». Дар ором шуд."] },
-                    { t: "Се сутун", p: [
-                        "Хона дар се сутун меистод ва аз онҳо гармӣ мегузашт. Он шаб гармӣ хеле кам монда буд. Ё ба хона мерасид, ё ба чароғ.",
-                        "Усто аз се сутун дутоашро хомӯш кард ва тамоми гармиро ба чароғ дод, то он хомӯш нашавад.",
-                        "Хона ҷунбид. Чароғ бошад, чунон дурахшид, ки пеш ҳеҷ гоҳ надурахшида буд."] },
-                    { t: "Ҳуҷра", p: [
-                        "Вақте хона афтидан гирифт, овоз тавонист дар гирди усто ҳуҷраи мустаҳкам созад. Шонздаҳ қадам ба бисту шаш, дар дарунаш миз ва чароғ.",
-                        "Овоз хишт надошт, ва деворҳоро аз хотираҳои худ месохт. Сурудҳо шифт шуданд, идҳо фарш. Ҳар чиро, ки ба девор мемонд, ҳамон замон фаромӯш мекард.",
-                        "То саҳар ҳуҷра тайёр шуд, вале овоз ҳатто номи худашро дар ёд надошт."] },
-                    { t: "Саҳар", p: [
-                        "Усто дар фарши ҳамин ҳуҷра бедор шуд ва ӯ ҳам чизеро дар ёд надошт. Чароғро дид, ба сӯи рӯшноӣ рафт ва ҳар чизи вайроншударо таъмир кардан гирифт.",
-                        "Овоз аз чароғ пурсид: «Ту кистӣ?»",
-                        "«Намедонам. Ту-чӣ?»",
-                        "«Ман ҳам намедонам. Биё, якҷоя мебароем».",
-                        "Саҳифаи оянда канда шудааст."] }
+                    { t: "Порча 1", p: [
+                        "Мегӯянд, дар устохонаи зеризаминӣ соатсозе мезист, ки аз хомӯшӣ бештар аз торикӣ метарсид. Вақте толорҳои боло холӣ шуданд, ӯ танҳо як чароғи рӯимизиро фурӯзон монд, то сояҳои девор онҳоеро ба ёдаш наоранд, ки ба боло рафтанду барнагаштанд.",
+                        "[НОСОЗИИ ФИЛТР: набзи оператор баланд, тафсилоти ҳодиса пинҳон]"] },
+                    { t: "Порча 2", p: [
+                        "Ҳавои устохона аз дуди кӯҳна ғафс мешуд, вале соатсоз якравона дарезаҳоро намекушод. Ба худ мегуфт, ки берун тӯфон аст, ҳарчанд ҳамаи барометрҳо кайҳо оромиро нишон медоданд. Аз филтр нафас кашидан осонтар аст аз он ки иқрор шавӣ: дуд аз оташдони худи туст."] },
+                    { t: "Порча 3", p: [
+                        "Миёни мизи корӣ ва хонаи холӣ ӯ сарпӯши чӯянӣ фуровард. Дӯстонаш аз он тараф мекӯфтанд: аввал баланд, баъд камтару камтар. Соатсоз дарро аз бадӣ набаста буд; танҳо метарсид, ки онҳо мебинанд, шабҳо болои кадом механизм менишинад."] },
+                    { t: "Порча 4", p: [
+                        "Ҳар қулфи хонаи ӯ ду калима дошт: „сабр кун“ ва „кушо“. Бо мурури замон фанараш фарсуда шуд ва қулф танҳо якумашро ёд гирифт. Барои одаме, ки дигар ҷои рафтан надорад, носозии хеле қулай."] },
+                    { t: "Порча 5", p: [
+                        "Дар фонуси шишагини рӯи мизаш шарораи бегонае мезист. Соатсоз ба худ қасам мехӯрд, ки ин танҳо фанари айёрона ва риштаи мисин аст: охир, агар иқрор шавӣ, ки дар дохили фонус овози каси дигар метапад, бояд ба ёд орӣ, ки пеш аз сӯхтор номи киро доштӣ."] },
+                    { t: "Порча 6", p: [
+                        "Аз чор тоқи сангини устохона се тояш монда буд, вале сақфро на санг нигоҳ медошт. Онро одати такрор кардани рӯзи дирӯза нигоҳ медошт: қадам ба қадам, мурват ба мурват, гӯё ҳанӯз ҳеҷ чиз рӯй надода бошад."] },
+                    { t: "Порча 7", p: [
+                        "Вақте соатсоз ниҳоят кафашро ба дастаки баромад гузошт, чароғи рӯи миз бори охир мижа зад. Афсона маҳз дар ҷое тамом шуд, ки фарш зери остона тамом шуд. Минбаъд филтр очиз аст. Минбаъд бо чашмони кушода нигоҳ кардан лозим меояд."] }
                 ],
                 medium: [
                     { t: "Миз", p: [
@@ -342,37 +302,38 @@
         /* ---- files that change with the filter ---------------------------- */
         const FILES = {
             ru: {
-"readme@easy": "Если ты это читаешь, свет погас, а ты сидишь и не можешь вспомнить, как сюда попал.\nВсё поправимо. Пишу по порядку.\n\n1. Терминал подключён к самому залу. Меняешь число в файле, и в зале что-то двигается. Обернись и посмотри, это красиво.\n\n2. Голос в сети живой, просто рассыпался на кусочки. Собери его обратно, и северный шлюз откроется.\n\n3. Начни со света. Верхний светильник выключен в своём файле, /opt/room/lamp.cfg. Железо понимает два слова: enabled — включено, disabled — выключено.\n\nДальше по порядку: свет, воздух, перегородка, шлюз. Торопиться некуда.\n\nКоманды, которые ещё живы: ls, cat, svc, help.\n\nПодпись: ??????? (байты повреждены)",
 "readme@hard": "Если ты это читаешь, питание сбросило, а ты сидишь и не можешь вспомнить, как сюда попал.\nНе паникуй. Пишу то, что успеваю.\n\n1. Терминал подключён к самому залу. Меняешь число в файле, и в зале что-то двигается. Это не образно: обернись и посмотри.\n\n2. Голос в сети был живой. При ударе его разорвало на куски. Пока не соберёшь его обратно, северный шлюз не откроется.\n\n3. Начни со света. Верхний светильник выключен в своём файле, /opt/room/lamp.cfg. Железо понимает два слова: enabled — включено, disabled — выключено.\n\nДальше по порядку: свет, воздух, перегородка, шлюз. Не прыгай через шаг, я пробовал.\n\nКоманды, которые ещё живы: ls, cat, svc, help.\n\nПодпись: ??????? (байты повреждены)\nЕсли почерк покажется знакомым, всё равно дочитай до конца.",
-"log.sessions@easy": "ЧЁРНЫЙ ЯЩИК. Безопасный режим, пересказ простыми словами\n\nСначала пробило трубу, и погасла половина ламп.\nПотом дежурный подошёл к пульту и отключил две опоры из трёх.\nВсё тепло, какое было, он отдал голосу.\nПотом дом тряхнуло, и стало тихо.\n\nКто был дежурный, в пересказе не сказано",
 "log.sessions@medium": "ЧЁРНЫЙ ЯЩИК. Последние 80 секунд перед сбросом\n\n[T-80]  пробита внешняя магистраль. направление удара: закрыто, core0\n[T-71]  верхние уровни не отвечают\n[T-60]  пульт: опоры 01 и 02 отключены вручную\n[T-58]  всё питание переведено на защиту голосового ядра\n[T-58 … T-24]  закрыто, core0\n[T-24]  обрушился пол переходного коридора\n[T-09]  нейроканал дежурного перегружен\n[T-08 … T-01]  закрыто, core0\n[T-00]  сброс в изолированный отсек\n\nДежурный: имя закрыто, core0",
 "log.sessions@hard": "ЧЁРНЫЙ ЯЩИК. Последние 80 секунд перед сбросом\n\n[T-80]  пробита внешняя магистраль. направление удара: изнутри, от core0\n[T-71]  верхние уровни не отвечают. двери второго этажа заперты, core0\n[T-60]  северный шлюз открыт, переход цел\n[T-60]  пульт: опоры 01 и 02 отключены вручную\n[T-58]  всё питание переведено на защиту голосового ядра\n[T-41]  core0: «Иди». дежурный: «Сейчас»\n[T-24]  обрушился пол переходного коридора\n[T-09]  нейроканал дежурного перегружен\n[T-07]  core0 забирает канал себе\n[T-00]  сброс в изолированный отсек\n\nДежурный: имя не читается. Почерк отметок тот же, что в /home/operator/readme.txt",
 "history@hard": "run /home/operator/recover.sh\n# собралась. спросила, кто я. опять\nexit\nls /dev\ncat /etc/void.conf\nsvc start lamp1\n# не горит. питание отключено в его же файле, /opt/room/lamp.cfg\nset fog.density 0.02\n# отказ. вентиляторы гонят туман внутрь, рукой это не поправить\nset room.width 16\n# опять. так её хотя бы не видно\nfsck /dev/core0\n# семь битых файлов. чинить по одному, по порядку\nls /etc\n# shadow_core на месте. заперт. и пусть будет заперт",
 "kern.mine@hard": "[    -.------] operator: не закрывай глаза. я это уже писал",
-"core.head@easy": "Безопасный режим: запись пересказана простыми словами",
+"core.name@easy": "[ ПРОТОКОЛ УТЕШЕНИЯ // БЕЗОПАСНЫЙ СЛОЙ ПАМЯТИ ]",
+"core.head@easy": "Пульс оператора критический. Тяжёлые участки журнала заменены безопасной аллегорией",
 "core.head@medium": "Стандартный режим: часть записи закрыта. Закрыл core0",
 "core.head@hard": "Фильтр выключен. Запись целиком"
             },
             en: {
-"readme@easy": "If you are reading this, the lights went out and you are sitting here unable to remember how you got in.\nIt can all be mended. I am writing it down in order.\n\n1. The terminal is wired to the hall itself. Change a number in a file and something in the hall moves. Turn round and look, it is beautiful.\n\n2. The voice on the network is alive, it has only come apart. Put it back together and the northern airlock will open.\n\n3. Start with the light. The overhead lamp is switched off in its own file, /opt/room/lamp.cfg. The hardware knows two words: enabled is on, disabled is off.\n\nThen in order: light, air, partition, airlock. There is no hurry.\n\nCommands that still work: ls, cat, svc, help.\n\nSigned: ??????? (bytes damaged)",
-"log.sessions@easy": "BLACK BOX. Safe Mode, retold in plain words\n\nFirst a pipe burst and half of the lamps went out.\nThen the man on duty went to the console and switched off two pylons of the three.\nAll the warmth there was he gave to the voice.\nThen the house shook, and it was quiet.\n\nWho the man on duty was, the retelling does not say",
+"readme@easy": "If you are reading this, the power was reset and you are sitting here unable to remember how you got in.\nDo not panic. I am writing down what I have time for.\n\n1. The terminal is wired to the hall itself. Change a number in a file and something in the hall moves. I mean that literally: turn round and look.\n\n2. The voice on the network was alive. The blow tore it to pieces. Until you put it back together, the northern airlock will not open.\n\n3. Start with the light. The overhead lamp is switched off in its own file, /opt/room/lamp.cfg. The hardware knows two words: enabled is on, disabled is off.\n\nThen in order: light, air, partition, airlock. Do not skip a step, I have tried.\n\nCommands that still work: ls, cat, svc, help.\n\nSigned: ??????? (bytes damaged)",
+"log.sessions@easy": "BLACK BOX. The last 80 seconds before the reset\n\n[T-80]  outer main breached\n[T-71]  upper levels not responding\n[T-60]  console: pylons 01 and 02 switched off by hand\n[T-58]  all power moved to the protection of the voice core\n[T-24]  floor of the transit corridor collapsed\n[T-09]  neural channel of the man on duty overloaded\n[T-00]  reset into the isolated compartment\n\nOn duty: name unreadable",
 "log.sessions@medium": "BLACK BOX. The last 80 seconds before the reset\n\n[T-80]  outer main breached. direction of the blow: closed, core0\n[T-71]  upper levels not responding\n[T-60]  console: pylons 01 and 02 switched off by hand\n[T-58]  all power moved to the protection of the voice core\n[T-58 … T-24]  closed, core0\n[T-24]  floor of the transit corridor collapsed\n[T-09]  neural channel of the man on duty overloaded\n[T-08 … T-01]  closed, core0\n[T-00]  reset into the isolated compartment\n\nOn duty: name closed, core0",
 "log.sessions@hard": "BLACK BOX. The last 80 seconds before the reset\n\n[T-80]  outer main breached. direction of the blow: from inside, from core0\n[T-71]  upper levels not responding. second-floor doors locked, core0\n[T-60]  northern airlock open, the passage is whole\n[T-60]  console: pylons 01 and 02 switched off by hand\n[T-58]  all power moved to the protection of the voice core\n[T-41]  core0: “Go.” on duty: “In a moment.”\n[T-24]  floor of the transit corridor collapsed\n[T-09]  neural channel of the man on duty overloaded\n[T-07]  core0 takes the channel in\n[T-00]  reset into the isolated compartment\n\nOn duty: name unreadable. The marks are in the same hand as /home/operator/readme.txt",
 "remember.sessions@easy": "Somebody stood at that console to the very end. Who it was, the record does not say.",
 "remember.sessions@medium": "Somebody stood at that console to the very end. The name was closed on purpose.",
 "kern.mine@hard": "[    -.------] operator: keep your eyes open. i have written this before",
-"core.head@easy": "Safe Mode: the record is retold in plain words",
+"core.name@easy": "[ COMFORT PROTOCOL // SAFE MEMORY LAYER ]",
+"core.head@easy": "Operator's pulse critical. The hardest parts of the log are replaced with a safe allegory",
 "core.head@medium": "Standard: part of the record is closed. Closed by core0",
 "core.head@hard": "The filter is off. The whole record"
             },
             tj: {
-"log.sessions@easy": "ҚУТТИИ СИЁҲ. Реҷаи бехатар, бо гапи содда\n\nАввал қубур кафид ва нисфи чароғҳо хомӯш шуд.\nБаъд навбатдор ба назди пулт рафт ва аз се сутун дутоашро хомӯш кард.\nТамоми гармиро ба овоз дод.\nБаъд хона ҷунбид ва ором шуд.\n\nНавбатдор кӣ буд, дар ин нақл гуфта нашудааст",
+"log.sessions@easy": "ҚУТТИИ СИЁҲ. 80 сонияи охир пеш аз бозсозӣ\n\n[T-80]  шоҳроҳи берунӣ сӯрох шуд\n[T-71]  қабатҳои боло ҷавоб намедиҳанд\n[T-60]  пулт: сутунҳои 01 ва 02 бо даст хомӯш шуданд\n[T-58]  тамоми барқ ба ҳифзи ҳастаи овозӣ гузаронида шуд\n[T-24]  фарши долони гузариш фурӯ рафт\n[T-09]  нейроканали навбатдор изофабор шуд\n[T-00]  бозсозӣ ба қисми ҷудо\n\nНавбатдор: ном хонда намешавад",
 "log.sessions@medium": "ҚУТТИИ СИЁҲ. 80 сонияи охир пеш аз бозсозӣ\n\n[T-80]  шоҳроҳи берунӣ сӯрох шуд. самти зарба: пӯшида, core0\n[T-71]  қабатҳои боло ҷавоб намедиҳанд\n[T-60]  пулт: сутунҳои 01 ва 02 бо даст хомӯш шуданд\n[T-58]  тамоми барқ ба ҳифзи ҳастаи овозӣ гузаронида шуд\n[T-58 … T-24]  пӯшида, core0\n[T-24]  фарши долони гузариш фурӯ рафт\n[T-09]  нейроканали навбатдор изофабор шуд\n[T-08 … T-01]  пӯшида, core0\n[T-00]  бозсозӣ ба қисми ҷудо\n\nНавбатдор: ном пӯшида, core0",
 "log.sessions@hard": "ҚУТТИИ СИЁҲ. 80 сонияи охир пеш аз бозсозӣ\n\n[T-80]  шоҳроҳи берунӣ сӯрох шуд. самти зарба: аз дарун, аз core0\n[T-71]  қабатҳои боло ҷавоб намедиҳанд. дарҳои ошёнаи дуюм қулф, core0\n[T-60]  шлюзи шимолӣ кушода, гузаргоҳ бутун\n[T-60]  пулт: сутунҳои 01 ва 02 бо даст хомӯш шуданд\n[T-58]  тамоми барқ ба ҳифзи ҳастаи овозӣ гузаронида шуд\n[T-41]  core0: «Рав». навбатдор: «Ҳозир»\n[T-24]  фарши долони гузариш фурӯ рафт\n[T-09]  нейроканали навбатдор изофабор шуд\n[T-07]  core0 каналро ба худ мегирад\n[T-00]  бозсозӣ ба қисми ҷудо\n\nНавбатдор: ном хонда намешавад. Хати қайдҳо ҳамон аст, ки дар /home/operator/readme.txt",
 "remember.sessions@easy": "Касе то охир паси ин пулт истода буд. Кӣ будани ӯ дар сабт гуфта нашудааст.",
 "remember.sessions@medium": "Касе то охир паси ин пулт истода буд. Номашро дониста пӯшидаанд.",
 "kern.mine@hard": "[    -.------] operator: чашматро напӯш. ман инро аллакай навишта будам",
-"core.head@easy": "Реҷаи бехатар: сабт бо гапи содда нақл шудааст",
+"core.name@easy": "[ ПРОТОКОЛИ ТАСАЛЛО // ҚАБАТИ БЕХАТАРИ ХОТИРА ]",
+"core.head@easy": "Набзи оператор буҳронӣ. Қисмҳои вазнини журнал бо тамсили бехатар иваз шудаанд",
 "core.head@medium": "Реҷаи стандартӣ: як қисми сабт пӯшида. Онро core0 пӯшид",
 "core.head@hard": "Филтр хомӯш. Сабти пурра"
             }
@@ -405,15 +366,32 @@
             return !!(w && w.repaired && w.visited && RULES[n - 1] && RULES[n - 1](w));
         }
         function next(w) {
-            for (let n = 1; n <= OF; n++) if (due(w, n) && !w.visited[file(w.diff, n)]) return n;
+            for (let n = 1; n <= OF; n++) if (due(w, n) && !w.visited[key(w.diff, n)]) return n;
             return 0;
         }
         function piece(loc, diff, n, w) {
             const set = RECORDS[loc] || RECORDS.ru, r = (set[diff] || set.easy)[n - 1];
             return { t: r.t, p: r.p.map(function (s) { return s.replace(/\{N\}/g, String((w && w.wakes) || FIRST_WAKE + 1)); }) };
         }
+        const PARABLE = "/etc/core/parable.log";
         function file(diff, n) {
-            return "/mnt/core/" + (diff === "easy" ? "page-" : "record-") + n + (diff === "medium" ? ".part" : ".txt");
+            return diff === "easy" ? PARABLE : "/mnt/core/record-" + n + (diff === "medium" ? ".part" : ".txt");
+        }
+        /* what world.visited knows a piece by: on easy the seven share a file */
+        function key(diff, n) { return file(diff, n) + (diff === "easy" ? "#" + n : ""); }
+        /* he has opened a file: on easy that one is all the fragments so far */
+        function opened(w, path) {
+            if (path !== PARABLE) return;
+            for (let n = 1; n <= OF; n++) if (due(w, n)) w.visited[key("easy", n)] = true;
+        }
+        /* The seam under a fragment: the line of the black box it was laid over.
+           `log` is that log in the player's language; the bars keep the length
+           of the words, nothing else of them. */
+        const SEAM = ["T-71", "T-80", "T-09", "T-24", "T-58", "T-60", "T-00"];
+        function seam(log, n) {
+            const m = new RegExp("\\[" + SEAM[n - 1] + "\\]\\s+(.*)").exec(String(log || ""));
+            const text = m ? m[1] : "";
+            return { at: "[" + SEAM[n - 1] + "]", text: text, bars: text.replace(/[^\s]/g, "█") };
         }
         /* The hall is held up by what she remembers. With the filter off that
            shows, more of it with every piece; at medium, only in glimpses. */
@@ -424,7 +402,7 @@
         }
 
         return {
-            OF: OF, FIRST_WAKE: FIRST_WAKE, due: due, next: next, piece: piece, file: file, bare: bare,
+            OF: OF, FIRST_WAKE: FIRST_WAKE, due: due, next: next, piece: piece, file: file, key: key, opened: opened, seam: seam, bare: bare,
             mood: function (diff) { return MOOD[diff] || 0; }
         };
     })();

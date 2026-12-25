@@ -1,0 +1,476 @@
+{
+ "lamp": {
+  "id": "pitch",
+  "diff": "easy",
+  "assist": {
+   "highlight": true,
+   "tokens": true,
+   "alice": true,
+   "diagnostics": true
+  },
+  "touched": [],
+  "opened": false,
+  "anchors": [
+   "anchor04",
+   "anchor11",
+   "anchor17"
+  ],
+  "total": 7,
+  "played": 0,
+  "world": {
+   "fog": 0.11,
+   "lamps": {
+    "lamp0": true,
+    "lamp1": false,
+    "lamp2": false
+   },
+   "door": "loop",
+   "corruption": 4,
+   "aliceState": "dead",
+   "repaired": {},
+   "visited": {
+    "/home/operator/readme.txt": true
+   },
+   "lastLine": "",
+   "questIdx": 1,
+   "examined": {},
+   "remembered": {},
+   "ranFsck": false,
+   "anchorsBound": false,
+   "glitches": {
+    "dup": 0,
+    "loop": 0,
+    "flicker": 0,
+    "ghost": 0,
+    "drift": 0,
+    "by": {}
+   },
+   "room": {
+    "w": 16,
+    "d": 26,
+    "h": 5,
+    "barrier": 4
+   },
+   "interlock": "held",
+   "lockOverridden": false,
+   "sessionsRestored": false,
+   "secretOpen": false,
+   "warm": false,
+   "eyes": false,
+   "heard": {},
+   "journal": [
+    "wake",
+    "readme"
+   ],
+   "journalRead": 0,
+   "caseTold": false,
+   "typed": {},
+   "termFold": false,
+   "termDone": false,
+   "memoIntro": {},
+   "wakes": 0,
+   "smoke": 0,
+   "faints": 0,
+   "bound": [
+    0,
+    0,
+    1
+   ],
+   "sunk": [
+    0,
+    0,
+    0
+   ],
+   "lean": 0
+  },
+  "run": {
+   "osBooted": true,
+   "saidBoot": true,
+   "firstDeskHint": true,
+   "wakeShown": true,
+   "aliceWindowSeen": false,
+   "lampFails": {},
+   "seenTasks": {},
+   "drafts": {},
+   "fails": {},
+   "walkStep": "help",
+   "airSaid": false
+  },
+  "history": [],
+  "done": false,
+  "v": 1,
+  "at": 1798188632900
+ },
+ "fog": {
+  "id": "pitch",
+  "diff": "easy",
+  "assist": {
+   "highlight": true,
+   "tokens": true,
+   "alice": true,
+   "diagnostics": true
+  },
+  "touched": [],
+  "opened": false,
+  "anchors": [
+   "anchor04",
+   "anchor11",
+   "anchor17"
+  ],
+  "total": 7,
+  "played": 0,
+  "world": {
+   "fog": 0.11,
+   "lamps": {
+    "lamp0": true,
+    "lamp1": true,
+    "lamp2": false
+   },
+   "door": "loop",
+   "corruption": 3,
+   "aliceState": "dead",
+   "repaired": {
+    "room-lamp": true
+   },
+   "visited": {
+    "/home/operator/readme.txt": true,
+    "/etc/filters.conf": true
+   },
+   "lastLine": "edit /opt/room/lamp.cfg",
+   "questIdx": 2,
+   "examined": {},
+   "remembered": {},
+   "ranFsck": false,
+   "anchorsBound": false,
+   "glitches": {
+    "dup": 0,
+    "loop": 0,
+    "flicker": 0,
+    "ghost": 0,
+    "drift": 0,
+    "by": {}
+   },
+   "room": {
+    "w": 16,
+    "d": 26,
+    "h": 5,
+    "barrier": 4
+   },
+   "interlock": "held",
+   "lockOverridden": false,
+   "sessionsRestored": false,
+   "secretOpen": false,
+   "warm": false,
+   "eyes": false,
+   "heard": {
+    "whisper": true
+   },
+   "journal": [
+    "wake",
+    "readme",
+    "lamp",
+    "whisper",
+    "filters"
+   ],
+   "journalRead": 0,
+   "caseTold": false,
+   "typed": {},
+   "termFold": false,
+   "termDone": false,
+   "memoIntro": {},
+   "wakes": 47,
+   "smoke": 0,
+   "faints": 0,
+   "bound": [
+    0,
+    0,
+    1
+   ],
+   "sunk": [
+    0,
+    0,
+    0
+   ],
+   "lean": 0
+  },
+  "run": {
+   "osBooted": true,
+   "saidBoot": true,
+   "firstDeskHint": true,
+   "wakeShown": true,
+   "aliceWindowSeen": false,
+   "lampFails": {},
+   "seenTasks": {},
+   "drafts": {},
+   "fails": {},
+   "walkStep": "help",
+   "airSaid": false
+  },
+  "history": [],
+  "done": false,
+  "v": 1,
+  "at": 1798188632900
+ },
+ "conf": {
+  "id": "pitch",
+  "diff": "easy",
+  "assist": {
+   "highlight": true,
+   "tokens": true,
+   "alice": true,
+   "diagnostics": true
+  },
+  "touched": [],
+  "opened": false,
+  "anchors": [
+   "anchor04",
+   "anchor11",
+   "anchor17"
+  ],
+  "total": 7,
+  "played": 0,
+  "world": {
+   "fog": 0.02,
+   "lamps": {
+    "lamp0": true,
+    "lamp1": true,
+    "lamp2": true
+   },
+   "door": "halted",
+   "corruption": 18,
+   "aliceState": "dead",
+   "repaired": {
+    "room-lamp": true,
+    "room-fog": true,
+    "room-interlock": true,
+    "room-door": true,
+    "room-sessions": true,
+    "room-anchors": true
+   },
+   "visited": {
+    "/home/operator/readme.txt": true,
+    "/etc/filters.conf": true,
+    "/home/operator/notes/02-door.txt": true,
+    "/var/log/recorder.log": true,
+    "/var/log/blackbox.log": true,
+    "/var/log/anchor.log": true
+   },
+   "lastLine": "edit /opt/room/anchors.py",
+   "questIdx": 12,
+   "examined": {
+    "gauge1": true,
+    "gauge2": true,
+    "pylon1": true,
+    "pylon2": true
+   },
+   "remembered": {
+    "pressure": true,
+    "vent": true,
+    "sessions": true,
+    "anchor": true,
+    "core": true
+   },
+   "ranFsck": false,
+   "anchorsBound": true,
+   "glitches": {
+    "dup": 0,
+    "loop": 0,
+    "flicker": 0,
+    "ghost": 0,
+    "drift": 0,
+    "by": {}
+   },
+   "room": {
+    "w": 16,
+    "d": 26,
+    "h": 5,
+    "barrier": 0
+   },
+   "interlock": "released",
+   "lockOverridden": false,
+   "sessionsRestored": true,
+   "secretOpen": false,
+   "warm": false,
+   "pane": false,
+   "heard": {
+    "whisper": true
+   },
+   "journal": [
+    "wake",
+    "readme",
+    "lamp",
+    "whisper",
+    "filters",
+    "fog",
+    "gauge1",
+    "gauge2",
+    "interlock",
+    "note2",
+    "door",
+    "recorder",
+    "blackbox",
+    "pylon1",
+    "anchorlog",
+    "pylon2",
+    "anchors"
+   ],
+   "journalRead": 0,
+   "caseTold": false,
+   "typed": {},
+   "termFold": false,
+   "termDone": false,
+   "memoIntro": {},
+   "wakes": 47,
+   "smoke": 0,
+   "faints": 0,
+   "bound": [
+    1,
+    1,
+    1
+   ],
+   "sunk": [
+    0,
+    0,
+    0
+   ],
+   "lean": 0
+  },
+  "run": {
+   "osBooted": true,
+   "saidBoot": true,
+   "firstDeskHint": true,
+   "wakeShown": true,
+   "aliceWindowSeen": false,
+   "lampFails": {},
+   "seenTasks": {},
+   "drafts": {},
+   "fails": {},
+   "walkStep": "help",
+   "airSaid": false
+  },
+  "history": [],
+  "done": false,
+  "v": 1,
+  "at": 1798188632900
+ },
+ "notes": {
+  "id": "pitch",
+  "diff": "easy",
+  "assist": {
+   "highlight": true,
+   "tokens": true,
+   "alice": true,
+   "diagnostics": true
+  },
+  "touched": [],
+  "opened": false,
+  "anchors": [
+   "anchor04",
+   "anchor11",
+   "anchor17"
+  ],
+  "total": 7,
+  "played": 0,
+  "world": {
+   "fog": 0.02,
+   "lamps": {
+    "lamp0": true,
+    "lamp1": true,
+    "lamp2": false
+   },
+   "door": "loop",
+   "corruption": 6,
+   "aliceState": "dead",
+   "repaired": {
+    "room-lamp": true,
+    "room-fog": true
+   },
+   "visited": {
+    "/home/operator/readme.txt": true,
+    "/etc/filters.conf": true
+   },
+   "lastLine": "edit /opt/room/fog.py",
+   "questIdx": 4,
+   "examined": {
+    "gauge1": true,
+    "gauge2": true
+   },
+   "remembered": {
+    "pressure": true,
+    "vent": true
+   },
+   "ranFsck": false,
+   "anchorsBound": false,
+   "glitches": {
+    "dup": 0,
+    "loop": 0,
+    "flicker": 0,
+    "ghost": 0,
+    "drift": 0,
+    "by": {}
+   },
+   "room": {
+    "w": 16,
+    "d": 26,
+    "h": 5,
+    "barrier": 4
+   },
+   "interlock": "held",
+   "lockOverridden": false,
+   "sessionsRestored": false,
+   "secretOpen": false,
+   "warm": false,
+   "eyes": false,
+   "heard": {
+    "whisper": true
+   },
+   "journal": [
+    "wake",
+    "readme",
+    "lamp",
+    "whisper",
+    "filters",
+    "fog",
+    "gauge1",
+    "gauge2"
+   ],
+   "journalRead": 0,
+   "caseTold": false,
+   "typed": {},
+   "termFold": false,
+   "termDone": false,
+   "memoIntro": {},
+   "wakes": 47,
+   "smoke": 0,
+   "faints": 0,
+   "bound": [
+    0,
+    0,
+    1
+   ],
+   "sunk": [
+    0,
+    0,
+    0
+   ],
+   "lean": 0
+  },
+  "run": {
+   "osBooted": true,
+   "saidBoot": true,
+   "firstDeskHint": true,
+   "wakeShown": true,
+   "aliceWindowSeen": false,
+   "lampFails": {},
+   "seenTasks": {},
+   "drafts": {},
+   "fails": {},
+   "walkStep": "help",
+   "airSaid": false
+  },
+  "history": [],
+  "done": false,
+  "v": 1,
+  "at": 1798188632900
+ }
+}

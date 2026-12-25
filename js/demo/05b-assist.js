@@ -65,7 +65,8 @@
            still a slot as long as the line is there; when the line itself
            is gone it comes back with at = -1.
 
-           ctx: { seen: { pressure, vent, anchors: [bool × 3], warmth },
+           ctx: { both: the sign is offered only once both instruments are read,
+                  seen: { pressure, vent, anchors: [bool × 3], warmth },
                   pressure, vent, anchors: [name × 3] }
            Numbers and names that live in the room are offered only once he
            has read them there: the slot saves the typing, not the walk.
@@ -102,7 +103,9 @@
                         ctx.seen.vent ? { v: num(ctx.vent), say: "demo.say.gauge2" } : { locked: "demo.patch.lockGauge2" }
                     ]),
                     slot("sign", code, /(pressure\(\)[ \t]*)(<=|>=|==|<|>)(?=[ \t]*PRESSURE_LIMIT)/,
-                         ctx.seen.vent ? vals([[">", "gt"], ["<", "lt"], ["==", "eq"]]) : [{ locked: "demo.patch.lockGauge2" }])
+                         !ctx.seen.vent ? [{ locked: "demo.patch.lockGauge2" }]
+                         : ctx.both && !ctx.seen.pressure ? [{ locked: "demo.patch.lockGauge1" }]      // easy: nothing to compare with yet
+                         : vals([[">", "gt"], ["<", "lt"], ["==", "eq"]]))
                 ];
             },
             "room-door": function (code) {

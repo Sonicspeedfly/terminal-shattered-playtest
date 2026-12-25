@@ -1,27 +1,32 @@
 /* ============================================================
    TERMINAL: SHATTERED — new takes for changed lines, on a budget
    ------------------------------------------------------------
-       node tools/gen-vo.js --dry-run              1. what would be made, checked and counted
-       node tools/gen-vo.js --generate             2. make exactly that list
+       node tools/gen-vo.js                        what is missing, checked and counted; sends nothing
+       node tools/gen-vo.js --generate             make the missing takes
+       node tools/gen-vo.js --manifest             write the list of all languages to tools/vo-todo.json
        node tools/gen-vo.js --normalize            level the takes already on disk
        node tools/gen-vo.js --check                measure every take: loudness and true peak
 
-       --lang ru            one language (ru by default)
+       --lang ru            one language (ru by default), or `all`
+       --safe               without the core's records of Standard and Bare Core
        --redo id,id         remake these lines too: a take with a fault in it
        --only id,id         just these of the list: hear one before paying for all
-       --limit 2200         refuse a list of this many characters or more
+       --part               the balance is short: make as many as it lasts for
        --tol 0.5            --normalize leaves alone what is this close (LU)
 
    Only lines whose WORDS have no take are made (voWords() in
-   js/core/23-voice-cache.js); the rest cost nothing. --generate runs only
-   on the very list the last --dry-run printed, stops at the first
-   refusal and never asks for the same line twice: every take is saved,
-   raw and levelled, the moment it arrives.
+   js/core/23-voice-cache.js); the rest cost nothing. --generate sends only
+   what stands word for word in tools/vo-todo.json (in the repository, to be
+   read before paying) or in the last dry run, looks at the balance first,
+   stops at the first refusal and never asks for the same line twice: every
+   take is saved, raw and levelled, the moment it arrives, so the same
+   command picks up where it stopped. Takes already there are not deleted:
+   one that is replaced goes to tools/tts-cache/prev/.
 
    Why nobody shrieks any more. Eleven v4 reads capitals and "!" as an
    order to shout, and a low stability lets it slip into one by itself:
      · one model for everything: eleven_v4
-     · stability 0.60 (never under 0.50), style 0
+     · stability 0.62 (never under 0.50), style 0.05
      · no "!" and no capitals in what is sent, four calm tags, four frightened
        ones for the last minute of the game (demo.end.*) and no others
        (voCalm() removes them, checkLine() below refuses the list if any got by)
@@ -45,7 +50,10 @@ const ROOT = path.resolve(__dirname, "..");
 const MANIFEST = path.join(ROOT, "assets", "audio", "vo", "manifest.json");
 const RAW = path.join(ROOT, "tools", "tts-cache", "raw");          // gitignored: takes as they came
 const MODEL = "eleven_v4";
-const SETTINGS = { stability: 0.6, similarity_boost: 1.0, style: 0 };          // v4 has no style slider: 0 says so out loud
+const SETTINGS = { stability: 0.62, similarity_boost: 1.0, style: 0.05 };
+const TODO = path.join(ROOT, "tools", "vo-todo.json");             // the list of what is missing, in the repository
+const PREV = path.join(ROOT, "tools", "tts-cache", "prev");        // gitignored: takes that were replaced
+const RATE = 0.45;                                                 // credits a character, by the last bills
 const VOICES = { alice: "VD1if7jDVYtAKs4P0FIY", neikon: "qJBO8ZmKp4te7NTtYgzz" };
 const TAGS_OK = ["[quiet, tired voice]", "[reading flatly]", "[short pause]", "[low, tense voice]",
                  /* the last minute on the bridge, and nowhere else: frightened, still no shouting */
@@ -58,8 +66,8 @@ const BUS = "highpass=f=190,lowpass=f=4800,acompressor=threshold=-18dB:ratio=3,a
 const argv = process.argv.slice(2);
 const has = n => argv.includes("--" + n);
 const val = (n, d) => { const i = argv.indexOf("--" + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-const LANG = val("lang", "ru");
-const LIMIT = Math.min(2200, parseInt(val("limit", "2200"), 10) || 2200);
+const LANGS = val("lang", "ru") === "all" ? ["ru", "en", "tj", "tj_col"] : [val("lang", "ru")];
+let LANG = LANGS[0];
 const TOL = parseFloat(val("tol", "0.5")) || 0.5;
 const REDO = val("redo", "").split(",").map(s => s.trim()).filter(Boolean);
 const ONLY = val("only", "").split(",").map(s => s.trim()).filter(Boolean);
@@ -74,6 +82,7 @@ function plan() {
         " return { id: l.lineId, who: l.speaker, fx: l.fx || '', show: l.show, send: s.normalize('NFC').replace(/\\s+/g, ' ').trim(), words: voWords(s) }; }))", ctx));
     const m = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
     const have = {};
+    const later = id => has("safe") && /^core\..*@(medium|hard)$/.test(id);
     ctx.__takes = Object.keys(m.lines).filter(k => k.startsWith(LANG + ":")).map(k => {
         const p = k.split(":");
         return { slot: p[1] + ":" + p.slice(2, -1).join(":"), text: m.lines[k].text, file: m.lines[k].file };
@@ -81,14 +90,14 @@ function plan() {
     JSON.parse(vm.runInContext("JSON.stringify(__takes.map(function (t) { return [t.slot, voWords(t.text)]; }))", ctx))
         .forEach(x => { (have[x[0]] = have[x[0]] || []).push(x[1]); });
     REDO.forEach(id => { if (!list.some(l => l.id === id)) throw new Error("--redo: нет такой реплики: " + id); });
-    return {
-        all: list.length,
-        todo: list.map(l => {
+    let missing = 0;
+    const todo = list.map(l => {
             const slot = l.who + ":" + l.id, takes = have[slot];
             const why = !takes ? "новая" : (takes.includes(l.words) ? (REDO.includes(l.id) ? "брак" : "") : "текст изменён");
-            return why && (!ONLY.length || ONLY.includes(l.id)) ? Object.assign(l, { why }) : null;
-        }).filter(Boolean)
-    };
+            if (why) missing++;
+            return why && !later(l.id) && (!ONLY.length || ONLY.includes(l.id)) ? Object.assign(l, { why, lang: LANG }) : null;
+        }).filter(Boolean);
+    return { all: list.length, missing, todo };
 }
 /* everything that has made the voice shout, or would be read aloud */
 function checkLine(l) {
@@ -106,7 +115,9 @@ function checkLine(l) {
     return bad;
 }
 const chars = todo => todo.reduce((n, l) => n + l.send.length, 0);
-const digest = todo => crypto.createHash("sha256").update(MODEL + JSON.stringify(SETTINGS) + JSON.stringify(todo.map(l => [l.id, l.who, l.fx, l.send]))).digest("hex");
+/* one line as it will be sent: this is what is approved, letter for letter */
+const mark = l => crypto.createHash("sha256").update([MODEL, JSON.stringify(SETTINGS), l.lang, l.id, l.who, l.fx, l.send].join("|")).digest("hex");
+const count = (n, a, b, c) => n + " " + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 
 function report(p) {
     let bad = 0;
@@ -118,11 +129,32 @@ function report(p) {
         console.log("       " + l.send + (b.length ? "\n       ✗ " + b.join("; ") : ""));
     });
     const n = chars(p.todo);
-    console.log("\nреплик в игре (" + LANG + "): " + p.all + " · уже записаны: " + (p.all - p.todo.length) + " · к записи: " + p.todo.length);
+    console.log("\nреплик в игре (" + LANG + "): " + p.all + " · уже записаны: " + (p.all - p.missing) + " · к записи: " + p.todo.length);
     console.log("модель " + MODEL + " · stability " + SETTINGS.stability + " · style " + SETTINGS.style);
-    console.log("символов к списанию: " + n + " (предел: меньше " + LIMIT + ")");
-    console.log("«!», КАПС, чужие теги, имя героя: " + (bad ? "НАЙДЕНЫ в " + bad + " репликах" : "нет"));
-    return !bad && n < LIMIT;
+    console.log("символов к отправке: " + n + " · примерно " + Math.ceil(n * RATE) + " кредитов по прошлым счетам");
+    console.log("«!», КАПС, чужие теги, имя героя: " + (bad ? "НАЙДЕНЫ: " + count(bad, "реплика", "реплики", "реплик") : "нет"));
+    return !bad;
+}
+/* the list for reading before paying: what is on screen, what is sent, why */
+function writeTodo() {
+    const lines = [], totals = {};
+    let bad = 0;
+    ["ru", "en", "tj", "tj_col"].forEach(lang => {
+        LANG = lang;
+        const p = plan();
+        bad += p.todo.filter(l => checkLine(l).length).length;
+        const late = p.todo.filter(l => /^core\..*@(medium|hard)$/.test(l.id));
+        totals[lang] = { voiced: p.all, recorded: p.all - p.todo.length, missing: p.todo.length, chars: chars(p.todo),
+                         ofThem_StandardAndBareCoreRecords: { missing: late.length, chars: chars(late) } };
+        p.todo.forEach(l => lines.push({ lang, id: l.id, speaker: l.who === "alice" ? "core" : "operator", reason: l.why === "новая" ? "no take" : l.why === "брак" ? "faulty take" : "text changed",
+                                         subtitleText: l.show, ttsPayload: l.send, chars: l.send.length, fx: l.fx || "", file: fileOf(l), mark: mark(l) }));
+    });
+    if (bad) throw new Error("в списке " + bad + " реплик с «!», капсом или чужими тегами: манифест не записан");
+    fs.writeFileSync(TODO, JSON.stringify({ about: "Takes that are missing. Written by `node tools/gen-vo.js --manifest`, made by `--generate`.",
+        model: MODEL, voice_settings: SETTINGS, voices: { core: VOICES.alice, operator: VOICES.neikon }, loudnorm: "I=" + LOUD.I + ":TP=" + LOUD.TP + ":LRA=" + LOUD.LRA, totals, lines }, null, 1) + "\n");
+    Object.keys(totals).forEach(k => console.log(k.padEnd(7) + " реплик " + totals[k].voiced + " · записано " + totals[k].recorded + " · не хватает " + totals[k].missing + " · символов " + totals[k].chars +
+        "  (из них записи Standard и Bare Core: " + totals[k].ofThem_StandardAndBareCoreRecords.missing + " · " + totals[k].ofThem_StandardAndBareCoreRecords.chars + ")"));
+    console.log("записано: tools/vo-todo.json, строк " + lines.length + ", символов " + lines.reduce((n, l) => n + l.chars, 0));
 }
 
 /* ---- sound ------------------------------------------------------------- */
@@ -204,16 +236,27 @@ async function say(l, key) {
     if (buf.length < 2000) throw new Error("пустой ответ (" + buf.length + " Б)");
     return { buf, cost: parseInt(r.headers.get("character-cost") || "", 10) };
 }
+/* what is left on the account, in credits; null if it would not say */
+async function balance(key) {
+    try {
+        const r = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key } });
+        const j = r.ok ? await r.json() : {};
+        return Number.isFinite(j.character_limit) ? j.character_limit - j.character_count : null;
+    } catch (e) { return null; }
+}
+const fileOf = l => "voice/" + LANG + "/" + l.id.replace(/[^a-z0-9._-]/gi, "_") + ".mp3";
 function store(l, raw) {
-    const file = "voice/" + LANG + "/" + l.id.replace(/[^a-z0-9._-]/gi, "_") + ".mp3";
+    const file = fileOf(l), old = path.join(ROOT, file);
+    if (fs.existsSync(old)) {
+        const keep = path.join(PREV, LANG, path.basename(file, ".mp3") + "." + crypto.createHash("sha256").update(fs.readFileSync(old)).digest("hex").slice(0, 8) + ".mp3");
+        fs.mkdirSync(path.dirname(keep), { recursive: true });
+        fs.copyFileSync(old, keep);
+    }
     const got = level(raw, path.join(ROOT, file), filters(l.fx));
     const m = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
     const slot = LANG + ":" + l.who + ":" + l.id + ":";
     const hash = crypto.createHash("sha256").update(l.send + (l.fx ? "|fx:" + l.fx : "") + "|" + VOICES[l.who] + "|" + LANG).digest("hex").slice(0, 8);
-    Object.keys(m.lines).filter(k => k.startsWith(slot)).forEach(k => {
-        if (m.lines[k].file !== file) fs.rmSync(path.join(ROOT, m.lines[k].file), { force: true });
-        delete m.lines[k];
-    });
+    Object.keys(m.lines).filter(k => k.startsWith(slot)).forEach(k => { delete m.lines[k]; });       // the old file stays where it is
     m.lines[slot + hash] = Object.assign({ file, text: l.send, voice_id: VOICES[l.who], model: MODEL, lufs: LOUD.I },
                                          l.fx ? { fx: l.fx } : {}, { duration: seconds(path.join(ROOT, file)) });
     saveManifest(m);
@@ -221,13 +264,21 @@ function store(l, raw) {
 }
 async function generate() {
     const p = plan();
-    if (!report(p)) { console.error("\nсписок не прошёл проверку — ничего не отправлено"); process.exit(1); }
-    if (!p.todo.length) return;
-    let stamp = {};
-    try { stamp = JSON.parse(fs.readFileSync(STAMP, "utf8")); } catch (e) {}
-    if (stamp.digest !== digest(p.todo)) { console.error("\nсначала --dry-run с теми же параметрами: этот список он ещё не показывал"); process.exit(1); }
+    if (!report(p)) { console.error("\nсписок не прошёл проверку, ничего не отправлено"); process.exit(1); }
+    if (!p.todo.length) { console.log("всё записано"); return; }
+    const seen = new Set();
+    [TODO, STAMP].forEach(f => { try { (JSON.parse(fs.readFileSync(f, "utf8")).lines || []).forEach(l => seen.add(l.mark)); } catch (e) {} });
+    const strange = p.todo.filter(l => !seen.has(mark(l)));
+    if (strange.length) {
+        console.error("\nэтих реплик нет ни в tools/vo-todo.json, ни в последнем прогоне без отправки: " + strange.map(l => l.id).join(", ") +
+                      "\nсначала посмотри список: node tools/gen-vo.js --lang " + LANG);
+        process.exit(1);
+    }
     const key = apiKey();
     if (!key) { console.error("\nнет ключа: ELEVENLABS_API_KEY"); process.exit(1); }
+    const left = await balance(key), need = Math.ceil(chars(p.todo) * RATE);
+    console.log("на балансе: " + (left == null ? "не ответили" : left + " кредитов") + " · нужно примерно " + need);
+    if (left != null && left < need && !has("part")) { console.error("не хватит. Пополни баланс или добавь --part: запишется, на сколько хватит"); process.exit(1); }
     fs.mkdirSync(RAW, { recursive: true });
     let spent = 0;
     console.log("");
@@ -245,8 +296,7 @@ async function generate() {
         const got = store(l, raw);
         console.log("    " + got.I.toFixed(1) + " LUFS, пик " + got.TP.toFixed(1) + " dBTP");
     }
-    fs.rmSync(STAMP, { force: true });
-    console.log("\nготово: " + p.todo.length + " реплик, отправлено символов: " + spent);
+    console.log("\nготово: " + count(p.todo.length, "реплика", "реплики", "реплик") + " (" + LANG + "), отправлено символов: " + spent);
 }
 
 /* ---- what is on disk already --------------------------------------------- */
@@ -285,14 +335,18 @@ function normalize() {
 }
 
 (async function main() {
-    if (has("dry-run")) {
-        const p = plan(), ok = report(p);
-        if (ok) fs.writeFileSync(STAMP, JSON.stringify({ digest: digest(p.todo), chars: chars(p.todo) }));
+    if (has("generate")) { for (LANG of LANGS) await generate(); if (fs.existsSync(TODO)) writeTodo(); }
+    else if (has("manifest")) writeTodo();
+    else if (has("normalize")) { for (LANG of LANGS) { normalize(); check(); } }
+    else if (has("check")) { for (LANG of LANGS) if (check()) process.exitCode = 1; }
+    else {
+        const lines = [];
+        let ok = true, n = 0;
+        for (LANG of LANGS) { const p = plan(); ok = report(p) && ok; n += chars(p.todo); p.todo.forEach(l => lines.push({ id: l.id, mark: mark(l) })); console.log(""); }
+        if (ok) fs.writeFileSync(STAMP, JSON.stringify({ lines }));
         else { fs.rmSync(STAMP, { force: true }); process.exitCode = 1; }
-        console.log(ok ? "\nможно: node tools/gen-vo.js --generate" + (REDO.length ? " --redo " + REDO.join(",") : "") + (LANG !== "ru" ? " --lang " + LANG : "") + (ONLY.length ? " --only " + ONLY.join(",") : "")
-                       : "\nСТОП: так отправлять нельзя");
-    } else if (has("generate")) await generate();
-    else if (has("normalize")) { normalize(); check(); }
-    else if (has("check")) process.exitCode = check() ? 1 : 0;
-    else console.log("node tools/gen-vo.js --dry-run | --generate | --normalize | --check   (подробно — в начале файла)");
+        const same = argv.filter(x => !/^--(dry-run|part)$/.test(x)).join(" ");
+        console.log(ok ? "это был прогон без отправки: " + count(lines.length, "реплика", "реплики", "реплик") + ", " + n + " символов. Записать: node tools/gen-vo.js --generate" + (same ? " " + same : "")
+                       : "СТОП: так отправлять нельзя");
+    }
 })().catch(e => { console.error(e.message); process.exit(1); });

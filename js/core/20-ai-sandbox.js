@@ -1287,14 +1287,28 @@ DIAGNOSIS: <одна строка краткой технической сути
 
         function mountChip() {
             const tray = document.querySelector(".dg-desk .os-panel .os-tray");
-            if (!tray || tray.querySelector(".aisb-chip")) return;
+            if (!tray || tray.parentNode.querySelector(".aisb-chip")) return;
             const chip = document.createElement("button");
             chip.type = "button";
             chip.className = "os-chip aisb-chip";
-            chip.innerHTML = '<i class="aisb-dot" aria-hidden="true"></i>[ 🧪 AI_SANDBOX ]';
-            chip.addEventListener("click", openBench);
-            const clock = tray.querySelector("#dgDeskClock");
-            tray.insertBefore(chip, clock || tray.firstChild);
+            const name = "[ 🧪 AI_SANDBOX ]";
+            chip.innerHTML = '<i class="aisb-dot" aria-hidden="true"></i><span></span>';
+            const label = chip.lastChild;
+            label.textContent = name;
+            /* It sits by the shell's name, away from the corner where windows are
+               stretched and closed, and a slip of the mouse does not take him out
+               of the game: the first click asks, the second one goes. */
+            let asked = 0;
+            const calmDown = function () { clearTimeout(asked); asked = 0; chip.classList.remove("ask"); label.textContent = name; };
+            chip.addEventListener("click", function () {
+                if (asked) { calmDown(); openBench(); return; }
+                chip.classList.add("ask");
+                label.textContent = tx("sb.leave", "в песочницу? ещё клик");
+                asked = setTimeout(calmDown, 4000);
+            });
+            chip.addEventListener("blur", calmDown);
+            const menu = tray.parentNode.querySelector(".os-menu");
+            tray.parentNode.insertBefore(chip, menu ? menu.nextSibling : tray);
             paintConn();
         }
 

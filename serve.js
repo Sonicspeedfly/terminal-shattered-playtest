@@ -492,9 +492,9 @@ const ELEVEN_DEFAULTS = {
     voiceName: "Milly Maple - Cool and Bright",
     neikon: { voiceId: "qJBO8ZmKp4te7NTtYgzz", voiceName: "Egor T - Natural, Soothing & Relatable" },  // professional clone
     model: "eleven_v4",
-    /* 0.60, and never under 0.50: a low stability is what let a line slip
+    /* 0.62, and never under 0.50: a low stability is what let a line slip
        into a shriek. v4 has no style slider. The same as tools/gen-vo.js. */
-    settings: { stability: 0.6, similarity_boost: 1.0, style: 0 },
+    settings: { stability: 0.62, similarity_boost: 1.0, style: 0.05 },
     outputFormat: "mp3_44100_128"
 };
 const ELEVEN_FILE = path.join(os.homedir(), ".terminal-shattered", "elevenlabs.json");
@@ -522,7 +522,7 @@ function elevenConfig() {
     c.apiKey = process.env.ELEVENLABS_API_KEY || cfg.apiKey || "";
     if (process.env.ELEVENLABS_VOICE_ID) c.voiceId = process.env.ELEVENLABS_VOICE_ID;
     if (process.env.ELEVENLABS_MODEL) c.model = process.env.ELEVENLABS_MODEL;
-    c.settings.stability = Math.max(0.5, Number(c.settings.stability) || 0.6);
+    c.settings.stability = Math.max(0.5, Number(c.settings.stability) || 0.62);
     /* Credits are spent on purpose or not at all. With a key on this computer
        the game used to order every line it had no take for, in every language,
        just by being opened. Now it speaks from the shipped takes; new ones are

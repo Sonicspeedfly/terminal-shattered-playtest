@@ -295,8 +295,11 @@
 
         /* o: { text, who, id?, url?, noTake?, opts?, fallback?, aliceOpts?,
                 priority, interrupt?, cut?, onStart?, onEnd?, onDrop? } */
+        let sounding = null;            // the line that can be heard now: { text, who, tag }
         function say(o) {
             o = o || {};
+            const me = { text: String(o.text || ""), who: o.who, tag: o.tag || "" };
+            const gone = function () { if (sounding === me) sounding = null; };
             const play = function () {
                 if (muted()) return null;
                 if (o.url) return takeHandle(o.url, o.opts);
@@ -314,7 +317,9 @@
             return core.say({
                 play: play, priority: o.priority, who: o.who, text: o.text,
                 cut: o.cut, interrupt: o.interrupt, tag: o.tag, gapAfter: o.gapAfter,
-                onStart: o.onStart, onEnd: o.onEnd, onDrop: o.onDrop
+                onStart: function (played) { if (played === true) sounding = me; if (o.onStart) o.onStart(played); },
+                onEnd: function (nat) { gone(); if (o.onEnd) o.onEnd(nat); },
+                onDrop: function (why) { gone(); if (o.onDrop) o.onDrop(why); }
             });
         }
         /* resolves with `natural` when the line is over (or false if dropped) */
@@ -379,7 +384,7 @@
             say: say, sayAsync: sayAsync, preload: preload, playStep: playStep, skipStep: skipStep,
             action: core.action, stop: core.stop, stopWho: core.stopWho, purge: core.purge, fade: core.fade,
             busy: core.busy, speaking: core.speaking, activeWho: core.activeWho, pending: core.pending,
-            stats: core.stats,
+            stats: core.stats, line: function () { return core.speaking() ? sounding : null; },
             PRIORITY: VOICE_PRIORITY, GAP: VOICE_GAP
         };
     })();
