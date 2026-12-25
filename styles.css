@@ -2469,6 +2469,7 @@
         font-family: "Courier New", monospace;
         color: var(--bone);
         overflow: hidden;
+        overflow: clip;            /* hidden can still be scrolled by a focused field; clip cannot */
     }
     .demo-game.open { display: block; animation: dg-fadein 0.4s ease both; }
     @keyframes dg-fadein {
@@ -5751,6 +5752,7 @@
     }
     .demo-game .dg-desk .os-dock li { margin: 0; }
     .demo-game .dg-desk .os-ico {
+        position: relative;
         width: 84px; min-height: 58px;
         display: grid; place-items: center; align-content: center; gap: 6px;
         padding: 4px 2px;
@@ -5778,7 +5780,7 @@
     }
     .demo-game .dg-desk .os-ico.active .os-lbl,
     .demo-game .dg-desk .os-ico:hover .os-lbl { color: var(--bone); }
-    /* System has patches nobody has looked at yet (06-demo.js sets .fresh) */
+    /* something behind the icon nobody has looked at yet (06-demo.js, markIcon) */
     .demo-game .dg-desk .os-ico.fresh {
         color: var(--amber); border-color: var(--amber);
         animation: os-ico-fresh 1.3s ease-in-out infinite;
@@ -5788,7 +5790,9 @@
         0%, 100% { box-shadow: 0 0 0 rgba(255, 184, 77, 0); }
         50%      { box-shadow: 0 0 16px rgba(255, 184, 77, 0.55); }
     }
-    @media (prefers-reduced-motion: reduce) { .demo-game .dg-desk .os-ico.fresh { animation: none; } }
+    .demo-game .dg-desk .os-ico.fresh.ping { animation: jrPing 0.5s 3, os-ico-fresh 1.3s 1.5s ease-in-out infinite; }
+    .demo-game .dg-desk .os-new { position: absolute; top: -6px; right: -6px; }
+    @media (prefers-reduced-motion: reduce) { .demo-game .dg-desk .os-ico:is(.fresh, .fresh.ping) { animation: none; } }
 
     /* The ✕ to-menu button lives top-right over every stage — at the
        desk that is where the tray and "stand up" sit, so it moves to the
@@ -6118,6 +6122,7 @@
         .demo-game .dg-desk .os-ico { width: 52px; min-height: 46px; gap: 3px; }
         .demo-game .dg-desk .os-gly { font-size: 16px; }
         .demo-game .dg-desk .os-lbl { font-size: 9.5px; max-width: 50px; }
+        .demo-game .dg-desk .os-new { top: -8px; right: -5px; padding: 1px 4px; font-size: 11px; }
         .demo-game.touch[data-stage="desk"] .dg-pause-btn { top: calc(40px + var(--safe-t)); }
         .demo-game .dg-desk .os-ico:hover { transform: none; }
 
@@ -6762,6 +6767,8 @@ html[lang^="tj"] .demo-game.in-cutscene::after, html[lang^="tg"] .demo-game.in-c
     .demo-game .lg-row:is(:hover, :focus-visible) { background: rgba(91, 231, 255, 0.1); outline: none; }
     .demo-game .lg-row.cur { color: var(--cyan); border-color: var(--cyan-dim); }
     .demo-game .lg-row.unread::after { content: "*"; margin-left: 6px; color: var(--amber); }
+    .demo-game .lg-row.fresh { color: var(--amber); }
+    .demo-game .lg-row.fresh i { margin-left: 8px; padding: 1px 6px; font: 700 12px/1.3 "Courier New", monospace; color: #04070a; background: var(--amber); }
     .demo-game .lg-pane { min-width: 0; min-height: 0; overflow: auto; }
     .demo-game .lg-pane .ttl { display: block; margin-bottom: 8px; font: 700 14px/1.3 "Courier New", monospace; color: var(--cyan); }
     .demo-game .lg-pane pre { margin: 0; font: var(--code)/1.55 "Courier New", monospace; color: rgba(246, 236, 236, 0.94); white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1177,6 +1177,7 @@
                many repairs landed. Distance walked comes from the scene. */
             progress: { tasksSolved: 0 },
             seenTasks: {},
+            logsTold: 0,
             history:  [],         // command history for ↑/↓ recall
             historyIdx: -1,
             decayTimer: null,
@@ -1222,6 +1223,9 @@
             elTermPs         = document.getElementById("dgTermPs");
             elDeskLeave      = document.getElementById("dgDeskLeave");
             elDock           = document.getElementById("dgDock");
+            /* the game is one screen and never scrolls. A browser without
+               overflow: clip scrolls it by itself to show a focused field */
+            if (elRoot) elRoot.addEventListener("scroll", function () { elRoot.scrollTop = 0; elRoot.scrollLeft = 0; });
             elWinLayer       = document.getElementById("dgWinLayer");
             elDeskClock      = document.getElementById("dgDeskClock");
             elDeskNudgeText  = document.getElementById("dgDeskNudgeText");
@@ -2174,6 +2178,7 @@
             state.edOpen   = false;
             state.edDiag   = false;
             state.seenTasks = {};      // regions already shown in the System window
+            state.logsTold = 0;        // new system logs the dock has already flashed for
             state.saidBoot = false;    // his line when VoidOS first boots
             state.firstDeskHint = false;    // his line when VoidOS first boots
             state.aliceTalking = false;
@@ -4265,7 +4270,7 @@
                 g.w = Math.max(Math.min(MIN_W, r.w), Math.min(r.w, g.w));
                 g.h = Math.max(Math.min(MIN_H, r.h), Math.min(r.h, g.h));
                 g.x = Math.max(120 - g.w, Math.min(r.w - 120, g.x));   // a strip of the title bar stays reachable
-                g.y = Math.max(0, Math.min(r.h - 40, g.y));
+                g.y = Math.max(0, Math.min(r.h - g.h, g.y));           // the bottom never leaves: the line one types in is there
                 win.style.width = g.w + "px"; win.style.height = g.h + "px";
                 win.style.left = g.x + "px";  win.style.top = g.y + "px";
             }
@@ -4933,17 +4938,51 @@
             body.appendChild(an);
         }
 
-        /* The dock's System icon glows while a region has opened that the
-           player has not seen in the System window yet. */
+        /* An icon in the dock with something behind it that he has not looked at
+           yet: it glows, with the same +N in the corner as the notes have. */
+        function markIcon(app, n) {
+            const btn = elDock && elDock.querySelector('[data-app="' + app + '"]');
+            if (!btn) return null;
+            let b = btn.querySelector(".os-new");
+            if (!b) { b = jrEl("b", "jr-new os-new"); btn.appendChild(b); }
+            b.hidden = !n;
+            b.textContent = "+" + n;
+            btn.classList.toggle("fresh", n > 0);
+            if (!n) btn.classList.remove("ping");
+            return btn;
+        }
+        /* System: a region has opened that has not been seen in its window.
+           The first one lay broken before he woke: that is not news. */
         function markSystemFresh() {
-            if (!elDock) return;
-            const btn = elDock.querySelector('[data-app="system"]');
-            if (!btn) return;
-            const tasks = VoidOS.world.tasks || [];
-            const fresh = tasks.some(function (t) {
+            const fresh = (VoidOS.world.tasks || []).slice(1).filter(function (t) {
                 return VoidOS.taskUnlocked(t.id) && !VoidOS.world.repaired[t.id] && !state.seenTasks[t.id];
             });
-            btn.classList.toggle("fresh", fresh && !WM.get("system"));
+            markIcon("system", WM.get("system") ? 0 : fresh.length);
+        }
+        /* System logs: a file has come that has not been opened, whether the
+           window is open or not. Found on foot, it is told when he sits down.
+           Lines added to the anomaly log are marked in the list only: they come
+           with every mistake and would bury the files the story is in. */
+        function markLogsFresh() {
+            const n = VoidOS.logsNew().files.length;
+            markIcon("logs", n);
+            if (n < state.logsTold) state.logsTold = n;
+            if (n > state.logsTold) flashLogs();
+        }
+        /* the flash waits until the dock is in front of him: a repair ends with
+           the editor over it, and then the room shows what has changed */
+        let logsFlash = 0;
+        function flashLogs() {
+            clearTimeout(logsFlash);
+            if (state.stage !== "desk" || state.ended || !elDock) return;       // sitting down asks again
+            if (state.edOpen || state.beats > 0 || CutsceneDirector.on() || pauseOn || journalOn) { logsFlash = setTimeout(flashLogs, 400); return; }
+            logsFlash = setTimeout(function () {
+                const n = VoidOS.logsNew().files.length, btn = elDock.querySelector('[data-app="logs"]');
+                if (state.stage !== "desk" || !btn || n <= state.logsTold) return;
+                state.logsTold = n;
+                btn.classList.remove("ping"); void btn.offsetWidth; btn.classList.add("ping");
+                try { Audio.playClick(); } catch (e) {}
+            }, 500);
         }
 
         /* --- Журналы -------------------------------------------------- */
@@ -4967,8 +5006,14 @@
         function renderLogs(body) {
             const rows = (VoidOS.list("/var/log") || []).filter(function (r) { return r.kind !== "dir"; });
             const f = rows.some(function (r) { return r.path === logsCur; }) ? VoidOS.readFile(logsCur) : null;
+            /* what has come since he last looked: a whole file, or lines in one */
+            const fresh = VoidOS.logsNew();
+            const chip = function (r) {
+                return fresh.files.indexOf(r.path) >= 0 ? tx("demo.journal.new")
+                    : r.name === "anomaly.log" && fresh.lines > 0 ? "+" + fresh.lines : "";
+            };
             /* the desk refreshes often: what is being read stays where it is */
-            const mark = rows.map(function (r) { return r.name + (VoidOS.world.visited[r.path] ? "" : "*"); }).join() + "|" + logsCur + "|" + (f ? f.body.length : 0) + curLoc();
+            const mark = rows.map(function (r) { return r.name + (VoidOS.world.visited[r.path] ? "" : "*") + chip(r); }).join() + "|" + logsCur + "|" + (f ? f.body.length : 0) + curLoc();
             if (body.getAttribute("data-mark") === mark) return;
             body.setAttribute("data-mark", mark);
             body.innerHTML = "";
@@ -4979,8 +5024,10 @@
             rows.forEach(function (r) {
                 const b = document.createElement("button");
                 b.type = "button";
-                b.className = "lg-row" + (r.path === logsCur ? " cur" : "") + (VoidOS.world.visited[r.path] ? "" : " unread");
+                const what = chip(r);
+                b.className = "lg-row" + (r.path === logsCur ? " cur" : "") + (what ? " fresh" : VoidOS.world.visited[r.path] ? "" : " unread");
                 b.textContent = r.name;
+                if (what) b.appendChild(jrEl("i", "", what));
                 b.addEventListener("click", function () { openLog(r.path); });
                 nav.appendChild(b);
             });
@@ -5252,6 +5299,8 @@
                     ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
             }
             refreshApps();
+            markSystemFresh();
+            markLogsFresh();
         }
 
         /* easy: the step that is a command has its button in the strip as well.
