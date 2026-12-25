@@ -976,6 +976,7 @@
            slow breathing. No bounce, no sway, no roll. */
         const BOB_AMP = 0.012, BREATH_W = 2 * Math.PI * 0.28;
         const HALL_SPEED = 2.4;          // m/s, at a walk
+        const nod = { x: 0, v: 0 };
         const gait = { phase: 0, k: 0, rate: 1, vx: 0, vz: 0, y: 0, breath: 0, run: 0 };
         /* Shift, or the stick pulled over its rim: he runs, in the hall and
            on the bridge. Not in the corridor: he has only just got to his
@@ -3108,7 +3109,12 @@
                 gait.y = damp(gait.y, BOB_AMP * (1 + 0.8 * gait.run) * Math.sin(Math.PI * gait.phase) * gait.k, 6 + 4 * gait.run, dt);
                 gait.breath += dt * BREATH_W;
                 cam.y = EYE_H + gait.y + Math.sin(gait.breath) * 0.005 + sagAt(cam.x, cam.z);
-                cam.bobPitch = -0.008 * gait.k + Math.sin(gait.breath + 0.9) * 0.006;
+                /* a cough: the head goes down and comes back. It moves the picture
+                   and never cam.pitch, so the mouse has nothing to fight */
+                nod.v += (-140 * nod.x - 14 * nod.v) * Math.min(dt, 0.03);
+                nod.x += nod.v * Math.min(dt, 0.03);
+                cam.y += nod.x * 0.7;
+                cam.bobPitch = -0.008 * gait.k + Math.sin(gait.breath + 0.9) * 0.006 + nod.x;
                 /* The room is the room. Nothing in here should be able to put
                    the eye through the ceiling slab or under the grid — today
                    that holds only because the bob amplitude happens to be
@@ -4996,6 +5002,7 @@
             if (!gl) { if (!init(cv)) return false; }
             cam.x = 0; cam.z = 0; cam.y = EYE_H;
             cam.yaw = 0; cam.pitch = 0; cam.roll = 0; cam.bob = 0; cam.bobPitch = 0; cam.fov = LENS;
+            nod.x = nod.v = 0;
             gait.phase = 0; gait.k = 0; gait.rate = 1; gait.vx = gait.vz = gait.y = gait.breath = gait.run = 0;
             pro.active = false; pro.fade = 0; pro.shards = []; pro.secs = {};
             wk.active = false; knockT = -1; arcTo = arcK = 0;
@@ -5193,6 +5200,7 @@
             /* the drawing behind the west wall: its window put in, in so many seconds */
             poseAt: poseAt, pane: paneDraw, paneFinish: paneFinish, walls: function () { return !!roomGo; },
             smoke: function () { return smokeNow; },          // as it is on screen, a beat's own included
+            jolt: function (a) { nod.v = Math.max(-0.8, nod.v - 0.55 * (a || 1)); },          // he coughs
             /* the room reacting on camera (see BEAT-CORE) */
             roomBeat: roomBeat, beatGo: beatGo, beatInfo: beatInfo,
             inBeat: function () { return rbeat.active; },

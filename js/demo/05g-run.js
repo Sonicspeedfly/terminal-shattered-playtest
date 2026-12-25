@@ -648,7 +648,7 @@
         const AIR = {
             easy:   { start: 0,    top: 0,    sec: 90,  worse: 0,    heart: 2, still: true },
             medium: { start: 0.10, top: 0.85, sec: 150, worse: 0.04, heart: 0.60, low: true },
-            hard:   { start: 0.10, top: 1.00, sec: 120, worse: 0.06, heart: 0.45, faint: true, more: 30, most: 240 }
+            hard:   { start: 0.10, top: 1.00, sec: 120, worse: 0.06, heart: 0.12, faint: true, more: 30, most: 240 }
         };
         const CLEARS = 150;                       // s: the hall airs out by itself with the fans off
         /* the smoke after dt seconds; vent as VoidOS says it: off, back, pull */

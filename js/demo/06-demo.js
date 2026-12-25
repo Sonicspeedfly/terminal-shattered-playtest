@@ -2671,6 +2671,7 @@
             const fog = !!(voidActive && state.stage === "void" && !air.out && !CutsceneDirector.on() && w && w.lamps && w.lamps.lamp1 &&
                            w.repaired && !w.repaired["room-fog"]);
             elRoot.classList.toggle("coolant", fog);
+            if (state.diff === "hard") { coughTick(now, smoke); return; }
             /* on foot always; at the desk once it is down to his face */
             if (!(fog || (smoke > 0.35 && !air.out && state.stage === "desk" && VoidOS.vent() === "back")) || state.beats > 0) coughAt = 0;
             else if (!coughAt) coughAt = now + 4000;
@@ -2679,6 +2680,56 @@
                 if (typeof GameAudio !== "undefined") GameAudio.gasp();
             }
         }, 250);
+
+        /* Bare Core: the soot is in his throat from the first minute. A dry cough
+           while there is air, a fit at half of it, choking at the end, and less
+           and less time between them. Never over a line, never in the notes. */
+        function coughTick(now, smoke) {
+            const w = VoidOS.world, there = voidActive && /^(void|desk)$/.test(state.stage) && w && w.repaired && !w.repaired["room-fog"];
+            if (there && typeof GameAudio !== "undefined") GameAudio.chest().catch(function () {});
+            const on = there && smoke > 0.08 && (VoidOS.vent() === "back" || smoke > 0.3) &&
+                       !air.out && !journalOn && !(state.beats > 0) && !CutsceneDirector.on();
+            if (!on) { coughAt = 0; return; }
+            if (VoiceQueue.busy()) { coughAt = Math.max(coughAt, now + 900); return; }
+            if (!coughAt) coughAt = now + 2600;
+            if (now < coughAt) return;
+            const thick = smoke + (Math.random() - 0.5) * 0.2, c = coughNow(thick < 0.34 ? 1 : (thick < 0.68 ? 2 : 3));
+            coughAt = now + (c ? c.sec * 1000 : 0) + (11000 - 7000 * smoke) * (0.8 + 0.4 * Math.random());
+        }
+        /* it is heard, and it bends him: the desk dips, the edges close in; on
+           foot the head goes down and comes back by itself, the look stays his */
+        function coughNow(depth) {
+            if (typeof GameAudio === "undefined") return null;
+            const c = GameAudio.cough(depth);
+            if (!c) { GameAudio.gasp(); return null; }               // the clips are not here yet
+            if (stillPicture()) return c;
+            const px = [0, 2.5, 4, 6][c.depth], span = c.sec * 1000 + 300, dip = [{ offset: 0, transform: "none" }], shut = [{ offset: 0, opacity: 0 }];
+            c.hits.forEach(function (h, i) {
+                const at = h * 1000, next = i + 1 < c.hits.length ? c.hits[i + 1] * 1000 : span, k = 1 - 0.09 * i;
+                const down = at + 70, up = Math.min(next, at + 330);
+                [[at, 0], [down, k], [up, 0]].forEach(function (f) {
+                    const o = Math.min(1, f[0] / span);
+                    if (o <= dip[dip.length - 1].offset) return;
+                    dip.push({ offset: o, transform: f[1] ? "translateY(" + (px * f[1]).toFixed(1) + "px) rotate(" + ((i % 2 ? -0.05 : 0.05) * px / 4).toFixed(3) + "deg)" : "none" });
+                    shut.push({ offset: o, opacity: f[1] * [0, 0.30, 0.50, 0.75][c.depth] });
+                });
+                if (state.stage === "void") setTimeout(function () { try { VoidScene.jolt(k * [0, 0.4, 0.7, 1][c.depth]); } catch (e) {} }, at);
+            });
+            dip.push({ offset: 1, transform: "none" }); shut.push({ offset: 1, opacity: 0 });
+            if (state.stage === "desk" && elDesk && elDesk.animate) elDesk.animate(dip, { duration: span });
+            const edge = elRoot.querySelector(".dg-smoke .squeeze");
+            if (edge && edge.animate) edge.animate(shut, { duration: span });
+            return c;
+        }
+        const stillPicture = function () { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); };
+        /* his pulse, at the edges of what he sees */
+        function pulseSeen(gap) {
+            const edge = elRoot && elRoot.querySelector(".dg-smoke .throb");
+            if (!edge || !edge.animate || stillPicture()) return;
+            const k = Math.max(0, Math.min(1, ((VoidOS.world.smoke || 0) - 0.12) / 0.78));
+            edge.animate([{ opacity: 0 }, { opacity: 0.16 + 0.50 * k, offset: 0.14 }, { opacity: 0.05 + 0.15 * k, offset: 0.36 },
+                          { opacity: 0.10 + 0.32 * k, offset: 0.50 }, { opacity: 0 }], { duration: Math.max(300, gap * 2400), easing: "ease-out" });
+        }
 
         /* the room after waking: each thought on what he actually sees */
         const WAKE_IDLE = 55000;         // ms before he tells himself to go to the light
@@ -5519,9 +5570,10 @@
            until his own line about the fans has been said. There is no counter
            on screen: the edge of the smoke comes down, the pulse goes up, and
            the monitor gives the air in per cent. */
-        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0 };
+        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0, dread: 0, breath: 0 };
         function airReset() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            if (GA) airQuiet(GA);
             if (GA && (air.out || air.pulse)) { GA.heart(0); if (air.out) GA.muffle(18000, 0.4); }      // left while he was out
             air.gen++;
             moor.last = ""; moor.groan = -1;                        // the pylons' own, with the rest of the hall
@@ -5584,18 +5636,26 @@
             }
             const pct = bad || smoke > 0.02 ? airPercent() : -1;
             if (pct !== air.pct) {
+                /* Bare Core: the monitor sounds at a half, a quarter and a tenth */
+                const past = air.pct < 0 || pct < 0 || !bad || state.diff !== "hard" ? -1 : [50, 25, 10].findIndex(function (n) { return air.pct > n && pct <= n; });
+                if (past >= 0 && GA) {
+                    GA.lowAir(past + 1);
+                    const c = document.getElementById("dgDeskAirChip");
+                    if (c) { c.classList.remove("low"); void c.offsetWidth; c.classList.add("low"); }
+                }
                 air.pct = pct;
                 const chip = document.getElementById("dgDeskAirChip"), val = document.getElementById("dgMeterAirVal");
                 if (chip) chip.hidden = pct < 0;
                 if (val) { val.textContent = pct + "%"; val.className = pct < 45 ? "bad" : (pct < 75 ? "warn" : "ok"); }
                 paintMonitor();
             }
+            if (GA) airWeighs(smoke, bad, GA);
             if (!GA || state.beats > 0) return;                      // a beat has its own sounds (ventSound)
             const drone = bad ? 0.35 + 0.75 * smoke : 0;
             if (Math.abs(drone - air.droning) > 0.03 || (!drone && air.droning)) { air.droning = drone; GA.exhaust(drone); }
             const over = bad ? smoke - rule.heart : -1;
             const pulse = over < 0 ? 0 : Math.round((68 + (state.diff === "hard" ? 64 : 24) * over / (rule.top - rule.heart)) / 6) * 6;
-            if (pulse !== air.pulse) { air.pulse = pulse; GA.heart(pulse, state.diff === "hard" ? 0.55 + 0.45 * smoke : 0.4); }
+            if (pulse !== air.pulse) { air.pulse = pulse; if (state.diff === "hard") GA.heart(pulse, 0.40 + 0.60 * smoke, true, pulseSeen); else GA.heart(pulse, 0.4); }
             /* his own words for it, once: the line has been in the script all along */
             if (bad && smoke > 0.5 && !state.airSaid && state.diff !== "easy" && !VoiceQueue.busy()) {
                 state.airSaid = true;
@@ -5604,6 +5664,15 @@
                 });
             }
         }
+        /* Bare Core: strings under the drone, and his breathing. Both follow the
+           smoke that is on screen, so when the fans turn round they let go with it. */
+        function airWeighs(smoke, bad, GA) {
+            const on = state.diff === "hard" && (bad || state.beats > 0) && smoke > 0.02;
+            const dread = on ? smoke * (journalOn ? 0.5 : 1) : 0, breath = on && !journalOn ? Math.max(0, (smoke - 0.13) / 0.77) : 0;
+            if (Math.abs(dread - air.dread) > 0.012 || (!dread && air.dread)) { air.dread = dread; GA.dread(dread); }
+            if (Math.abs(breath - air.breath) > 0.02 || (!breath && air.breath)) { air.breath = breath; GA.breathe(breath); }
+        }
+        function airQuiet(GA) { air.dread = air.breath = 0; GA.hush(); GA.breathe(0); GA.dread(0); }
         /* hard: no air left. Not the end of the run and not a window over it:
            the picture swims, goes, and comes back over the keyboard. */
         function airFaint() {
@@ -5619,13 +5688,14 @@
             hintPending = "";
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
             if (lid) lid.className = "dg-faint going";
-            if (GA) { GA.gasp(); GA.muffle(360, 1.2); GA.heart(48); GA.exhaust(0.12); }
+            if (GA) { GA.breathe(0); air.breath = 0; coughNow(3); GA.muffle(360, 1.2); GA.heart(48); GA.exhaust(0.12); }
             if (onFoot) {
                 const p = VoidScene.pose();
                 VoidScene.direct({ x: p.x, y: 0.62, z: p.z, yaw: p.yaw + 0.22, pitch: 0.42, roll: 0.55 }, 1.35);
             }
             setTimeout(function () {
                 if (!mine()) return;
+                if (GA) airQuiet(GA);
                 air.show = null;
                 try { pushWorldToScene(); } catch (e) {}
                 elRoot.style.setProperty("--smoke", w.smoke.toFixed(3));
@@ -5645,6 +5715,7 @@
                 if (!mine()) return;
                 if (lid) lid.className = "dg-faint coming";
                 if (GA) { GA.gasp(); GA.muffle(18000, 1.6); GA.heart(84); }
+                setTimeout(function () { if (mine()) coughNow(2); }, 700);
             }, 3700);
             setTimeout(function () {
                 if (!mine()) return;
