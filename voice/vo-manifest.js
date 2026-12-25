@@ -3263,14 +3263,6 @@ window.VO_MANIFEST = {
    "fx": "bus",
    "duration": 4.55
   },
-  "ru:alice:mem.lamp@easy:d4da078e": {
-   "file": "voice/ru/mem.lamp_easy.mp3",
-   "text": "[quiet, tired voice] Когда мастер был маленьким, он нарисовал в тетради комнату. Стол, лампа, дверь. Окно отложил на пото́м. Спросил у листа: «Слышишь?» Лист молчал, и мальчик ждал до самого ужина. А уходя, вернулся от порога и оставил лампу гореть.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 19.36
-  },
   "ru:neikon:sec.sheet:fd8aba31": {
    "file": "voice/ru/sec.sheet.mp3",
    "text": "[quiet, tired voice] Э́то же за́л. Сто́л, ла́мпа… Окно́ отложи́ли на пото́м.",
@@ -3286,14 +3278,6 @@ window.VO_MANIFEST = {
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 4.76
-  },
-  "ru:alice:mem.window@easy:6485e5c6": {
-   "file": "voice/ru/mem.window_easy.mp3",
-   "text": "[quiet, tired voice] Комнату голос построил по тому рисунку. Только окна на нём не было. Лампа просила. Мастер отвечал: пото́м. И накрыл стол стеной, чтобы лист не попадался на глаза́. Сегодня он дорисовал. За окном пока чистая бумага. Лампа смотрит и придумывает, что там будет.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 21.29
   },
   "ru:alice:mem.window@medium:46cc5004": {
    "file": "voice/ru/mem.window_medium.mp3",
@@ -3326,6 +3310,22 @@ window.VO_MANIFEST = {
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 26.02
+  },
+  "ru:alice:mem.lamp@easy:237f376b": {
+   "file": "voice/ru/mem.lamp_easy.mp3",
+   "text": "[quiet, tired voice] Когда мастер был маленьким, он нарисовал в тетради комнату. Стол, лампа, дверь. Окно отложил на пото́м. Спросил у листа: «Слышишь?» Лист молчал, и мальчик ждал до самого ужина. А когда уходил, лампу гасить не стал.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 18.31
+  },
+  "ru:alice:mem.window@easy:5dba2cee": {
+   "file": "voice/ru/mem.window_easy.mp3",
+   "text": "[quiet, tired voice] Комнату голос построил по тому рисунку. Только рисунок был без окна́. Лампа просила окно́. Мастер отвечал: пото́м. И спрятал стол за стеной, чтобы рисунок не попадался на глаза́. Сегодня он дорисовал. За окном пока чистая бумага. Лампа смотрит и придумывает, что там будет.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 23.07
   }
  }
 };

@@ -1534,7 +1534,7 @@
            the room stands still under it and the mouse comes back with the
            key that closes it.
            ============================================================ */
-        let journalOn = false, journalMode = "", journalBack = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [], memoryTimer = 0;
+        let journalOn = false, journalMode = "", journalPage = "", journalBack = false, journalFrom = null, journalAt = 0, toastTimer = 0, toastWait = [], memoryTimer = 0;
         const elJournal = document.getElementById("dgJournal");
         const elJrBody = document.getElementById("dgJrBody");
         const elJrTitle = document.getElementById("dgJrTitle");
@@ -1626,9 +1626,8 @@
             Journal.list(w, txd).forEach(function (block) {
                 if (block.items.every(function (it) { return Journal.inCase(it.id); })) return;      // cases of their own, below
                 const sec = jrEl("section", "jr-sec jr-" + block.sec);
-                /* her name is not his to write down before she has said it */
-                const named = w.aliceState === "alive" || state.aliceWindowSeen;
-                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + (block.sec === "alice" && !named ? "voice" : block.sec))));
+                /* her name is not known in this episode: the section is about a voice */
+                sec.appendChild(jrEl("h3", "", tx("demo.journal.sec." + (block.sec === "alice" ? "voice" : block.sec))));
                 const ul = jrEl("ul");
                 block.items.forEach(function (it) {
                     const li = jrEl("li", it.fresh ? "fresh" : "");
@@ -1756,9 +1755,15 @@
            mem.lamp / mem.window of this difficulty, a paragraph per line. She
            reads it while the card is up, after whatever is being said already,
            and falls silent when he closes it. On hard the second one is dated;
-           the date is not read. */
+           the date is not read.
+           The seven pieces of the core are read the same way: which is "core:n",
+           the script line core.n of this difficulty. One that has no recording
+           (yet, or in this language) is only a page: nobody else reads for her. */
         const MEMORY_BREATH = 700;
-        function memoryId(which) { return (which === "lore2" ? "mem.window@" : "mem.lamp@") + state.diff; }
+        function memoryId(which) {
+            const n = (/^core:(\d)$/.exec(which) || [])[1];
+            return (n ? "core." + n : which === "lore2" ? "mem.window" : "mem.lamp") + "@" + state.diff;
+        }
         function renderLore(which) {
             elJrBody.innerHTML = "";
             if (which === "lore2" && state.diff === "hard") {
@@ -1769,9 +1774,9 @@
         function sayMemory(which) {
             hushMemory();
             memoryTimer = setTimeout(function () {
-                const x = hasScript() ? VO_SCRIPTS[curLoc()][memoryId(which)] : null;
-                if (!x || !journalOn || journalMode !== which || typeof VoiceQueue === "undefined") return;
-                VoiceQueue.say({ tag: "lore", text: x.sub, who: "alice", fallback: "neural", priority: "story_critical" });
+                const id = memoryId(which), x = hasScript() ? VO_SCRIPTS[curLoc()][id] : null;
+                if (!x || !journalOn || journalPage !== which || typeof VoiceQueue === "undefined") return;
+                VoiceQueue.say({ id: id, tag: "lore", text: x.sub, who: "alice", fallback: /^core/.test(which) ? "" : "neural", priority: "story_critical" });
             }, MEMORY_BREATH);
         }
         function hushMemory() {
@@ -1782,8 +1787,9 @@
             const lore = mode === "lore" || mode === "lore2", core = +(/^core:(\d)$/.exec(mode || "") || [0, 0])[1];
             if (!elJournal || (!journalOn && !canJournal())) return;
             if (!core || !journalOn) journalBack = false;       // opened from the notes: closing it is a step back to them
-            if (/^lore/.test(journalMode)) hushMemory();
+            if (/^(lore|core)/.test(journalMode)) hushMemory();
             journalMode = core ? "core" : lore ? mode : "";
+            journalPage = core || lore ? mode : "";
             if (core) renderCore(core); else if (lore) renderLore(mode); else renderJournal();
             elJrTitle.textContent = tx(core ? "demo.core.title." + state.diff : lore ? "demo.secret." + mode : "demo.journal.title");
             elJournal.classList.toggle("lore", lore);
@@ -1803,15 +1809,15 @@
                 emitJury("journal", { on: true });
             }
             elJrBody.focus({ preventScroll: true });
-            if (lore) sayMemory(mode);
+            if (journalPage) sayMemory(journalPage);
             journalSync();
             saveSoon();
         }
         function closeJournal() {
             if (!journalOn) return;
             if (journalBack) { openJournal(); return; }
-            if (/^lore/.test(journalMode)) hushMemory();
-            journalMode = "";
+            if (/^(lore|core)/.test(journalMode)) hushMemory();
+            journalMode = journalPage = "";
             journalOn = false;
             deskTouch = performance.now();                      // the next piece does not open on the heels of this one
             elJournal.hidden = true;
@@ -1869,7 +1875,7 @@
             if (!savedOk && kept !== false) emitJury("save_fail", {});
         }
         /* what has been said and shown already, so that it is not said twice */
-        const RUN_KEYS = ["osBooted", "saidBoot", "firstDeskHint", "wakeShown", "aliceWindowSeen", "lampFails",
+        const RUN_KEYS = ["osBooted", "saidBoot", "firstDeskHint", "wakeShown", "lampFails",
                           "seenTasks", "drafts", "fails", "walkStep", "airSaid"];
 
         /* Everything that can make noise on the slide deck, in one place, so
@@ -2146,7 +2152,6 @@
             state.saidBoot = false;    // his line when VoidOS first boots
             state.firstDeskHint = false;    // his line when VoidOS first boots
             state.aliceTalking = false;
-            state.aliceWindowSeen = false;
             state.lampFails = {};      // one remark per lamp that refused to start
             // reset the jury walkthrough to the very first step
             state.walkStep = "help";
@@ -2647,9 +2652,9 @@
             elVoidSub.textContent = text || "";
             elVoidSub.classList.remove("plate", "pro-alice", "pro-neikon", "pro-whisper", "torn", "own");
             if (who) elVoidSub.classList.add("pro-" + who);
-            /* on the second floor he does not know her name yet: she is a voice */
-            const names = { ru: ["ЭЛИС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ", "ГОЛОС В КОНТУРЕ"], en: ["ALICE", "OPERATOR", "WHISPER ON THE BUS", "VOICE ON THE CIRCUIT"],
-                            tj: ["ЭЛИС", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА", "ОВОЗ ДАР КОНТУР"] };
+            /* nobody has told him her name: she is a voice, on the second floor one on the circuit */
+            const names = { ru: ["ГОЛОС", "ОПЕРАТОР", "ШЁПОТ В ШИНЕ", "ГОЛОС В КОНТУРЕ"], en: ["VOICE", "OPERATOR", "WHISPER ON THE BUS", "VOICE ON THE CIRCUIT"],
+                            tj: ["ОВОЗ", "ОПЕРАТОР", "ПИЧИРРОС ДАР ШИНА", "ОВОЗ ДАР КОНТУР"] };
             const n = who === "alice" && !state.roomReached ? 3 : ["alice", "neikon", "whisper"].indexOf(who);
             const label = (names[curLoc()] || names.tj)[n];
             elVoidSub.setAttribute("data-label", label || "");
@@ -3053,7 +3058,7 @@
            repeated it after each one. */
         /* `who`: "neikon" (default) — or "alice" for her own words inside a
            log he is reading (neikonRead), said in her voice in their place */
-        /* how: { priority, interrupt, onStart(played), onEnd(natural), onDrop(why) } */
+        /* how: { priority, interrupt, onStart(played), onEnd(natural), onDrop(why) }; true when the queue took it */
         function neikonSay(text, queued, who, how) {
             who = who === "alice" ? "alice" : "neikon";
             how = how || {};
@@ -3084,6 +3089,7 @@
                 },
                 onDrop: how.onDrop
             });
+            return true;
         }
         /* his lines go (Alice's stay): a replay, her return, the ending */
         function neikonHush() {
@@ -3193,36 +3199,38 @@
            reads on. The turns come off his queue one after another. */
         /* A read-out answers what the player just did: whatever was playing
            fades, and the turns of this one follow each other with no TTL
-           (they are one answer) — until the player does something else. */
-        function neikonRead(lines, only) {
-            let segs = typeof VoiceManager !== "undefined" && VoiceManager.readSegments ? VoiceManager.readSegments(lines) : null;
-            if (only) {
-                segs = (segs || []).filter(function (g) { return g.who === only; });
-                if (!segs.length) return;
-            }
+           (they are one answer) — until the player opens another file. */
+        let aloudNow = null;           // the file being read aloud: { path, left }
+        function neikonRead(lines, path) {
+            const segs = typeof VoiceManager !== "undefined" && VoiceManager.readSegments ? VoiceManager.readSegments(lines) : null;
+            const run = aloudNow = { path: path || "", left: segs ? segs.length : 1 };
+            const past = function () { if (--run.left <= 0 && aloudNow === run) aloudNow = null; };
             playerActed();
             neikonLast = "";
             /* the first turn replaces what was being said; the rest follow it */
             let first = true;
             const turn = function (text, who) {
-                neikonSay(text, true, who, {
+                const taken = neikonSay(text, true, who, {
                     priority: "inspection", interrupt: first, tag: "read",
                     onStart: function () { if (hasScript()) readSub(text); },
-                    onEnd: function () { readSub(""); },
-                    onDrop: function () { if (hasScript()) { readSub(text); setTimeout(function () { readSub(""); }, 7000); } }
+                    onEnd: function () { readSub(""); past(); },
+                    onDrop: past           // cut short by the player: neither said nor put up
                 });
+                if (!taken) past();
                 first = false;
             };
             if (segs) { segs.forEach(function (seg) { turn(seg.text, seg.who); }); return; }
             const s = neikonReadable(lines);
-            if (s) turn(s, "neikon");
+            if (s) turn(s, "neikon"); else past();
         }
-        /* A file is opened to be read. What he makes of it aloud is a retelling
-           half a minute long, in other words than the page, so it waits for
-           «▶ мысли вслух»; only what is a recording in itself plays at once —
-           her lines in core.log and in the anchor journal. */
-        function fileOpened(path, body) {
-            if (NEIKON_READS.test(path)) neikonRead(String(body).split(/\r?\n/), "alice");
+        /* A file is opened to be read, and nobody speaks over it: his retelling
+           and her lines inside it (core.log, the anchor journal) are one
+           reading, in the order of the page, and it waits for «▶ мысли вслух».
+           What was still being read off another file falls silent here. */
+        function fileOpened(path) {
+            if (!aloudNow || aloudNow.path === path) return;
+            aloudNow = null;
+            VoiceQueue.purge(["read"], 260);
         }
         /* The recorded retelling of the black box says more than the file does on
            easy; outside Russian it also says who stood there, which is hard's. */
@@ -3236,7 +3244,7 @@
             b.type = "button";
             b.className = "say-btn";
             b.textContent = "▶ " + tx("demo.read.aloud");
-            b.addEventListener("click", function () { neikonRead(String(body).split(/\r?\n/)); });
+            b.addEventListener("click", function () { neikonRead(String(body).split(/\r?\n/), path); });
             return b;
         }
         /* `cat notes/01-room.txt` from ~ -> /home/operator/notes/01-room.txt */
@@ -4481,7 +4489,7 @@
             /* a region the story has not reached stays shut here too */
             if (file && file.taskId && !VoidOS.taskUnlocked(file.taskId)) file = null;
             w.body.innerHTML = "";
-            if (file) fileOpened(file.path, file.body);
+            if (file) fileOpened(file.path);
             if (file) { refreshDeskPanels(); syncQuestGuide(); }
 
             const head = document.createElement("div");
@@ -4713,14 +4721,14 @@
             renderLogs(w.body);
         }
         /* the station's own records, raw: a list of what is in /var/log and the
-           one that is open. Opening one here is `cat`: read, and read aloud. */
+           one that is open. Opening one here is `cat`: it counts as read. */
         let logsCur = "/var/log/kern.log";
         function openLog(path) {
             const f = VoidOS.openFile(path);
             if (!f) return;
             logsCur = f.path;
             playerActed();
-            fileOpened(f.path, f.body);
+            fileOpened(f.path);
             refreshDeskPanels();
             syncQuestGuide();
         }
@@ -4759,7 +4767,6 @@
         function openAliceApp() {
             const w = WM.spawn("alice", appTitle("alice"), "app-alice");
             if (!w) return;
-            state.aliceWindowSeen = true;      // her name is on that window
             renderAlice(w.body);
         }
         function renderAlice(body) {
@@ -4866,7 +4873,7 @@
             const catArg = raw.trim().match(/^cat\s+(\S+)\s*$/);
             if (catArg && res.cls !== "bad") {
                 const path = deskAbsPath(catArg[1]), body = res.lines.join("\n"), aloud = aloudBtn(path, body);
-                fileOpened(path, body);
+                fileOpened(path);
                 if (aloud && elTermOut) { elTermOut.appendChild(aloud); elTermOut.scrollTop = elTermOut.scrollHeight; }
             }
             updateDeskPrompt();
@@ -6045,12 +6052,12 @@
                 (c.walk ? '<button type="button" data-clue="walk">' + tx("demo.clue.stand") + "</button>" : "") + "</span>";
         }
         /* the file is read right here, beside the code: the same reading as
-           `cat` or Notepad (it counts for the journal and is read aloud) */
+           `cat` or Notepad (it counts for the journal, with the same button to hear it) */
         function readClue(path) {
             const f = VoidOS.openFile(path);
             if (!f) return;
             playerActed();
-            fileOpened(f.path, f.body);
+            fileOpened(f.path);
             state.edFile = f.path;
             refreshDeskPanels();
             syncQuestGuide();

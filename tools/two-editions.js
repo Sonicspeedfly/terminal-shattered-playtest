@@ -8,7 +8,8 @@
 
      index.html …      the usual build, untouched but for one script
      next.html         the new build's page
-     next/…            its scripts and styles, only those that differ
+     next/…            its scripts and styles, only those that differ, and its
+                       own copy of a recording it has changed
      assets/ voice/    shared; what the new build adds is added
      analytics.html, serve.js, tools/   the new build's: they read both
    ============================================================ */
@@ -37,8 +38,11 @@ fs.rmSync(path.join(out, "next"), { recursive: true, force: true });
 
 const a = tree(usual), b = tree(fresh);
 const moved = [], shared = [];
+/* an old recording changed under the same name: the usual build goes on with its own */
+const redone = f => a[f] && /^(assets\/voice|voice\/scripts)\//.test(f);
 Object.keys(b).forEach(f => {
     if (a[f] === b[f] || f === "index.html" || f === "README.md" || /^(docs|\.github)\//.test(f)) return;
+    if (redone(f)) { put("next/" + f, blob(b[f])); moved.push(f); return; }
     if (/^(assets|voice|tools)\//.test(f) || f === "serve.js" || f === "analytics.html" || f === "playtest/editions.js") {
         put(f, blob(b[f]));
         if (/^(assets|voice)\//.test(f)) shared.push((a[f] ? "~ " : "+ ") + f);
@@ -50,6 +54,14 @@ Object.keys(b).forEach(f => {
 
 /* a page of the new build finds its own scripts in next/, the rest where it was */
 const point = html => html.replace(/\b(src|href)="(?:\.\/)?([^":?#]+)"/g, (all, k, f) => moved.includes(f) ? k + '="next/' + f + '"' : all);
+const CLIPS = "js/core/00-voice-clips.js";         // where the old recordings are named
+const own = moved.filter(f => /^assets\/voice\//.test(f));
+if (own.length) {
+    const s = blob(b[CLIPS]).toString("utf8").replace(/"(assets\/voice\/[^"?]+)/g, (all, f) => own.includes(f) ? '"next/' + f : all);
+    const lost = own.filter(f => !s.includes('"next/' + f));
+    if (lost.length || !moved.includes(CLIPS)) { console.error("not named in " + CLIPS + ":\n" + lost.join("\n")); process.exit(1); }
+    put("next/" + CLIPS, s);
+}
 const EDITIONS = '<script src="playtest/editions.js" defer></script>\n';
 const withSwitch = html => {
     const s = html.replace(/(<script src="[^"]*playtest\/playtest\.js" defer><\/script>\n)/, "$1" + EDITIONS);

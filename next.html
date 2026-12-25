@@ -155,7 +155,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
 
         <div class="menu-foot">
             <div>[ OPERATOR.exe ] <span data-i18n="menu.status">STATUS</span>:&nbsp;<span class="blink" data-i18n="menu.unstable">UNSTABLE</span></div>
-            <div>[ ALICE.core ]  <span data-i18n="menu.memory">MEMORY</span>:&nbsp;<span data-i18n="menu.fragmented">FRAGMENTED</span></div>
+            <div>[ VOICE.core ]  <span data-i18n="menu.memory">MEMORY</span>:&nbsp;<span data-i18n="menu.fragmented">FRAGMENTED</span></div>
             <div>[ host_layer ] <span data-i18n="menu.reality">REALITY</span>:&nbsp;<span data-i18n="menu.null">NULL</span></div>
             <div style="margin-top:6px;" data-i18n="menu.controls_html" data-i18n-html="1">Управление: <span style="color:var(--blood)">←&nbsp;→</span> или <span style="color:var(--blood)">1..6</span></div>
         </div>
@@ -177,9 +177,9 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
     </main>
 
     <!-- ============ ALICE CHAT ============ -->
-    <section class="alice" aria-label="alice live channel">
+    <section class="alice" aria-label="voice live channel">
         <div class="alice-head">
-            <div class="label"><span class="heart">&#9829;</span>ALICE :: <span data-i18n="alice.live_link">live link</span> // /dev/core0 // tty3</div>
+            <div class="label"><span class="heart">&#9829;</span>VOICE :: <span data-i18n="alice.live_link">live link</span> // /dev/core0 // tty3</div>
             <div class="stats"><span data-i18n="alice.sanity">SANITY</span>&nbsp;<span id="sanity">47.3%</span> &nbsp;|&nbsp; <span data-i18n="alice.packets">PACKETS</span>&nbsp;<span id="packets">0</span></div>
         </div>
         <div class="alice-stream" id="aliceStream" aria-live="polite"></div>
@@ -271,7 +271,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
             <button type="button" class="dg-diff-card easy" data-diff="easy" aria-pressed="false">
                 <span class="dgtag" data-i18n="demo.diff.tag1">лёгкая · сказка</span>
                 <h3 data-i18n="demo.diff.easy.name">SAFE MODE</h3>
-                <p data-i18n="demo.diff.easy.desc">Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, Элис объясняет каждый шаг. Что здесь случилось, расскажут как сказку на ночь.</p>
+                <p data-i18n="demo.diff.easy.desc">Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, голос объясняет каждый шаг. Что здесь случилось, расскажут как сказку на ночь.</p>
                 <span class="dgmeta" data-i18n="demo.diff.easy.meta">помощь: вся включена · старт сразу</span>
             </button>
             <button type="button" class="dg-diff-card medium" data-diff="medium" aria-pressed="false">
@@ -299,7 +299,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
             <div class="as-list" id="dgAssistList" data-assist-list hidden>
                 <label class="as-row"><input type="checkbox" data-assist="highlight"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.highlight">Подсветка сбоя</b><small data-i18n="demo.assist.highlight.desc">строка с ошибкой отмечена прямо в коде</small></span><span class="st" aria-hidden="true"></span></label>
                 <label class="as-row"><input type="checkbox" data-assist="tokens"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.tokens">Патч готовыми токенами</b><small data-i18n="demo.assist.tokens.desc">выбираешь вариант кнопкой, синтаксис печатать не нужно</small></span><span class="st" aria-hidden="true"></span></label>
-                <label class="as-row"><input type="checkbox" data-assist="alice"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.alice">Подсказки Элис</b><small data-i18n="demo.assist.alice.desc">Элис объясняет задачу обычными словами</small></span><span class="st" aria-hidden="true"></span></label>
+                <label class="as-row"><input type="checkbox" data-assist="alice"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.alice">Подсказки голоса</b><small data-i18n="demo.assist.alice.desc">Голос объясняет задачу обычными словами</small></span><span class="st" aria-hidden="true"></span></label>
                 <label class="as-row"><input type="checkbox" data-assist="diagnostics"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.diagnostics">Диагностика контура</b><small data-i18n="demo.assist.diagnostics.desc">показания датчиков и перевод ошибки сборки на понятный язык</small></span><span class="st" aria-hidden="true"></span></label>
             </div>
             <div class="as-foot">
@@ -626,7 +626,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
      speech synthesis. Loaded first because it only declares a table and
      everything below reads it at call time, never at load. -->
 <script src="next/playtest/trace.js" defer></script>
-<script src="js/core/00-voice-clips.js" defer></script>
+<script src="next/js/core/00-voice-clips.js" defer></script>
 <!-- Generated by the voice studio. Translations of
      Alice's deck lines, laid over the Russian base in 08-alice-lines.js. -->
 <script src="js/core/00-voice-text.js" defer></script>
@@ -649,25 +649,25 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
 <script src="next/js/demo/06-demo.js" defer></script>
 <script src="js/presentation/07-deck.js" defer></script>
 <script src="js/presentation/08-alice-lines.js" defer></script>
-<script src="js/presentation/09-alice-stream.js" defer></script>
+<script src="next/js/presentation/09-alice-stream.js" defer></script>
 <script src="next/js/core/10-i18n.js" defer></script>
 <script src="next/js/core/10b-script-ru.js" defer></script>
 <script src="next/js/core/10c-script-intl.js" defer></script>
 <script src="next/js/core/10d-ui-strings.js" defer></script>
-<script src="js/core/11-settings.js" defer></script>
+<script src="next/js/core/11-settings.js" defer></script>
 <script src="js/core/11b-ui-scale.js" defer></script>
-<script src="js/demo/12-jury.js" defer></script>
+<script src="next/js/demo/12-jury.js" defer></script>
 <script src="js/core/13-mobile.js" defer></script>
 <!-- Generated by `node voice/cues.js` from voice/scripts/<locale>.txt:
      subtitle timings for the jury intro. Declares JURY_CUES only. -->
-<script src="js/presentation/14-jury-cues.js" defer></script>
+<script src="next/js/presentation/14-jury-cues.js" defer></script>
 <script src="js/core/15-voice-media.js" defer></script>
-<script src="js/presentation/16-jury-intro.js" defer></script>
+<script src="next/js/presentation/16-jury-intro.js" defer></script>
 <script src="js/presentation/16b-trailer.js" defer></script>
 <script src="js/core/17-evidence.js" defer></script>
 <script src="js/core/18-voice-extras.js" defer></script>
 <script src="js/core/19-neural-voice.js" defer></script>
-<script src="js/core/20-ai-sandbox.js" defer></script>
+<script src="next/js/core/20-ai-sandbox.js" defer></script>
 <script src="js/core/21-backstage.js" defer></script>
 <script src="next/js/core/22-game-audio.js" defer></script>
 <!-- the voice-over index as a script (window.VO_MANIFEST): a page opened from disk cannot fetch manifest.json -->
@@ -680,7 +680,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
 <script src="next/feedback-config.js" defer></script>
 <script src="next/playtest/report.js" defer></script>
 <script src="next/feedback.js" defer></script>
-<script src="playtest/playtest.js" defer></script>
+<script src="next/playtest/playtest.js" defer></script>
 <script src="playtest/editions.js" defer></script>
 
 <!-- ============================================================

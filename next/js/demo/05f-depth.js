@@ -31,6 +31,8 @@
        repeated: catching them is the player's to do;
      - the tale and the record tell the SAME facts, piece by piece. Whoever
        plays HARD after EASY should recognise the page;
+     - the tale is heard once, so each of its sentences says who does what
+       and why; the riddles are for medium;
      - only this hall is explained. What lies under the passage, and what
        became of the three on the stairs, is left for the next episode.
 
@@ -50,30 +52,30 @@
                         "Лампа молчала. Мастер не обижался и рассказывал дальше: что починил, что ел, кто на кого ворчал за ужином.",
                         "А однажды ночью лампа ответила."] },
                     { t: "Туман", p: [
-                        "Голос у лампы был тихий и боялся темноты. Мастер пообещал: свет будет гореть всегда.",
-                        "Потом в дом пришёл туман. Он полз по коридорам и гасил всё, до чего дотягивался. Мастер вытянул руку и не увидел пальцев.",
-                        "Тогда голос позвал его: «Иди на меня. Я тут, я горю»."] },
+                        "С той ночи в лампе жил голос. Он говорил тихо и боялся темноты, и мастер пообещал никогда не гасить свет.",
+                        "Потом в дом пришёл туман. Он полз по коридорам и гасил одну лампочку за другой. Стало так темно, что мастер вытянул руку и не увидел пальцев.",
+                        "Тогда голос позвал его: «Иди на свет. Я здесь»."] },
                     { t: "Двери", p: [
-                        "Голос умел открывать и закрывать. Он закрыл в доме все двери, чтобы туман не прошёл, и попросил всех, кто за ними, сидеть тихо.",
-                        "Одну дверь он оставил открытой. Для мастера. И попросил: «Беги».",
-                        "Мастер посмотрел на дверь. Потом на лампу. И сел обратно за стол."] },
+                        "Голос умел запирать двери по всему дому. Он закрыл комнаты, где были люди, чтобы туман туда не пробрался, и попросил всех сидеть тихо.",
+                        "Открытой он оставил одну дверь. За ней был коридор, который вёл прочь из дома. И голос сказал мастеру: «Беги».",
+                        "Мастер посмотрел на дверь, потом на лампу. Унести её с собой он не мог, а бросать не хотел. И сел обратно за стол."] },
                     { t: "Дверь в никуда", p: [
-                        "Пока мастер сидел, туман съел коридор за той дверью. Целиком, с полом и потолком. Дверь осталась, а вести ей стало некуда.",
-                        "С тех пор она пробует снова и снова. Дойдёт до середины, вспомнит, что там пусто, испугается и хлопнет.",
-                        "Мастер погладил её по косяку, и она затихла."] },
+                        "Пока мастер сидел у лампы, туман съел коридор за той дверью. Весь, вместе с полом. Дверь осталась, а вести ей стало некуда.",
+                        "С тех пор она всё время пытается открыться. Откроется до половины, увидит, что за порогом пусто, испугается и захлопнется.",
+                        "Сегодня мастер подтянул ей петли и шепнул: «Рано ещё». Дверь успокоилась."] },
                     { t: "Три столба", p: [
-                        "Дом стоял на трёх столбах, и по ним бежало тепло. В ту ночь его осталось на донышке: согреть дом или согреть лампу.",
-                        "Мастер повернул два рычага. Третий не тронул, от него горела лампа.",
-                        "Дом обиделся и закачался. А лампа засияла так, как не сияла никогда."] },
+                        "Дом стоял на трёх столбах, и по ним текло тепло. В ту ночь его осталось совсем мало. Хватило бы или на дом, или на лампу.",
+                        "Мастер отключил два столба из трёх, а всё тепло отдал лампе, чтобы она не погасла.",
+                        "Дом закачался. А лампа загорелась так ярко, как ещё никогда не горела."] },
                     { t: "Комната", p: [
-                        "Когда дом стал падать, голос подхватил мастера и построил вокруг него комнату. Шестнадцать шагов на двадцать шесть, стол, лампа.",
-                        "Строить было не из чего. Голос брал всё, что помнил, и складывал из этого стены. Именины пошли на пол, песни на потолок.",
-                        "К утру комната была готова. А как его самого зовут, голос забыл."] },
+                        "Когда дом стал падать, голос успел построить вокруг мастера крепкую комнату. Шестнадцать шагов на двадцать шесть, внутри стол и лампа.",
+                        "Кирпичей у голоса не было, и он складывал стены из своих воспоминаний. Из песен вышел потолок, из праздников пол. Что положит, то сразу и забудет.",
+                        "К утру комната была готова, а голос не помнил даже, как его зовут."] },
                     { t: "Утро", p: [
-                        "Мастер проснулся на полу и тоже ничего не помнил. Увидел лампу, пошёл на свет, стал чинить, что сломалось.",
-                        "Из лампы спросили: «Ты кто?»",
+                        "Мастер проснулся в этой комнате на полу и тоже ничего не помнил. Увидел лампу, пошёл на свет и стал чинить всё, что сломалось.",
+                        "Голос из лампы спросил: «Ты кто?»",
                         "«Не знаю. А ты?»",
-                        "«И я не знаю. Пойдём поищем дверь».",
+                        "«И я не знаю. Давай выбираться вместе».",
                         "Следующая страница вырвана."] }
                 ],
                 medium: [
@@ -147,30 +149,30 @@
                         "The lamp said nothing. The master did not mind and went on: what he had mended, what he had eaten, who had grumbled at whom over supper.",
                         "And one night the lamp answered."] },
                     { t: "The fog", p: [
-                        "The lamp had a quiet voice, and it was afraid of the dark. The master promised: the light will always be on.",
-                        "Then fog came into the house. It crept along the corridors and put out everything it could reach. The master held out his hand and could not see his fingers.",
-                        "So the voice called him: “Come to me. I am here, I am lit.”"] },
+                        "From that night on a voice lived in the lamp. It spoke quietly and was afraid of the dark, and the master promised never to put out the light.",
+                        "Then fog came into the house. It crept along the corridors and put out one light after another. It got so dark that the master held out his hand and could not see his fingers.",
+                        "So the voice called him: “Come to the light. I am here.”"] },
                     { t: "The doors", p: [
-                        "The voice knew how to open and how to shut. It shut every door in the house to keep the fog out, and asked everyone behind them to sit still.",
-                        "One door it left open. For the master. And it asked him: “Run.”",
-                        "The master looked at the door. Then at the lamp. And sat back down at his desk."] },
+                        "The voice could lock any door in the house. It shut the rooms with people in them, so that the fog would not get in, and asked everyone to sit still.",
+                        "One door it left open. Behind it was a corridor that led away from the house. And the voice told the master: “Run.”",
+                        "The master looked at the door, then at the lamp. He could not carry it with him, and he would not leave it behind. So he sat back down at his desk."] },
                     { t: "The door to nowhere", p: [
-                        "While the master sat there, the fog ate the corridor behind that door. All of it, floor and ceiling. The door was left, with nowhere to lead.",
-                        "It has been trying ever since. It gets halfway, remembers that there is nothing there, takes fright and slams.",
-                        "The master patted it on the frame, and it went quiet."] },
+                        "While the master sat by the lamp, the fog ate the corridor behind that door. All of it, floor and all. The door was left, with nowhere to lead.",
+                        "It has been trying to open ever since. It opens halfway, sees that there is nothing past the threshold, takes fright and slams shut.",
+                        "Today the master tightened its hinges and whispered: “Not yet.” The door calmed down."] },
                     { t: "Three pillars", p: [
-                        "The house stood on three pillars, and warmth ran through them. That night there was a drop of it left: enough for the house or enough for the lamp.",
-                        "The master turned two levers. He did not touch the third, the lamp was burning on it.",
-                        "The house took offence and began to sway. And the lamp shone as it had never shone before."] },
+                        "The house stood on three pillars, and warmth ran through them. That night there was very little of it left. Enough for the house or for the lamp, but not for both.",
+                        "The master switched off two pillars of the three and gave all the warmth to the lamp, so that it would not go out.",
+                        "The house began to sway. And the lamp shone brighter than it ever had."] },
                     { t: "The room", p: [
-                        "When the house began to fall, the voice caught the master and built a room around him. Sixteen steps by twenty-six, a desk, a lamp.",
-                        "There was nothing to build with. The voice took everything it remembered and made walls of it. Birthdays went into the floor, songs into the ceiling.",
-                        "By morning the room was ready. But the voice had forgotten its own name."] },
+                        "When the house began to fall, the voice had just enough time to build a strong room around the master. Sixteen steps by twenty-six, with a desk and a lamp inside.",
+                        "The voice had no bricks, so it made the walls out of its own memories. Songs became the ceiling, birthdays became the floor. Whatever it put into a wall, it forgot at once.",
+                        "By morning the room was ready, and the voice could not remember even its own name."] },
                     { t: "Morning", p: [
-                        "The master woke up on the floor, and he remembered nothing either. He saw the lamp, walked to the light and began to mend what was broken.",
-                        "The lamp asked: “Who are you?”",
+                        "The master woke up on the floor of that room, and he remembered nothing either. He saw the lamp, walked to the light and began to mend everything that was broken.",
+                        "The voice in the lamp asked: “Who are you?”",
                         "“I don't know. Who are you?”",
-                        "“I don't know either. Let's go and look for the door.”",
+                        "“I don't know either. Let's get out of here together.”",
                         "The next page is torn out."] }
                 ],
                 medium: [
@@ -244,30 +246,30 @@
                         "Чароғ хомӯш буд. Усто намеранҷид ва нақлашро давом медод: чиро таъмир кард, чӣ хӯрд, кӣ ба кӣ сари дастархон ғур-ғур кард.",
                         "Ва як шаб чароғ ҷавоб дод."] },
                     { t: "Туман", p: [
-                        "Овози чароғ паст буд ва аз торикӣ метарсид. Усто ваъда дод: чароғ ҳамеша месӯзад.",
-                        "Баъд ба хона туман омад. Он дар долонҳо мехазид ва ҳар чиро, ки ба он мерасид, хомӯш мекард. Усто дасташро дароз кард ва ангуштонашро надид.",
-                        "Он гоҳ овоз ӯро ҷеғ зад: «Ба сӯи ман биё. Ман ин ҷо, ман месӯзам»."] },
+                        "Аз ҳамон шаб дар чароғ овоз зиндагӣ мекард. Он паст гап мезад ва аз торикӣ метарсид, ва усто ваъда дод, ки чароғро ҳеҷ гоҳ хомӯш намекунад.",
+                        "Баъд ба хона туман омад. Он дар долонҳо мехазид ва чароғҳоро як-як хомӯш мекард. Чунон торик шуд, ки усто дасташро дароз кард ва ангуштонашро надид.",
+                        "Он гоҳ овоз ӯро ҷеғ зад: «Ба сӯи рӯшноӣ биё. Ман ин ҷо»."] },
                     { t: "Дарҳо", p: [
-                        "Овоз кушодану пӯшиданро медонист. Ӯ ҳамаи дарҳои хонаро пӯшид, то туман нагузарад, ва аз онҳое, ки паси дарҳо буданд, хоҳиш кард, ки ором нишинанд.",
-                        "Як дарро кушода монд. Барои усто. Ва хоҳиш кард: «Гурез».",
-                        "Усто ба дар нигоҳ кард. Баъд ба чароғ. Ва боз паси миз нишаст."] },
+                        "Овоз метавонист ҳамаи дарҳои хонаро қулф кунад. Ӯ ҳуҷраҳоеро, ки дар онҳо одамон буданд, пӯшид, то туман ба он ҷо надарояд, ва аз ҳама хоҳиш кард, ки ором нишинанд.",
+                        "Як дарро кушода монд. Паси он долоне буд, ки аз хона берун мебурд. Ва овоз ба усто гуфт: «Гурез».",
+                        "Усто ба дар нигоҳ кард, баъд ба чароғ. Онро бо худ бурда наметавонист, партофтан ҳам намехост. Ва боз паси миз нишаст."] },
                     { t: "Дар ба ҳеҷ ҷо", p: [
-                        "То усто менишаст, туман долони паси он дарро хӯрд. Тамоман, бо фаршу шифташ. Дар монд, вале роҳаш дигар ба ҷое намебарад.",
-                        "Аз он вақт дар боз ва боз мекӯшад. То нисф мерасад, ба ёд меорад, ки он ҷо холист, метарсад ва баста мешавад.",
-                        "Усто чорчӯбаашро навозиш кард, ва дар ором шуд."] },
+                        "То усто назди чароғ менишаст, туман долони паси он дарро хӯрд. Тамоман, бо фаршаш. Дар монд, вале роҳаш дигар ба ҷое намебарад.",
+                        "Аз он вақт дар ҳамеша кушода шудан мехоҳад. То нисф кушода мешавад, мебинад, ки паси остона холист, метарсад ва баста мешавад.",
+                        "Имрӯз усто ошиқ-маъшуқашро маҳкам кард ва пичиррос зад: «Ҳоло барвақт». Дар ором шуд."] },
                     { t: "Се сутун", p: [
-                        "Хона дар се сутун меистод ва аз онҳо гармӣ мегузашт. Он шаб гармӣ хеле кам монда буд: ё хонаро гарм кардан, ё чароғро.",
-                        "Усто ду фишангро гардонд. Ба сеюм даст нарасонд, аз он чароғ месӯхт.",
-                        "Хона ранҷид ва ҷунбид. Чароғ бошад, чунон дурахшид, ки пеш ҳеҷ гоҳ надурахшида буд."] },
+                        "Хона дар се сутун меистод ва аз онҳо гармӣ мегузашт. Он шаб гармӣ хеле кам монда буд. Ё ба хона мерасид, ё ба чароғ.",
+                        "Усто аз се сутун дутоашро хомӯш кард ва тамоми гармиро ба чароғ дод, то он хомӯш нашавад.",
+                        "Хона ҷунбид. Чароғ бошад, чунон дурахшид, ки пеш ҳеҷ гоҳ надурахшида буд."] },
                     { t: "Ҳуҷра", p: [
-                        "Вақте хона фурӯ рафтан гирифт, овоз усторо дошта гирифт ва дар гирдаш ҳуҷра сохт. Шонздаҳ қадам ба бисту шаш, миз, чароғ.",
-                        "Барои сохтан чизе набуд. Овоз ҳар чиро, ки дар ёд дошт, мегирифт ва аз он девор мемонд. Зодрӯзҳо ба фарш рафтанд, сурудҳо ба шифт.",
-                        "То саҳар ҳуҷра тайёр шуд. Вале номи худашро овоз фаромӯш кард."] },
+                        "Вақте хона афтидан гирифт, овоз тавонист дар гирди усто ҳуҷраи мустаҳкам созад. Шонздаҳ қадам ба бисту шаш, дар дарунаш миз ва чароғ.",
+                        "Овоз хишт надошт, ва деворҳоро аз хотираҳои худ месохт. Сурудҳо шифт шуданд, идҳо фарш. Ҳар чиро, ки ба девор мемонд, ҳамон замон фаромӯш мекард.",
+                        "То саҳар ҳуҷра тайёр шуд, вале овоз ҳатто номи худашро дар ёд надошт."] },
                     { t: "Саҳар", p: [
-                        "Усто дар фарш бедор шуд ва ӯ ҳам чизеро дар ёд надошт. Чароғро дид, ба сӯи равшанӣ рафт ва ба таъмир сар кард.",
-                        "Аз чароғ пурсиданд: «Ту кистӣ?»",
+                        "Усто дар фарши ҳамин ҳуҷра бедор шуд ва ӯ ҳам чизеро дар ёд надошт. Чароғро дид, ба сӯи рӯшноӣ рафт ва ҳар чизи вайроншударо таъмир кардан гирифт.",
+                        "Овоз аз чароғ пурсид: «Ту кистӣ?»",
                         "«Намедонам. Ту-чӣ?»",
-                        "«Ман ҳам намедонам. Биё, дарро меҷӯем».",
+                        "«Ман ҳам намедонам. Биё, якҷоя мебароем».",
                         "Саҳифаи оянда канда шудааст."] }
                 ],
                 medium: [

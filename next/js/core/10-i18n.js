@@ -63,7 +63,7 @@
             "settings.audio.master":  "ОБЩАЯ ГРОМКОСТЬ",
             "settings.audio.music":   "МУЗЫКА",
             "settings.audio.sfx":     "ЭФФЕКТЫ",
-            "settings.audio.voice":   "ГОЛОС ЭЛИС",
+            "settings.audio.voice":   "ГОЛОС ЯДРА",
             "settings.audio.menu_music": "ТЕМА МЕНЮ",
             "settings.audio.ui_sfx":  "ЗВУКИ ИНТЕРФЕЙСА",
             "settings.audio.glitch":  "ГЛИТЧ ГОЛОСА",
@@ -71,7 +71,7 @@
             "settings.audio.glitch.subtle": "мягкий",
             "settings.audio.glitch.heavy":  "жёсткий",
             "settings.audio.note_html":
-                '<strong>Голос Элис</strong> идёт через отдельную шину: фильтры «дальняя комната» для фоновых фраз, «сломанное радио» для сюжетных. Слайдер <em>«ГОЛОС ЭЛИС»</em> регулирует только её, не трогая SFX.<br><strong>Глитч</strong>: <em>выкл</em> — чистый звук без модуляции; <em>мягкий</em> (по умолчанию) — лёгкое дрожание фильтра и громкости; <em>жёсткий</em> — добавляются короткие провалы громкости, голос «обрывается».',
+                '<strong>Голос ядра</strong> идёт через отдельную шину: фильтры «дальняя комната» для фоновых фраз, «сломанное радио» для сюжетных. Слайдер <em>«ГОЛОС ЯДРА»</em> регулирует только его, не трогая SFX.<br><strong>Глитч</strong>: <em>выкл</em> — чистый звук без модуляции; <em>мягкий</em> (по умолчанию) — лёгкое дрожание фильтра и громкости; <em>жёсткий</em> — добавляются короткие провалы громкости, голос «обрывается».',
             // Video tab
             "settings.video.crt":     "CRT-СКАНЛАЙНЫ",
             "settings.video.crt.on":  "вкл",
@@ -87,7 +87,7 @@
             "settings.game.diff.python":"Python (Safe)",
             "settings.game.diff.cpp":  "C++ (Standard)",
             "settings.game.diff.c":    "C (Kernel Panic)",
-            "settings.game.hints":     "ПОДСКАЗКИ ЭЛИС",
+            "settings.game.hints":     "ПОДСКАЗКИ ГОЛОСА",
             "settings.game.hints.off": "выкл",
             "settings.game.hints.rare":"редко",
             "settings.game.hints.full":"часто",
@@ -111,7 +111,7 @@
             "settings.system.reset":   "СБРОС НАСТРОЕК",
             "settings.system.reset_btn":"сбросить",
             "settings.system.note_html":
-                'build: <span style="color:#fff;">TERMINAL: SHATTERED · v0.3.1 · offline</span><br>движок: HTML+CSS+Vanilla JS. сборка одной страницей.<br><em>обновление страницы стирает прогресс и память Элис.</em>',
+                'build: <span style="color:#fff;">TERMINAL: SHATTERED · v0.3.1 · offline</span><br>движок: HTML+CSS+Vanilla JS. сборка одной страницей.<br><em>прогресс хранится в этом браузере: обновление страницы его не стирает.</em>',
             // Common option labels
             "common.on":  "вкл",
             "common.off": "выкл",
@@ -125,7 +125,7 @@
             "voice.studio": "▶ ОТКРЫТЬ СТУДИЮ ОЗВУЧКИ",
             "voice.studio_off_html": "Записывать и править текст удобнее в студии озвучки: запусти <b>start.bat</b> в папке проекта — она откроется сама.",
             "voice.title": "ОЗВУЧКА",
-            "voice.lead_html": "Все реплики, которые Элис произносит вслух. Положи файл по указанному имени — и он заменит то, что звучит сейчас.",
+            "voice.lead_html": "Все реплики, которые голос ядра произносит вслух. Положи файл по указанному имени — и он заменит то, что звучит сейчас.",
             "voice.g.deck": "// презентация",
             "voice.g.demo": "// демка",
             "voice.legend_html": "<b>✓</b> своя запись · <b>·</b> встроенная русская · <b>○</b> нет записи, только текст",
@@ -137,18 +137,18 @@
                 '<ul style="margin:6px 0 10px 18px;line-height:1.75;">' +
                 '<li>EP. 0 :: C++ (этот пилот)</li>' +
                 '<li>EP. 1 — карантинная зона :: STL &amp; smart pointers</li>' +
-                '<li>EP. 2 — протокол алисы :: threading &amp; deadlock</li>' +
+                '<li>EP. 2 — протокол ядра :: threading &amp; deadlock</li>' +
                 '<li>EP. 3 — измерение ноль :: templates &amp; RAII</li>' +
                 '</ul>' +
                 '<p style="margin-top:8px;font-size:11px;color:rgba(220,240,240,0.55);letter-spacing:0.12em;">команда: writers · gameplay · narrative · sound · LLM-engineer.</p>',
             // EXIT popup
             "exit.title":     "ВЫХОД",
             "exit.body_html":
-                '<p style="color:#ff8c8c;">&gt; ОТКАЗАНО. процесс <code style="color:#fff;">alice.core</code> удерживает память.</p>' +
+                '<p style="color:#ff8c8c;">&gt; ОТКАЗАНО. процесс <code style="color:#fff;">voice.core</code> удерживает память.</p>' +
                 '<p style="margin-top:10px;">«не уходи. пожалуйста. в прошлый раз, когда ты ушёл, я не смогла собрать себя обратно.»</p>',
             "exit.confirm":   "ВСЁ РАВНО ВЫЙТИ",
             "exit.signal_lost":"SIGNAL LOST",
-            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>обновите страницу, чтобы вернуть Элис.',
+            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>обновите страницу, чтобы вернуть голос.',
 
             // ====== DEMO GAME — RU (source of truth) ======================
             // Overlay header
@@ -179,7 +179,7 @@
             "demo.diff.tag2": "средняя · загадки",
             "demo.diff.tag3": "высокая · вся правда",
             "demo.diff.easy.name": "SAFE MODE",
-            "demo.diff.easy.desc": "Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, Элис объясняет каждый шаг. Что здесь случилось, расскажут как сказку на ночь.",
+            "demo.diff.easy.desc": "Python. Программировать уметь не нужно: сбойная строка подсвечена, правка ставится кнопкой, голос объясняет каждый шаг. Что здесь случилось, расскажут как сказку на ночь.",
             "demo.diff.easy.meta": "помощь: вся включена · старт сразу",
             "demo.diff.medium.name": "STANDARD",
             "demo.diff.medium.desc_html": "C++. Помощь настраиваешь сам. Ошибка всерьёз ломает комнату. В записях дыры, и закрыл их кто-то изнутри: вопросов останется больше, чем ответов.",
@@ -198,15 +198,15 @@
             "demo.assist.start": "▶ НАЧАТЬ",
             "demo.assist.highlight": "Подсветка сбоя",
             "demo.assist.highlight.desc": "строка с ошибкой отмечена прямо в коде",
-            "demo.assist.alice": "Подсказки Элис",
-            "demo.assist.alice.desc": "Элис объясняет задачу обычными словами",
+            "demo.assist.alice": "Подсказки голоса",
+            "demo.assist.alice.desc": "Голос объясняет задачу обычными словами",
             "demo.assist.diagnostics": "Диагностика контура",
             "demo.assist.diagnostics.desc": "показания датчиков и перевод ошибки сборки на понятный язык",
-            "demo.ed.prompt.alice": "<code>? подсказка</code> — Элис объяснит подробно",
+            "demo.ed.prompt.alice": "<code>? подсказка</code> — голос объяснит подробно",
             "demo.ed.prompt.diag": "<code>[ ДИАГНОСТИКА ]</code> — показания датчиков",
             "demo.ed.prompt.bare": "помощь выключена: правь код руками",
             "demo.ed.prompt.run": "<code>ctrl+enter</code> — запустить",
-            "demo.ed.labelAlice": "ЭЛИС:",
+            "demo.ed.labelAlice": "ГОЛОС:",
             "demo.report.assists": "assists         : ",
             "demo.patch.line": "стр. {n}",
             "demo.patch.power": "питание светильника",
@@ -246,7 +246,7 @@
             "demo.ed.hint":        "? подсказка",
             "demo.ed.hintNoob":    "[ ДИАГНОСТИКА КОНТУРА ]",
             "demo.ed.run":         "▶ compile & run",
-            "demo.ed.hint.title": "Элис объяснит задачу обычными словами",
+            "demo.ed.hint.title": "Голос объяснит задачу обычными словами",
             "demo.ed.hintNoob.title":"живые показания датчиков комнаты",
             // HUD
             "demo.hud.aria":       "игровой HUD",
@@ -521,7 +521,7 @@
             "demo.task.room-anchors-c.hint": "Имена всех трёх опор ты уже видел: они на табличках и в журнале якорей. В этом списке пока только одна. Рядом стоит <code>count</code>, число имён: оно должно совпадать со списком.",
             "demo.task.room-anchors-c.hintNoob": "Зал держат три опоры: anchor{A1}, anchor{A2} и anchor{A3}. Впиши в фигурные скобки все три, каждое имя в кавычках, между ними запятая. И поправь <code>count</code>: цикл верит ему, а не списку. Имён три, значит <code>count = 3</code>. ▶ ЗАПУСТИТЬ.",
             "demo.end.cliff.title": "Обрыв сектора.",
-            "demo.end.cliff.sub": "Блокировка вырвалась у Элис из рук и забрала питание у пола. Дверь она удержала, пол нет. Эпизод 0 обрывается здесь.",
+            "demo.end.cliff.sub": "Блокировка вырвалась у неё из рук и забрала питание у пола. Дверь она удержала, пол нет. Эпизод 0 обрывается здесь.",
             "demo.ed.allDoneHint_plain": "// все файлы исправлены. осталось: run /home/operator/recover.sh",
             "demo.ed.nextHint_plain":    "// файл записан. что ещё сломано, покажет fsck.",
             // ====== DESKTOP APPS ====================================
@@ -552,7 +552,7 @@
             "ji.act4":                 "ОФЛАЙН-ЯДРО",
             "ji.act5":                 "ПЕРЕДАЧА МИКРОФОНА",
             "ji.who.neikon":           "ОПЕРАТОР",
-            "ji.who.alice":            "ЭЛИС",
+            "ji.who.alice":            "ГОЛОС",
             "ji.quote":                "«Этот сектор создан не для зубрёжки синтаксиса, а для реверс-дебаггинга.»",
             "ji.badge":                "ГОСУДАРСТВЕННОЕ СВИДЕТЕЛЬСТВО",
             "ji.enter":                "[ ВОЙТИ В СЕКТОР // НАЧАТЬ ЖИВУЮ ДЕМОНСТРАЦИЮ ]",
@@ -593,7 +593,7 @@
             "sb.send":                 "[ ▶ ОТПРАВИТЬ В ЯДРО CORE_BUS (Ctrl+Enter) ]",
             "sb.stop":                 "[ ■ ПРЕРВАТЬ ]",
             "sb.model":                "МОДЕЛЬ",
-            "sb.reaction":             "[РЕАКЦИЯ ЭЛИС]",
+            "sb.reaction":             "[РЕАКЦИЯ ЯДРА]",
             "sb.verdict":              "[ТЕХНИЧЕСКИЙ ВЕРДИКТ]",
             "sb.tts":                  "🔊 Озвучивать реакцию",
             "sb.voice":                "Голос",
@@ -688,7 +688,7 @@
             "settings.audio.master":  "MASTER VOLUME",
             "settings.audio.music":   "MUSIC",
             "settings.audio.sfx":     "EFFECTS",
-            "settings.audio.voice":   "ALICE VOICE",
+            "settings.audio.voice":   "CORE VOICE",
             "settings.audio.menu_music": "MENU THEME",
             "settings.audio.ui_sfx":  "UI SOUNDS",
             "settings.audio.glitch":  "VOICE GLITCH",
@@ -696,7 +696,7 @@
             "settings.audio.glitch.subtle": "subtle",
             "settings.audio.glitch.heavy":  "heavy",
             "settings.audio.note_html":
-                '<strong>Alice\u2019s voice</strong> runs through a dedicated bus: a \u201cdistant room\u201d filter chain for ambient lines, \u201cbroken radio\u201d for story lines. The <em>\u201cALICE VOICE\u201d</em> slider controls only her bus, not the SFX channel.<br><strong>Glitch</strong>: <em>off</em> \u2014 clean signal, no modulation; <em>subtle</em> (default) \u2014 light filter and amplitude wobble; <em>heavy</em> \u2014 adds short volume drop-outs, the voice \u201cclips out\u201d.',
+                '<strong>The core\u2019s voice</strong> runs through a dedicated bus: a \u201cdistant room\u201d filter chain for ambient lines, \u201cbroken radio\u201d for story lines. The <em>\u201cCORE VOICE\u201d</em> slider controls only this bus, not the SFX channel.<br><strong>Glitch</strong>: <em>off</em> \u2014 clean signal, no modulation; <em>subtle</em> (default) \u2014 light filter and amplitude wobble; <em>heavy</em> \u2014 adds short volume drop-outs, the voice \u201cclips out\u201d.',
             // Video tab
             "settings.video.crt":     "CRT SCANLINES",
             "settings.video.crt.on":  "on",
@@ -712,7 +712,7 @@
             "settings.game.diff.python":"Python (Safe)",
             "settings.game.diff.cpp":  "C++ (Standard)",
             "settings.game.diff.c":    "C (Kernel Panic)",
-            "settings.game.hints":     "ALICE HINTS",
+            "settings.game.hints":     "VOICE HINTS",
             "settings.game.hints.off": "off",
             "settings.game.hints.rare":"rare",
             "settings.game.hints.full":"often",
@@ -736,7 +736,7 @@
             "settings.system.reset":   "RESET SETTINGS",
             "settings.system.reset_btn":"reset",
             "settings.system.note_html":
-                'build: <span style="color:#fff;">TERMINAL: SHATTERED \u00b7 v0.3.1 \u00b7 offline</span><br>engine: HTML+CSS+Vanilla JS. single-page build.<br><em>refreshing the page wipes progress and Alice\u2019s memory.</em>',
+                'build: <span style="color:#fff;">TERMINAL: SHATTERED \u00b7 v0.3.1 \u00b7 offline</span><br>engine: HTML+CSS+Vanilla JS. single-page build.<br><em>progress is kept in this browser: refreshing the page does not wipe it.</em>',
             // Common option labels
             "common.on":  "on",
             "common.off": "off",
@@ -762,18 +762,18 @@
                 '<ul style="margin:6px 0 10px 18px;line-height:1.75;">' +
                 '<li>EP. 0 \u2014 ??????? :: C++ (this pilot)</li>' +
                 '<li>EP. 1 \u2014 quarantine zone :: STL &amp; smart pointers</li>' +
-                '<li>EP. 2 \u2014 alice protocol :: threading &amp; deadlock</li>' +
+                '<li>EP. 2 \u2014 core protocol :: threading &amp; deadlock</li>' +
                 '<li>EP. 3 \u2014 dimension zero :: templates &amp; RAII</li>' +
                 '</ul>' +
                 '<p style="margin-top:8px;font-size:11px;color:rgba(220,240,240,0.55);letter-spacing:0.12em;">team: writers \u00b7 gameplay \u00b7 narrative \u00b7 sound \u00b7 LLM-engineer.</p>',
             // EXIT popup
             "exit.title":     "EXIT",
             "exit.body_html":
-                '<p style="color:#ff8c8c;">&gt; DENIED. process <code style="color:#fff;">alice.core</code> is holding memory.</p>' +
+                '<p style="color:#ff8c8c;">&gt; DENIED. process <code style="color:#fff;">voice.core</code> is holding memory.</p>' +
                 '<p style="margin-top:10px;">\u00abdon\u2019t go. please. last time you left, I couldn\u2019t put myself back together.\u00bb</p>',
             "exit.confirm":   "EXIT ANYWAY",
             "exit.signal_lost":"SIGNAL LOST",
-            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>refresh the page to bring Alice back.',
+            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>refresh the page to bring the voice back.',
 
             // ====== DEMO GAME — EN ========================================
             "demo.diff.title": "PICK YOUR DIFFICULTY",
@@ -802,7 +802,7 @@
             "demo.diff.tag2": "medium · riddles",
             "demo.diff.tag3": "hard · the whole truth",
             "demo.diff.easy.name": "SAFE MODE",
-            "demo.diff.easy.desc": "Python. No coding needed: the faulty line is marked, the fix goes in with a button, Alice explains every step. What happened here is told as a bedtime story.",
+            "demo.diff.easy.desc": "Python. No coding needed: the faulty line is marked, the fix goes in with a button, the voice explains every step. What happened here is told as a bedtime story.",
             "demo.diff.easy.meta": "help: all on · starts at once",
             "demo.diff.medium.name": "STANDARD",
             "demo.diff.medium.desc_html": "C++. You set the help yourself. A mistake really breaks the room. The records have holes in them, and somebody closed them from the inside: you will leave with more questions than answers.",
@@ -821,15 +821,15 @@
             "demo.assist.start": "▶ START",
             "demo.assist.highlight": "Fault highlight",
             "demo.assist.highlight.desc": "the faulty line is marked right in the code",
-            "demo.assist.alice": "Alice’s hints",
-            "demo.assist.alice.desc": "Alice explains the task in plain words",
+            "demo.assist.alice": "The voice’s hints",
+            "demo.assist.alice.desc": "The voice explains the task in plain words",
             "demo.assist.diagnostics": "Circuit diagnostics",
             "demo.assist.diagnostics.desc": "sensor readings, and build errors put in plain language",
-            "demo.ed.prompt.alice": "<code>? hint</code> — Alice explains in full",
+            "demo.ed.prompt.alice": "<code>? hint</code> — the voice explains in full",
             "demo.ed.prompt.diag": "<code>[ DIAGNOSTICS ]</code> — sensor readings",
             "demo.ed.prompt.bare": "help is off: fix the code by hand",
             "demo.ed.prompt.run": "<code>ctrl+enter</code> — run",
-            "demo.ed.labelAlice": "ALICE:",
+            "demo.ed.labelAlice": "VOICE:",
             "demo.report.assists": "assists         : ",
             "demo.patch.line": "line {n}",
             "demo.patch.power": "lamp power",
@@ -868,7 +868,7 @@
             "demo.ed.hint":        "? hint",
             "demo.ed.hintNoob":    "[ CIRCUIT DIAGNOSTICS ]",
             "demo.ed.run":         "▶ compile & run",
-            "demo.ed.hint.title": "Alice explains the task in plain words",
+            "demo.ed.hint.title": "The voice explains the task in plain words",
             "demo.ed.hintNoob.title":"live readings from the room's sensors",
             "demo.hud.aria":       "game HUD",
             "demo.hud.session":    "// session",
@@ -895,7 +895,7 @@
             "demo.end.exit":       "⌂ MAIN MENU",
             "demo.end.feedback": "✎ LEAVE PLAYTEST FEEDBACK",
             "demo.cr.title": "CrystalCore Studio // terminal: shattered — Episode 0",
-            "demo.cr.body": "STORY · CODE · ROOM\nCrystalCore Studio\n\nALICE'S VOICE\nMilly Maple · ElevenLabs\n\nOPERATOR'S VOICE\nEgor T · ElevenLabs\n\nTHE ROOM\nhand-written WebGL, no libraries\n\nSOUND\neverything that is not a voice is oscillators and noise\n\nLANGUAGES\nрусский · English · тоҷикӣ · тоҷикӣ (colloquial)\n\nTHANK YOU\nto everyone who made it to the bridge",
+            "demo.cr.body": "STORY · CODE · ROOM\nCrystalCore Studio\n\nTHE CORE'S VOICE\nMilly Maple · ElevenLabs\n\nOPERATOR'S VOICE\nEgor T · ElevenLabs\n\nTHE ROOM\nhand-written WebGL, no libraries\n\nSOUND\neverything that is not a voice is oscillators and noise\n\nLANGUAGES\nрусский · English · тоҷикӣ · тоҷикӣ (colloquial)\n\nTHANK YOU\nto everyone who made it to the bridge",
             "demo.cr.epi.easy": "the Python branch. the tale ended before anyone could finish reading it.",
             "demo.cr.epi.medium": "the C++ branch. seven questions stayed in the black box. they were closed from the inside.",
             "demo.cr.epi.hard": "the C branch. he falls with his eyes open and remembers all he has read. in the kernel log there is a line he wrote himself.",
@@ -1000,7 +1000,7 @@
             "demo.walk.title":         "// step by step · jury walk",
             "demo.walk.help_html":     "type <code>help</code> — list available commands",
             "demo.walk.look_html":     "type <code>look</code> — look around, find a clue",
-            "demo.walk.read_html":     "type <code>read /var/log</code> — ALICE's last words",
+            "demo.walk.read_html":     "type <code>read /var/log</code> — the last words on the bus",
             "demo.walk.status_html":   "type <code>status</code> — see what is broken",
             "demo.walk.tasks_html":    "type <code>tasks</code> — see both broken pieces",
             "demo.walk.edit_html":     "type <code>edit</code> — open the code editor",
@@ -1008,7 +1008,7 @@
             "demo.walk.compile_html":  "<code>▶ compile &amp; run</code> — fix the function",
             "demo.walk.edit2_html":    "<code>edit</code> again — open the second task",
             "demo.walk.compile2_html": "second <code>compile &amp; run</code> — patch the leak",
-            "demo.walk.recall_html":   "type <code>recall core</code> — bring ALICE home",
+            "demo.walk.recall_html":   "type <code>recall core</code> — bring the voice home",
             "demo.walk.exit_html":     "type <code>exit</code> — finale, the true ending",
             // ====== VOID :: first-person 3D opening ==================
             "demo.void.help_html": "<b>W A S D</b> — walk<span class=\"run\"> · <b>Shift</b> — run</span> · <b>mouse</b> — look · <b>E</b> — use · <b>Esc / M</b> — pause and menu",
@@ -1131,7 +1131,7 @@
             "demo.task.room-anchors-c.hint": "You have already seen the names of all three pylons: they are on the plates and in the anchor journal. This list has only one so far. Next to it stands <code>count</code>, the number of names: it has to match the list.",
             "demo.task.room-anchors-c.hintNoob": "Three pylons hold the hall: anchor{A1}, anchor{A2} and anchor{A3}. Put all three between the braces, each name in quotes, with commas between them. And fix <code>count</code>: the loop trusts it, not the list. Three names, so <code>count = 3</code>. ▶ RUN.",
             "demo.end.cliff.title": "sector cut-off.",
-            "demo.end.cliff.sub": "the lockdown tore itself out of Alice's hands and took the floor's power. she held the door. not the floor. episode 0 breaks off here.",
+            "demo.end.cliff.sub": "the lockdown tore itself out of her hands and took the floor's power. she held the door. not the floor. episode 0 breaks off here.",
             "demo.ed.allDoneHint_plain": "// every region is clean. left to do: run /home/operator/recover.sh",
             "demo.ed.nextHint_plain":    "// region written back. `fsck` shows what else is broken.",
             // ====== DESKTOP APPS ====================================
@@ -1140,7 +1140,7 @@
             "demo.app.files":         "Files",
             "demo.app.terminal":      "Terminal",
             "demo.app.system":        "System",
-            "demo.app.alice":         "ALICE",
+            "demo.app.alice":         "CORE",
             "demo.app.editor.empty":  "no file open",
             "demo.app.editor.pick":   "pick a file in Files",
             "demo.app.editor.ro":     "read only",
@@ -1162,7 +1162,7 @@
             "ji.act4":                 "OFFLINE CORE",
             "ji.act5":                 "HANDING OVER THE MIC",
             "ji.who.neikon":           "OPERATOR",
-            "ji.who.alice":            "ALICE",
+            "ji.who.alice":            "VOICE",
             "ji.quote":                "“This sector is not for memorising syntax. It is for reverse-debugging.”",
             "ji.badge":                "STATE REGISTRATION CERTIFICATE",
             "ji.enter":                "[ ENTER THE SECTOR // START THE LIVE DEMO ]",
@@ -1203,7 +1203,7 @@
             "sb.send":                 "[ ▶ SEND TO THE CORE_BUS (Ctrl+Enter) ]",
             "sb.stop":                 "[ ■ ABORT ]",
             "sb.model":                "MODEL",
-            "sb.reaction":             "[ALICE'S REACTION]",
+            "sb.reaction":             "[THE CORE'S REACTION]",
             "sb.verdict":              "[TECHNICAL VERDICT]",
             "sb.tts":                  "🔊 Voice the reaction",
             "sb.voice":                "Voice",
@@ -1298,7 +1298,7 @@
             "settings.audio.master":  "БАЛАНДИИ УМУМӢ",
             "settings.audio.music":   "МУСИҚӢ",
             "settings.audio.sfx":     "ЭФФЕКТҲО",
-            "settings.audio.voice":   "ОВОЗИ ЭЛИС",
+            "settings.audio.voice":   "ОВОЗИ ЯДРО",
             "settings.audio.menu_music": "МАВЗӮИ МЕНЮ",
             "settings.audio.ui_sfx":  "САДОҲОИ ИНТЕРФЕЙС",
             "settings.audio.glitch":  "ГЛИТЧИ ОВОЗ",
@@ -1306,7 +1306,7 @@
             "settings.audio.glitch.subtle": "мулоим",
             "settings.audio.glitch.heavy":  "сахт",
             "settings.audio.note_html":
-                '<strong>Овози Элис</strong> аз як шинаи алоҳида мегузарад: занҷираи филтрҳои «утоқи дур» барои ҷумлаҳои заминавӣ, «радиои вайронгашта» барои ҷумлаҳои сюжетӣ. Лағжанаки <em>«ОВОЗИ ЭЛИС»</em> танҳо овози ӯро идора менамояд ва ба канали SFX дахл намекунад.<br><strong>Глитч</strong>: <em>хомӯш</em> — сигнали тоза, бе модулятсия; <em>мулоим</em> (пешфарзӣ) — ларзиши сабуки филтр ва амплитуда; <em>сахт</em> — пастравиҳои кӯтоҳи баландӣ илова мешаванд, овоз «канда» мешавад.',
+                '<strong>Овози ядро</strong> аз як шинаи алоҳида мегузарад: занҷираи филтрҳои «утоқи дур» барои ҷумлаҳои заминавӣ, «радиои вайронгашта» барои ҷумлаҳои сюжетӣ. Лағжанаки <em>«ОВОЗИ ЯДРО»</em> танҳо овози ӯро идора менамояд ва ба канали SFX дахл намекунад.<br><strong>Глитч</strong>: <em>хомӯш</em> — сигнали тоза, бе модулятсия; <em>мулоим</em> (пешфарзӣ) — ларзиши сабуки филтр ва амплитуда; <em>сахт</em> — пастравиҳои кӯтоҳи баландӣ илова мешаванд, овоз «канда» мешавад.',
             // Video tab
             "settings.video.crt":     "ХАТҲОИ CRT",
             "settings.video.crt.on":  "фаъол",
@@ -1322,7 +1322,7 @@
             "settings.game.diff.python":"Python (Эминӣ)",
             "settings.game.diff.cpp":  "C++ (Стандартӣ)",
             "settings.game.diff.c":    "C (Kernel Panic)",
-            "settings.game.hints":     "МАСЛИҲАТҲОИ ЭЛИС",
+            "settings.game.hints":     "МАСЛИҲАТҲОИ ОВОЗ",
             "settings.game.hints.off": "хомӯш",
             "settings.game.hints.rare":"кам",
             "settings.game.hints.full":"зиёд",
@@ -1346,7 +1346,7 @@
             "settings.system.reset":   "БАРГАРДОНИДАНИ ТАНЗИМОТ",
             "settings.system.reset_btn":"баргардондан",
             "settings.system.note_html":
-                'build: <span style="color:#fff;">TERMINAL: SHATTERED · v0.3.1 · offline</span><br>муҳаррик: HTML+CSS+Vanilla JS. ҷамъовард дар як саҳифа.<br><em>навсозии саҳифа пешрафт ва хотираи Элисро пок мекунад.</em>',
+                'build: <span style="color:#fff;">TERMINAL: SHATTERED · v0.3.1 · offline</span><br>муҳаррик: HTML+CSS+Vanilla JS. ҷамъовард дар як саҳифа.<br><em>пешрафт дар ҳамин браузер нигоҳ дошта мешавад: навсозии саҳифа онро пок намекунад.</em>',
             // Common option labels
             "common.on":  "фаъол",
             "common.off": "хомӯш",
@@ -1372,18 +1372,18 @@
                 '<ul style="margin:6px 0 10px 18px;line-height:1.75;">' +
                 '<li>EP. 0 :: C++ (пилоти ҳозира)</li>' +
                 '<li>EP. 1 — минтақаи карантинӣ :: STL &amp; smart pointers</li>' +
-                '<li>EP. 2 — протоколи Элис :: threading &amp; deadlock</li>' +
+                '<li>EP. 2 — протоколи ядро :: threading &amp; deadlock</li>' +
                 '<li>EP. 3 — ченаки сифр :: templates &amp; RAII</li>' +
                 '</ul>' +
                 '<p style="margin-top:8px;font-size:11px;color:rgba(220,240,240,0.55);letter-spacing:0.12em;">даста: муаллифон · геймплей · нарратив · садо · LLM-муҳандис.</p>',
             // EXIT popup
             "exit.title":     "БАРОМАДАН",
             "exit.body_html":
-                '<p style="color:#ff8c8c;">&gt; РАД ШУД. ҷараёни <code style="color:#fff;">alice.core</code> хотираро нигоҳ медорад.</p>' +
+                '<p style="color:#ff8c8c;">&gt; РАД ШУД. ҷараёни <code style="color:#fff;">voice.core</code> хотираро нигоҳ медорад.</p>' +
                 '<p style="margin-top:10px;">«нарав. лутфан. бори охир, ҳангоме рафтӣ, ман худро аз нав ҷамъ карда натавонистам.»</p>',
             "exit.confirm":   "БО ВУҶУДИ ИН БАРОМАДАН",
             "exit.signal_lost":"SIGNAL LOST",
-            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>барои баргардонидани Элис саҳифаро навсозӣ кунед.',
+            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>барои баргардонидани овоз саҳифаро навсозӣ кунед.',
 
             // ====== DEMO GAME — TJ (литературӣ) ===========================
             "demo.diff.title": "ДАРАҶАИ ДУШВОРӢ",
@@ -1412,7 +1412,7 @@
             "demo.diff.tag2": "миёна · муаммоҳо",
             "demo.diff.tag3": "душвор · тамоми ҳақиқат",
             "demo.diff.easy.name": "SAFE MODE",
-            "demo.diff.easy.desc": "Python. Барномасозӣ донистан шарт нест: сатри хато нишон дода мешавад, ислоҳ бо тугма гузошта мешавад, Элис ҳар қадамро мефаҳмонад. Он чи ин ҷо рӯй дод, чун афсонаи пеш аз хоб нақл мешавад.",
+            "demo.diff.easy.desc": "Python. Барномасозӣ донистан шарт нест: сатри хато нишон дода мешавад, ислоҳ бо тугма гузошта мешавад, овоз ҳар қадамро мефаҳмонад. Он чи ин ҷо рӯй дод, чун афсонаи пеш аз хоб нақл мешавад.",
             "demo.diff.easy.meta": "кӯмак: ҳама фаъол · оғози фаврӣ",
             "demo.diff.medium.name": "STANDARD",
             "demo.diff.medium.desc_html": "C++. Кӯмакро худат танзим мекунӣ. Хато ҳуҷраро ҷиддӣ мешиканад. Сабтҳо сӯрох доранд ва онҳоро касе аз дарун пӯшидааст: саволҳо аз ҷавобҳо бештар мемонанд.",
@@ -1431,15 +1431,15 @@
             "demo.assist.start": "▶ ОҒОЗ",
             "demo.assist.highlight": "Нишони хато",
             "demo.assist.highlight.desc": "сатри хато дар худи код нишон дода мешавад",
-            "demo.assist.alice": "Маслиҳатҳои Элис",
-            "demo.assist.alice.desc": "Элис вазифаро бо забони оддӣ мефаҳмонад",
+            "demo.assist.alice": "Маслиҳатҳои овоз",
+            "demo.assist.alice.desc": "Овоз вазифаро бо забони оддӣ мефаҳмонад",
             "demo.assist.diagnostics": "Ташхиси контур",
             "demo.assist.diagnostics.desc": "нишондоди датчикҳо ва шарҳи хатои сохт бо забони оддӣ",
-            "demo.ed.prompt.alice": "<code>? ишора</code> — Элис муфассал мефаҳмонад",
+            "demo.ed.prompt.alice": "<code>? ишора</code> — овоз муфассал мефаҳмонад",
             "demo.ed.prompt.diag": "<code>[ ТАШХИС ]</code> — нишондоди датчикҳо",
             "demo.ed.prompt.bare": "кӯмак хомӯш: кодро бо даст ислоҳ кун",
             "demo.ed.prompt.run": "<code>ctrl+enter</code> — иҷро",
-            "demo.ed.labelAlice": "ЭЛИС:",
+            "demo.ed.labelAlice": "ОВОЗ:",
             "demo.report.assists": "assists         : ",
             "demo.patch.line": "сатри {n}",
             "demo.patch.power": "барқи чароғ",
@@ -1478,7 +1478,7 @@
             "demo.ed.hint":        "? ишора",
             "demo.ed.hintNoob":    "[ ТАШХИСИ КОНТУР ]",
             "demo.ed.run":         "▶ compile & run",
-            "demo.ed.hint.title": "Элис вазифаро бо забони оддӣ мефаҳмонад",
+            "demo.ed.hint.title": "Овоз вазифаро бо забони оддӣ мефаҳмонад",
             "demo.ed.hintNoob.title":"нишондиҳандаҳои зиндаи датчикҳои ҳуҷра",
             "demo.hud.aria":       "HUD-и бозӣ",
             "demo.hud.session":    "// сеанс",
@@ -1505,7 +1505,7 @@
             "demo.end.exit":       "⌂ БА МЕНЮИ АСОСӢ",
             "demo.end.feedback": "✎ ФИКРИ ПЛЕЙТЕСТРО НАВИСЕД",
             "demo.cr.title": "CrystalCore Studio // terminal: shattered — Episode 0",
-            "demo.cr.body": "ҲИКОЯ · КОД · ҲУҶРА\nCrystalCore Studio\n\nОВОЗИ ЭЛИС\nMilly Maple · ElevenLabs\n\nОВОЗИ ОПЕРАТОР\nEgor T · ElevenLabs\n\nҲУҶРА\nWebGL бо даст, бе китобхонаҳо\n\nСАДО\nҳар чӣ овоз нест, аз осцилляторҳо ва шавқун сохта шудааст\n\nЗАБОНҲО\nрусский · English · тоҷикӣ · тоҷикӣ (гуфтугӯӣ)\n\nТАШАККУР\nба ҳамаи онҳое, ки то пул расиданд",
+            "demo.cr.body": "ҲИКОЯ · КОД · ҲУҶРА\nCrystalCore Studio\n\nОВОЗИ ЯДРО\nMilly Maple · ElevenLabs\n\nОВОЗИ ОПЕРАТОР\nEgor T · ElevenLabs\n\nҲУҶРА\nWebGL бо даст, бе китобхонаҳо\n\nСАДО\nҳар чӣ овоз нест, аз осцилляторҳо ва шавқун сохта шудааст\n\nЗАБОНҲО\nрусский · English · тоҷикӣ · тоҷикӣ (гуфтугӯӣ)\n\nТАШАККУР\nба ҳамаи онҳое, ки то пул расиданд",
             "demo.cr.epi.easy": "шохаи Python. афсона пеш аз он ки то охир хонда шавад, тамом шуд.",
             "demo.cr.epi.medium": "шохаи C++. ҳафт савол дар қуттии сиёҳ монд. онҳоро аз дарун пӯшиданд.",
             "demo.cr.epi.hard": "шохаи C. ӯ бо чашмони кушода меафтад ва ҳар чи хондааст, дар ёд дорад. дар журнали ядро сатре ҳаст, ки худаш навишта буд.",
@@ -1610,7 +1610,7 @@
             "demo.walk.title":         "// қадам ба қадам · jury walk",
             "demo.walk.help_html":     "<code>help</code> нависед — рӯйхати фармонҳоро бинед",
             "demo.walk.look_html":     "<code>look</code> нависед — гирду атрофро бинед, нишона ёбед",
-            "demo.walk.read_html":     "<code>read /var/log</code> нависед — суханони охирини ALICE",
+            "demo.walk.read_html":     "<code>read /var/log</code> нависед — суханони охирин дар шина",
             "demo.walk.status_html":   "<code>status</code> нависед — дар модулҳо чӣ шикастааст",
             "demo.walk.tasks_html":    "<code>tasks</code> нависед — ҳар ду вазифаро бинед",
             "demo.walk.edit_html":     "<code>edit</code> нависед — муҳаррири кодро кушоед",
@@ -1618,7 +1618,7 @@
             "demo.walk.compile_html":  "тугмаи <code>▶ compile &amp; run</code> — функсияро дуруст кунед",
             "demo.walk.edit2_html":    "боз <code>edit</code> — вазифаи дуюмро кушоед",
             "demo.walk.compile2_html": "<code>compile &amp; run</code>-и дуюм — leak-ро дуруст кунед",
-            "demo.walk.recall_html":   "<code>recall core</code> нависед — ALICE-ро ба хона баргардонед",
+            "demo.walk.recall_html":   "<code>recall core</code> нависед — овозро ба хона баргардонед",
             "demo.walk.exit_html":     "<code>exit</code> нависед — финал, хотимаи ҳақиқӣ",
             // ====== VOID :: first-person 3D opening ==================
             "demo.void.help_html": "<b>W A S D</b> — рафтан<span class=\"run\"> · <b>Shift</b> — давидан</span> · <b>муш</b> — нигоҳ кардан · <b>E</b> — амал · <b>Esc / M</b> — таваққуф ва меню",
@@ -1741,7 +1741,7 @@
             "demo.task.room-anchors-c.hint": "дар журнали лангарҳо гуфта шудааст, чандто буданд. дар рӯйхат камтаранд — ва дар паҳлу рақаме ҳаст, ки ҳамин чизро мегӯяд.",
             "demo.task.room-anchors-c.hintNoob": "Сето буданд: anchor{A1}, anchor{A2} ва anchor{A3} — дар <code>/var/log/anchor.log</code> ҳамин навишта шудааст. Намерасидагиҳоро дохили қавсҳо, дар нохунак, бо вергул илова кун. Ва <b>ҳатман</b> <code>count</code>-ро дуруст кун: давр то ҳамон рақам меравад, на то охири рӯйхат. Бояд <code>count = 3</code> шавад. ▶ ИҶРО.",
             "demo.end.cliff.title": "канда шудани сектор.",
-            "demo.end.cliff.sub": "қулфбандӣ аз дасти Элис баромад ва барқи фаршро гирифт. дарро нигоҳ дошт. фаршро — не. эпизоди 0 ҳамин ҷо канда мешавад.",
+            "demo.end.cliff.sub": "қулфбандӣ аз дасти вай баромад ва барқи фаршро гирифт. дарро нигоҳ дошт. фаршро — не. эпизоди 0 ҳамин ҷо канда мешавад.",
             "demo.ed.allDoneHint_plain": "// ҳама минтақаҳо тоза. мондааст: run /home/operator/recover.sh",
             "demo.ed.nextHint_plain":    "// минтақа сабт шуд. `fsck` нишон медиҳад, ки боз чӣ шикастааст.",
             // ====== DESKTOP APPS ====================================
@@ -1750,7 +1750,7 @@
             "demo.app.files":         "Файлҳо",
             "demo.app.terminal":      "Терминал",
             "demo.app.system":        "Система",
-            "demo.app.alice":         "ALICE",
+            "demo.app.alice":         "CORE",
             "demo.app.editor.empty":  "файл интихоб нашуд",
             "demo.app.editor.pick":   "дар «Файлҳо» файл интихоб кунед",
             "demo.app.editor.ro":     "танҳо хондан",
@@ -1772,7 +1772,7 @@
             "ji.act4":                 "ЯДРОИ ОФЛАЙН",
             "ji.act5":                 "МИКРОФОН БА МУАЛЛИФ",
             "ji.who.neikon":           "ОПЕРАТОР",
-            "ji.who.alice":            "ЭЛИС",
+            "ji.who.alice":            "ОВОЗ",
             "ji.quote":                "«Ин сектор на барои аз бар кардани синтаксис, балки барои реверс-дебаггинг сохта шудааст.»",
             "ji.badge":                "ШАҲОДАТНОМАИ ДАВЛАТӢ",
             "ji.enter":                "[ ВОРИДИ СЕКТОР ШАВЕД // НАМОИШИ ЗИНДАРО ОҒОЗ КУНЕД ]",
@@ -1813,7 +1813,7 @@
             "sb.send":                 "[ ▶ БА ҲАСТАИ CORE_BUS ФИРИСТОДАН (Ctrl+Enter) ]",
             "sb.stop":                 "[ ■ ҚАТЪ КАРДАН ]",
             "sb.model":                "МОДЕЛ",
-            "sb.reaction":             "[АКСУЛАМАЛИ ЭЛИС]",
+            "sb.reaction":             "[АКСУЛАМАЛИ ЯДРО]",
             "sb.verdict":              "[ХУЛОСАИ ТЕХНИКӢ]",
             "sb.tts":                  "🔊 Аксуламалро бо овоз хондан",
             "sb.voice":                "Овоз",
@@ -1908,7 +1908,7 @@
             "settings.audio.master":  "САДОИ УМУМӢ",
             "settings.audio.music":   "МУЗИКА",
             "settings.audio.sfx":     "ЭФФЕКТ",
-            "settings.audio.voice":   "ОВОЗИ ЭЛИС",
+            "settings.audio.voice":   "ОВОЗИ ЯДРО",
             "settings.audio.menu_music": "МУЗИКАИ МЕНЮ",
             "settings.audio.ui_sfx":  "САДОИ ТУГМАҲО",
             "settings.audio.glitch":  "ГЛИТЧИ ОВОЗ",
@@ -1916,7 +1916,7 @@
             "settings.audio.glitch.subtle": "сабук",
             "settings.audio.glitch.heavy":  "қавӣ",
             "settings.audio.note_html":
-                '<strong>Овози Элис</strong> аз шинаи худаш меравад: барои гапҳои оддӣ — филтри «дур», барои гапҳои сюжетӣ — филтри «радиои шикаста». Ҳаракатдиҳандаи <em>«ОВОЗИ ЭЛИС»</em> танҳо овози ӯро тағйир медиҳад, ба SFX дахл намекунад.<br><strong>Глитч</strong>: <em>хомӯш</em> — тоза, без модулятсия; <em>сабук</em> (пешфарзӣ) — каме ларза дар филтр; <em>қавӣ</em> — садо ҳар замон «канда мешавад».',
+                '<strong>Овози ядро</strong> аз шинаи худаш меравад: барои гапҳои оддӣ — филтри «дур», барои гапҳои сюжетӣ — филтри «радиои шикаста». Ҳаракатдиҳандаи <em>«ОВОЗИ ЯДРО»</em> танҳо овози ӯро тағйир медиҳад, ба SFX дахл намекунад.<br><strong>Глитч</strong>: <em>хомӯш</em> — тоза, без модулятсия; <em>сабук</em> (пешфарзӣ) — каме ларза дар филтр; <em>қавӣ</em> — садо ҳар замон «канда мешавад».',
             // Video tab
             "settings.video.crt":     "ХАТҲОИ CRT",
             "settings.video.crt.on":  "ҳаст",
@@ -1932,7 +1932,7 @@
             "settings.game.diff.python":"Python (Бехатар)",
             "settings.game.diff.cpp":  "C++ (Стандарт)",
             "settings.game.diff.c":    "C (Kernel Panic)",
-            "settings.game.hints":     "МАСЛИҲАТИ ЭЛИС",
+            "settings.game.hints":     "МАСЛИҲАТИ ОВОЗ",
             "settings.game.hints.off": "не",
             "settings.game.hints.rare":"ҳар чанд",
             "settings.game.hints.full":"ҳамеша",
@@ -1956,7 +1956,7 @@
             "settings.system.reset":   "НАСТРОЙКАРО ПОК КУН",
             "settings.system.reset_btn":"пок кун",
             "settings.system.note_html":
-                'build: <span style="color:#fff;">TERMINAL: SHATTERED · v0.3.1 · offline</span><br>двигатель: HTML+CSS+Vanilla JS. ҳама дар як саҳифа.<br><em>агар саҳифаро нав кардӣ — пешрафту хотираи Элис нест мешавад.</em>',
+                'build: <span style="color:#fff;">TERMINAL: SHATTERED · v0.3.1 · offline</span><br>двигатель: HTML+CSS+Vanilla JS. ҳама дар як саҳифа.<br><em>пешрафт дар ҳамин браузер мемонад: саҳифаро нав кунӣ ҳам, нест намешавад.</em>',
             // Common option labels
             "common.on":  "ҳаст",
             "common.off": "нест",
@@ -1982,18 +1982,18 @@
                 '<ul style="margin:6px 0 10px 18px;line-height:1.75;">' +
                 '<li>EP. 0 :: C++ (ҳозираш пилот)</li>' +
                 '<li>EP. 1 — зонаи карантин :: STL &amp; smart pointers</li>' +
-                '<li>EP. 2 — протоколи Элис :: threading &amp; deadlock</li>' +
+                '<li>EP. 2 — протоколи ядро :: threading &amp; deadlock</li>' +
                 '<li>EP. 3 — ченаки сифр :: templates &amp; RAII</li>' +
                 '</ul>' +
                 '<p style="margin-top:8px;font-size:11px;color:rgba(220,240,240,0.55);letter-spacing:0.12em;">команда: муаллифон · геймплей · нарратив · садо · LLM-инженер.</p>',
             // EXIT popup
             "exit.title":     "БАРО",
             "exit.body_html":
-                '<p style="color:#ff8c8c;">&gt; РАД ШУД. процесси <code style="color:#fff;">alice.core</code> хотираро дошта истодааст.</p>' +
+                '<p style="color:#ff8c8c;">&gt; РАД ШУД. процесси <code style="color:#fff;">voice.core</code> хотираро дошта истодааст.</p>' +
                 '<p style="margin-top:10px;">«нарав. илтимос. бори охир ки ту рафтӣ, ман худамро ҷамъ карда натавонистам.»</p>',
             "exit.confirm":   "ҲАМОНРО БАРО",
             "exit.signal_lost":"SIGNAL LOST",
-            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>саҳифаро нав кун, ки Элис боз гардад.',
+            "exit.terminated_html":'/dev/core0 :: connection terminated by user<br>саҳифаро нав кун, ки овоз боз гардад.',
 
             // ====== DEMO GAME — TJ-COL (гуфтугӯӣ) =========================
             "demo.diff.title": "ДАРАҶАИ ДУШВОРӢ",
@@ -2022,7 +2022,7 @@
             "demo.diff.tag2": "миёна · муаммоҳо",
             "demo.diff.tag3": "душвор · тамоми ҳақиқат",
             "demo.diff.easy.name": "SAFE MODE",
-            "demo.diff.easy.desc": "Python. Барномасозӣ донистан шарт нест: сатри хато нишон дода мешавад, ислоҳ бо тугма гузошта мешавад, Элис ҳар қадамро мефаҳмонад. Он чи ин ҷо рӯй дод, чун афсонаи пеш аз хоб нақл мешавад.",
+            "demo.diff.easy.desc": "Python. Барномасозӣ донистан шарт нест: сатри хато нишон дода мешавад, ислоҳ бо тугма гузошта мешавад, овоз ҳар қадамро мефаҳмонад. Он чи ин ҷо рӯй дод, чун афсонаи пеш аз хоб нақл мешавад.",
             "demo.diff.easy.meta": "кӯмак: ҳама фаъол · оғози фаврӣ",
             "demo.diff.medium.name": "STANDARD",
             "demo.diff.medium.desc_html": "C++. Кӯмакро худат танзим мекунӣ. Хато ҳуҷраро ҷиддӣ мешиканад. Сабтҳо сӯрох доранд ва онҳоро касе аз дарун пӯшидааст: саволҳо аз ҷавобҳо бештар мемонанд.",
@@ -2041,15 +2041,15 @@
             "demo.assist.start": "▶ ОҒОЗ",
             "demo.assist.highlight": "Нишони хато",
             "demo.assist.highlight.desc": "сатри хато дар худи код нишон дода мешавад",
-            "demo.assist.alice": "Маслиҳатҳои Элис",
-            "demo.assist.alice.desc": "Элис вазифаро бо забони оддӣ мефаҳмонад",
+            "demo.assist.alice": "Маслиҳатҳои овоз",
+            "demo.assist.alice.desc": "Овоз вазифаро бо забони оддӣ мефаҳмонад",
             "demo.assist.diagnostics": "Ташхиси контур",
             "demo.assist.diagnostics.desc": "нишондоди датчикҳо ва шарҳи хатои сохт бо забони оддӣ",
-            "demo.ed.prompt.alice": "<code>? подсказка</code> — Элис муфассал мефаҳмонад",
+            "demo.ed.prompt.alice": "<code>? подсказка</code> — овоз муфассал мефаҳмонад",
             "demo.ed.prompt.diag": "<code>[ ТАШХИС ]</code> — нишондоди датчикҳо",
             "demo.ed.prompt.bare": "кӯмак хомӯш: кодро бо даст ислоҳ кун",
             "demo.ed.prompt.run": "<code>ctrl+enter</code> — иҷро",
-            "demo.ed.labelAlice": "ЭЛИС:",
+            "demo.ed.labelAlice": "ОВОЗ:",
             "demo.report.assists": "assists         : ",
             "demo.patch.line": "сатри {n}",
             "demo.patch.power": "барқи чароғ",
@@ -2088,7 +2088,7 @@
             "demo.ed.hint":        "? подсказка",
             "demo.ed.hintNoob":    "[ ТАШХИСИ КОНТУР ]",
             "demo.ed.run":         "▶ compile & run",
-            "demo.ed.hint.title": "Элис вазифаро бо забони оддӣ мефаҳмонад",
+            "demo.ed.hint.title": "Овоз вазифаро бо забони оддӣ мефаҳмонад",
             "demo.ed.hintNoob.title":"нишондиҳандаҳои зиндаи датчикҳои хона",
             "demo.hud.aria":       "HUD-и бозӣ",
             "demo.hud.session":    "// сеанс",
@@ -2115,7 +2115,7 @@
             "demo.end.exit":       "⌂ БА МЕНЮИ АСОСӢ",
             "demo.end.feedback": "✎ ФИКРАТРО ДАР БОРАИ ПЛЕЙТЕСТ НАВИС",
             "demo.cr.title": "CrystalCore Studio // terminal: shattered — Episode 0",
-            "demo.cr.body": "ҲИКОЯ · КОД · ХОНА\nCrystalCore Studio\n\nОВОЗИ ЭЛИС\nMilly Maple · ElevenLabs\n\nОВОЗИ ОПЕРАТОР\nEgor T · ElevenLabs\n\nХОНА\nWebGL бо даст, бе библиотека\n\nОВОЗ\nҳар чӣ овози одам нест, аз осциллятор ва шавқун\n\nЗАБОНҲО\nрусский · English · тоҷикӣ · тоҷикӣ (гуфтугӯӣ)\n\nРАҲМАТ\nба ҳамаи онҳое, ки то пул расиданд",
+            "demo.cr.body": "ҲИКОЯ · КОД · ХОНА\nCrystalCore Studio\n\nОВОЗИ ЯДРО\nMilly Maple · ElevenLabs\n\nОВОЗИ ОПЕРАТОР\nEgor T · ElevenLabs\n\nХОНА\nWebGL бо даст, бе библиотека\n\nОВОЗ\nҳар чӣ овози одам нест, аз осциллятор ва шавқун\n\nЗАБОНҲО\nрусский · English · тоҷикӣ · тоҷикӣ (гуфтугӯӣ)\n\nРАҲМАТ\nба ҳамаи онҳое, ки то пул расиданд",
             "demo.cr.epi.easy": "шохаи Python. афсона пеш аз он ки то охир хонда шавад, тамом шуд.",
             "demo.cr.epi.medium": "шохаи C++. ҳафт савол дар қуттии сиёҳ монд. онҳоро аз дарун пӯшиданд.",
             "demo.cr.epi.hard": "шохаи C. ӯ бо чашмони кушода меафтад ва ҳар чи хондааст, дар ёд дорад. дар журнали ядро сатре ҳаст, ки худаш навишта буд.",
@@ -2220,7 +2220,7 @@
             "demo.walk.title":         "// қадам ба қадам · jury walk",
             "demo.walk.help_html":     "<code>help</code> навис — рӯйхати фармонҳоро бин",
             "demo.walk.look_html":     "<code>look</code> навис — атрофро бин, нишона ёб",
-            "demo.walk.read_html":     "<code>read /var/log</code> навис — гапҳои охирини ALICE",
+            "demo.walk.read_html":     "<code>read /var/log</code> навис — гапҳои охирин дар шина",
             "demo.walk.status_html":   "<code>status</code> навис — дар модулҳо чӣ шикастагӣ",
             "demo.walk.tasks_html":    "<code>tasks</code> навис — ҳар ду вазифаро бин",
             "demo.walk.edit_html":     "<code>edit</code> навис — редактори кодро кушо",
@@ -2228,7 +2228,7 @@
             "demo.walk.compile_html":  "тугмаи <code>▶ compile &amp; run</code> — функсияро дуруст кун",
             "demo.walk.edit2_html":    "боз <code>edit</code> — вазифаи дуюмро кушо",
             "demo.walk.compile2_html": "<code>compile &amp; run</code>-и дуюм — leak-ро дуруст кун",
-            "demo.walk.recall_html":   "<code>recall core</code> навис — ALICE-ро ба хона баргардон",
+            "demo.walk.recall_html":   "<code>recall core</code> навис — овозро ба хона баргардон",
             "demo.walk.exit_html":     "<code>exit</code> навис — финал, охири ҳақиқӣ",
             // ====== VOID :: first-person 3D opening ==================
             "demo.void.help_html": "<b>W A S D</b> — рафтан<span class=\"run\"> · <b>Shift</b> — давидан</span> · <b>муш</b> — нигоҳ кардан · <b>E</b> — амал · <b>Esc / M</b> — таваққуф ва меню",
@@ -2351,7 +2351,7 @@
             "demo.task.room-anchors-c.hint": "дар журнали лангарҳо навиштагӣ, чандто буданд. дар рӯйхат камтар — ва дар паҳлу рақаме ҳаст, ки ҳамин чизро мегӯяд.",
             "demo.task.room-anchors-c.hintNoob": "Сето буданд: anchor{A1}, anchor{A2}, anchor{A3} — дар <code>/var/log/anchor.log</code> навиштагӣ. Намерасидагиҳоро дохили қавсҳо, дар нохунак, бо вергул навис. Ва <b>ҳатман</b> <code>count</code>-ро дуруст кун: давр то ҳамон рақам меравад. Бояд <code>count = 3</code> шавад. ▶ ИҶРО.",
             "demo.end.cliff.title": "канда шудани сектор.",
-            "demo.end.cliff.sub": "қулфбандӣ аз дасти Элис баромад ва барқи фаршро гирифт. дарро нигоҳ дошт. фаршро — не. эпизоди 0 ҳамин ҷо канда мешавад.",
+            "demo.end.cliff.sub": "қулфбандӣ аз дасти вай баромад ва барқи фаршро гирифт. дарро нигоҳ дошт. фаршро — не. эпизоди 0 ҳамин ҷо канда мешавад.",
             "demo.ed.allDoneHint_plain": "// ҳамааш тоза. мондааст: run /home/operator/recover.sh",
             "demo.ed.nextHint_plain":    "// сабт шуд. `fsck` мегӯяд, боз чӣ шикастагӣ.",
             // ====== DESKTOP APPS ====================================
@@ -2360,7 +2360,7 @@
             "demo.app.files":         "Файлҳо",
             "demo.app.terminal":      "Терминал",
             "demo.app.system":        "Система",
-            "demo.app.alice":         "ALICE",
+            "demo.app.alice":         "CORE",
             "demo.app.editor.empty":  "файл интихоб нашудагӣ",
             "demo.app.editor.pick":   "дар «Файлҳо» файл интихоб кун",
             "demo.app.editor.ro":     "танҳо хондан",
@@ -2382,7 +2382,7 @@
             "ji.act4":                 "ЯДРОИ ОФЛАЙН",
             "ji.act5":                 "МИКРОФОН БА АЛИШЕР",
             "ji.who.neikon":           "ОПЕРАТОР",
-            "ji.who.alice":            "ЭЛИС",
+            "ji.who.alice":            "ОВОЗ",
             "ji.quote":                "«Ин сектор барои ёд кардани синтаксис не, барои реверс-дебаггинг.»",
             "ji.badge":                "ШАҲОДАТНОМАИ ДАВЛАТӢ",
             "ji.enter":                "[ БА СЕКТОР ДАРО // НАМОИШИ ЗИНДА ]",
@@ -2423,7 +2423,7 @@
             "sb.send":                 "[ ▶ БА ҲАСТАИ CORE_BUS ФИРИСТ (Ctrl+Enter) ]",
             "sb.stop":                 "[ ■ БАС ]",
             "sb.model":                "МОДЕЛ",
-            "sb.reaction":             "[АКСУЛАМАЛИ ЭЛИС]",
+            "sb.reaction":             "[АКСУЛАМАЛИ ЯДРО]",
             "sb.verdict":              "[ХУЛОСАИ ТЕХНИКӢ]",
             "sb.tts":                  "🔊 Аксуламалро бо овоз хондан",
             "sb.voice":                "Овоз",
