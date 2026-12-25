@@ -633,10 +633,12 @@
         }
         /* What the fans do to the hall between the lamp and his repair.
              easy    nothing: they stand still, there is only the fog of the
-                     coolant, and his code starts them up
-             medium  backwards: cold vapour lies on the floor and climbs (low);
-                     it gets in the way, no more
-             hard    backwards: soot under the ceiling, coming down on him
+             medium  coolant, and his code starts them up
+             hard    backwards, all at once and without a warning: soot under
+                     the ceiling, coming down on him
+           Only Bare Core has the trouble with the air, so that nobody who comes
+           to it from the other two expects it. (`low`, cold vapour off the
+           floor, is what medium had; the scene still knows how to draw it.)
            0 clean, 1 the hall is full.
              start  what is in the air when the fans have come up
              top    where it stops
@@ -647,7 +649,7 @@
              heart  from this much smoke on, his pulse is heard */
         const AIR = {
             easy:   { start: 0,    top: 0,    sec: 90,  worse: 0,    heart: 2, still: true },
-            medium: { start: 0.10, top: 0.85, sec: 150, worse: 0.04, heart: 0.60, low: true },
+            medium: { start: 0,    top: 0,    sec: 90,  worse: 0,    heart: 2, still: true },
             hard:   { start: 0.10, top: 1.00, sec: 120, worse: 0.06, heart: 0.12, faint: true, more: 30, most: 240 }
         };
         const CLEARS = 150;                       // s: the hall airs out by itself with the fans off

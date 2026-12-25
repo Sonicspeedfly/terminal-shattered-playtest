@@ -28,10 +28,13 @@
        Pure functions only between the BEGIN/END marks. */
     const BEAT_T = { out: 0.22, hold: 0.55 };
     const BEAT_ACT = { fail: 1.4, lamp: 1.6, fog: 2.0, interlock: 2.4, alert: 1.6, override: 2.6, door: 1.3, shadow: 3.6, walls: 3.7 };
-    /* Two beats last as long as what they show. "power": the lamp catches, and
-       the same current turns the exhaust fans over, backwards. "vent": the
+    /* Two beats last as long as what they show. "power": the lamp catches and
+       burns, and that looks like all of it; then the same current throws the
+       exhaust fans over, backwards, and years of soot come out of the duct in
+       one breath (`high`) before it thins to what the clock starts from. The
+       head goes to the noise, not ahead of it. "vent": the
        player's own fog code, played by the fans step by step (05g-run.js). */
-    const POWER_T = { lamp: 1.7, pan: 0.95, fans: [2.0, 2.7, 3.3], end: 5.6 };
+    const POWER_T = { fans: [2.2, 2.26, 2.36], lamp: 2.36, pan: 0.66, soot: 2.62, rise: 0.75, hits: 3.15, thins: 3.95, high: 0.62, end: 6.4 };
     const VENT_T = { first: 0.35, step: 0.68, all: 0.95, rest: 0.45, pan: 0.85, walls: 1.7,
                      worse: 2.3, idle: 1.8, part: 3.1, trip: 3.8, bang: 2.0, again: 3.0 };
     /* the length of one step of the code, and when the last one is over */
@@ -1167,8 +1170,8 @@
            and the partition: a steel box with three fans side by side in its
            front plate, and a duct from its back into the north wall. Straight
            on to the chair, so the three can be told apart and counted. The
-           lamp's current is theirs too: on medium and hard, the moment he
-           lights the hall they turn over the wrong way.
+           lamp's current is theirs too: on hard, when the light is on and it
+           seems to be over, they turn over the wrong way.
              off    no current
              back   the wrong way round
              pull   the right way
@@ -1182,7 +1185,7 @@
         const FAN_X = [-1, 0, 1].map(function (k) { return VBOX.x + k * VBOX.gap; });
         const FAN_V = { off: 0, back: -5.4, pull: 3.4, hard: -12, race: -27 };
         const FAN_C = { back: [0.95, 0.10, 0.07], pull: [0.22, 1.0, 0.78], hard: [1.0, 0.10, 0.06], race: [1.0, 0.09, 0.05] };
-        /* cold vapour on the floor (medium), soot under the ceiling (hard) */
+        /* cold vapour on the floor (nobody has it now, 05g-run.js), soot under the ceiling (hard) */
         const MIST_C = [0.150, 0.198, 0.232], SOOT_C = [0.138, 0.146, 0.158];
         function smokeColor() {
             const c = wstate.mist ? MIST_C : SOOT_C, k = wstate.mist ? 1 : 1 - 0.45 * smokeNow;      // the thicker the soot, the less light in it
@@ -2911,7 +2914,12 @@
             edgeTurn(dt);
             const lookX = input.look[0], lookY = input.look[1];
             input.look[0] = input.look[1] = 0;
-            cam.bobPitch = 0;                 // only the walk below sets it
+            /* a cough: the head goes down and comes back. It moves the picture
+               and never cam.pitch, so the mouse has nothing to fight. The walk
+               below adds its own to it */
+            nod.v += (-140 * nod.x - 14 * nod.v) * Math.min(dt, 0.03);
+            nod.x += nod.v * Math.min(dt, 0.03);
+            cam.bobPitch = nod.x;
 
             /* The prologue, then the wake-up on the floor, own the camera
                outright until the player takes over (stepPrologue,
@@ -3109,10 +3117,6 @@
                 gait.y = damp(gait.y, BOB_AMP * (1 + 0.8 * gait.run) * Math.sin(Math.PI * gait.phase) * gait.k, 6 + 4 * gait.run, dt);
                 gait.breath += dt * BREATH_W;
                 cam.y = EYE_H + gait.y + Math.sin(gait.breath) * 0.005 + sagAt(cam.x, cam.z);
-                /* a cough: the head goes down and comes back. It moves the picture
-                   and never cam.pitch, so the mouse has nothing to fight */
-                nod.v += (-140 * nod.x - 14 * nod.v) * Math.min(dt, 0.03);
-                nod.x += nod.v * Math.min(dt, 0.03);
                 cam.y += nod.x * 0.7;
                 cam.bobPitch = -0.008 * gait.k + Math.sin(gait.breath + 0.9) * 0.006 + nod.x;
                 /* The room is the room. Nothing in here should be able to put
@@ -4674,10 +4678,13 @@
             const act = ph.phase === "act", ta = act ? ph.since : 0;
             if (k === "power") {
                 /* the lamp first; then the current finds the fans, one by one */
-                vo.lamp1 = before ? 0 : (act ? beatKeys(BEAT_LAMP_KEYS, ta) : null);
+                const T = POWER_T, on = ta - T.fans[0], to = wstate.smoke || 0;
+                /* the wheels take the current: the light sinks and comes back */
+                const sink = act && on > 0 ? 0.62 * Math.min(1, on / 0.08) * Math.exp(-1.9 * on) : 0;
+                vo.lamp1 = before ? 0 : (act ? beatKeys(BEAT_LAMP_KEYS, ta) * (1 - sink) : null);
                 if (before || act) {
-                    vo.fans = POWER_T.fans.map(function (s) { return act && ta >= s ? "back" : "off"; });
-                    vo.smoke = act ? (wstate.smoke || 0) * beatEaseInOut((ta - POWER_T.fans[0] - 0.5) / (POWER_T.end - POWER_T.fans[0] - 0.5)) : 0;
+                    vo.fans = T.fans.map(function (s) { return act && ta >= s ? (ta < T.thins ? "hard" : "back") : "off"; });
+                    vo.smoke = act ? beatEaseInOut((ta - T.soot) / T.rise) * (T.high + (to - T.high) * beatEaseInOut((ta - T.thins) / (T.end - T.thins))) : 0;
                 } else { vo.fans = null; vo.smoke = null; }
             } else if (k === "vent") {
                 ventVisuals(spec, before, act, ta);
@@ -4914,7 +4921,11 @@
             if (ph.phase === "act") {
                 const keys = spec.kind === "fail" ? BEAT_FAIL_KEYS : (spec.kind === "lamp" || spec.kind === "power" ? BEAT_LAMP_KEYS : null);
                 const once = function (id, at, name, info) { if (ph.since >= at && !rbeat.fired[id]) { rbeat.fired[id] = 1; beatEmit(name, info || {}); } };
-                if (spec.kind === "power") POWER_T.fans.forEach(function (s, i) { once("f" + i, s, "fan", { i: i, dir: -1 }); });
+                if (spec.kind === "power") {
+                    once("kick", POWER_T.fans[0], "kick");
+                    POWER_T.fans.forEach(function (s, i) { once("f" + i, s, "fan", { i: i, dir: -1, hard: true }); });
+                    once("soot", POWER_T.hits, "soot"); once("thins", POWER_T.thins, "thins");
+                }
                 if (spec.kind === "vent") {
                     if (spec.mode === "clear") {
                         const st = ventSteps(spec);

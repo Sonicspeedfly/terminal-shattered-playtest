@@ -2205,7 +2205,7 @@
                 VoidOS.restore(save.world);
                 /* a run saved before there was smoke: the fans have only just come up */
                 if (VoidOS.vent() === "back" && !VoidOS.world.smoke) VoidOS.world.smoke = Vent.AIR[diff].start;
-                if (Vent.AIR[diff].still) VoidOS.world.smoke = 0;                   // and one from when easy had it too
+                if (Vent.AIR[diff].still) VoidOS.world.smoke = 0;                   // and one from when easy and medium had it too
                 state.taskIdx = state.progress.tasksSolved = solvedCount();
             }
             /* A replay starts from a fresh world but the scene still holds
@@ -2713,7 +2713,7 @@
                     dip.push({ offset: o, transform: f[1] ? "translateY(" + (px * f[1]).toFixed(1) + "px) rotate(" + ((i % 2 ? -0.05 : 0.05) * px / 4).toFixed(3) + "deg)" : "none" });
                     shut.push({ offset: o, opacity: f[1] * [0, 0.30, 0.50, 0.75][c.depth] });
                 });
-                if (state.stage === "void") setTimeout(function () { try { VoidScene.jolt(k * [0, 0.4, 0.7, 1][c.depth]); } catch (e) {} }, at);
+                if (state.stage === "void" || state.beats > 0) setTimeout(function () { try { VoidScene.jolt(k * [0, 0.4, 0.7, 1][c.depth]); } catch (e) {} }, at);
             });
             dip.push({ offset: 1, transform: "none" }); shut.push({ offset: 1, opacity: 0 });
             if (state.stage === "desk" && elDesk && elDesk.animate) elDesk.animate(dip, { duration: span });
@@ -5538,7 +5538,7 @@
 
         /* what each repaired region does to the room */
         const TASK_BEATS = {
-            "room-lamp":      { kind: "power", target: "lamp1", sound: ventSound },      // easy: LAMP_ALONE
+            "room-lamp":      { kind: "power", target: "lamp1", sound: sootSound },      // easy, medium: LAMP_ALONE
             "room-fog":       { kind: "vent", target: "fans", mode: "clear", sound: ventSound },
             "room-interlock": { kind: "interlock", target: "barrier",
                                 sound: function (GA, n) { if (n === "act") GA.thud(); } },
@@ -5554,28 +5554,29 @@
                                 sound: function (GA, n) { if (n === "act") GA.memoryFlash(); } }
         };
 
-        /* easy: the lamp and nothing else; the fans wait for his code */
+        /* easy, medium: the lamp and nothing else; the fans wait for his code */
         const LAMP_ALONE = { kind: "lamp", target: "lamp1", sound: function (GA, n) { if (n === "key") GA.arc(); } };
 
         /* ---- the air -------------------------------------------------------
-           Medium and hard. The lamp and the exhaust hang on one line: he lights
-           the hall, and the fans start the wrong way round. What they blow in,
-           and how fast, is Vent.AIR (05g-run.js): on medium cold vapour climbs
-           from the floor and gets in the way, on hard soot comes down from the
-           ceiling: two minutes of it, and he comes to with his face on the keys,
-           his code untouched. On easy there is only the old fog of the coolant.
+           Hard only. The lamp and the exhaust hang on one line: he lights the
+           hall, and the fans start the wrong way round and hit him with soot
+           (sootSound). How fast it comes is Vent.AIR (05g-run.js): two minutes,
+           and he comes to with his face on the keys, his code untouched. On
+           easy and medium the fans stand still, there is only the old fog of
+           the coolant.
 
            It stands still whenever he is not free to do anything about it: in
            the pause menu, over the notes, while the room is on camera, and
            until his own line about the fans has been said. There is no counter
            on screen: the edge of the smoke comes down, the pulse goes up, and
            the monitor gives the air in per cent. */
-        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0, dread: 0, breath: 0 };
+        const air = { wait: false, from: 0, last: 0, at: 0, out: 0, gen: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0, saved: 0, dread: 0, breath: 0, word: null };
         function airReset() {
             const GA = typeof GameAudio !== "undefined" ? GameAudio : null;
             if (GA) airQuiet(GA);
             if (GA && (air.out || air.pulse)) { GA.heart(0); if (air.out) GA.muffle(18000, 0.4); }      // left while he was out
             air.gen++;
+            air.word = null;
             moor.last = ""; moor.groan = -1;                        // the pylons' own, with the rest of the hall
             Object.assign(air, { wait: true, from: GameClock.now() + 3500, last: GameClock.now() + 20000, at: 0, out: 0, show: null, mode: "", droning: 0, pulse: 0, pct: -1, css: -1, full: 0 });
             if (!elRoot) return;
@@ -5753,6 +5754,25 @@
             }
             playRoomReactionBeat({ kind: "vent", target: "fans", mode: room.mode, good: room.good, fromSmoke: from, fromVent: VoidOS.vent(), wait: true, sound: ventSound });
             setTimeout(function () { try { VoidScene.beatGo(); } catch (e) {} }, 850);
+        }
+        /* Bare Core, the lamp: the light holds, and then the fans go off like a
+           door. The soot reaches him, he coughs, and only after that is there
+           a voice in the speakers. */
+        function sootSound(GA, name, info) {
+            if (name === "kick") { GA.slam(); GA.bang(0.7); if (!stillPicture()) VoidScene.jolt(0.5); return; }
+            if (name === "soot") {
+                const c = coughNow(2);
+                setTimeout(airWord, (c ? c.sec * 1000 : 900) + 650);
+                return;
+            }
+            if (name === "thins") { air.droning = 0.42; GA.exhaust(0.42); return; }
+            ventSound(GA, name, info);
+        }
+        /* what was waiting for the end of the cough, once */
+        function airWord() {
+            const say = air.word;
+            air.word = null;
+            if (say && voidActive) say();
         }
         function ventSound(GA, name, info) {
             const s = airRule().still ? 0 : 0.35 + 0.75 * (VoidOS.world.smoke || 0);       // the drone they go back to
@@ -7027,24 +7047,26 @@
             /* and the room answers, on camera: the beat is armed before the
                world changes, so the fixture still looks as it did */
             const beat = task.id === "room-lamp" && airRule().still ? LAMP_ALONE : TASK_BEATS[task.id];
+            const whisper = { "room-lamp": 1, "room-fog": 2, "room-interlock": 3, "room-door": 4 }[task.id];
+            const word = function () {
+                sayScript("whisper.stage" + whisper);
+                if (hasScript()) VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { whisper: true });
+            };
+            air.word = beat && beat.kind === "power" ? word : null;          // she speaks when he can hear her again
             if (task.id === "room-fog") ventCurrent();
             if (beat) {
                 playRoomReactionBeat(Object.assign({}, beat, {
                     wait: true, fromFog: VoidOS.world.fog, fromH: (VoidOS.world.room || {}).h,
                     fromSmoke: VoidOS.world.smoke, fromVent: VoidOS.vent(), track: room && room.track, steps: room && room.steps
                 }, task.id === "room-anchors" ? anchorNow() : {}, {
-                    after: task.secret ? afterSecret : function () { neikonReact(task.id); if (task.id === "room-lamp") airStarted(); }
+                    after: task.secret ? afterSecret : function () { airWord(); neikonReact(task.id); if (task.id === "room-lamp") airStarted(); }
                 }));
             }
             VoidOS.repairDone(task.id, task.file);
-            /* the lamp's line is the fans' line too: they come up, backwards (easy: they do not) */
+            /* the lamp's line is the fans' line too: on hard they come up, backwards */
             if (task.id === "room-lamp") { air.wait = true; air.from = Infinity; VoidOS.world.smoke = Vent.AIR[state.diff].start; }
             VoidOS.applyEffect(task.effect);
-            const whisper = { "room-lamp": 1, "room-fog": 2, "room-interlock": 3, "room-door": 4 }[task.id];
-            if (whisper) setTimeout(function () {
-                sayScript("whisper.stage" + whisper);
-                if (hasScript()) VoidOS.world.heard = Object.assign({}, VoidOS.world.heard, { whisper: true });
-            }, 1100);
+            if (whisper && !air.word) setTimeout(word, 1100);
             if (beat) {
                 setTimeout(function () {
                     if (state.edOpen) closeEditor();
