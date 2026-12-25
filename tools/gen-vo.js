@@ -74,7 +74,8 @@ const ONLY = val("only", "").split(",").map(s => s.trim()).filter(Boolean);
 const STAMP = path.join(os.tmpdir(), "terminal-shattered-gen-vo.json");
 
 /* ---- the list ---------------------------------------------------------- */
-function plan() {
+/* whole: everything that is missing, whatever --only, --redo and --safe say */
+function plan(whole) {
     const ctx = sandbox();
     ctx.__lang = LANG;
     const list = JSON.parse(vm.runInContext(
@@ -82,7 +83,7 @@ function plan() {
         " return { id: l.lineId, who: l.speaker, fx: l.fx || '', show: l.show, send: s.normalize('NFC').replace(/\\s+/g, ' ').trim(), words: voWords(s) }; }))", ctx));
     const m = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
     const have = {};
-    const later = id => has("safe") && /^core\..*@(medium|hard)$/.test(id);
+    const later = id => !whole && has("safe") && /^core\..*@(medium|hard)$/.test(id);
     ctx.__takes = Object.keys(m.lines).filter(k => k.startsWith(LANG + ":")).map(k => {
         const p = k.split(":");
         return { slot: p[1] + ":" + p.slice(2, -1).join(":"), text: m.lines[k].text, file: m.lines[k].file };
@@ -93,9 +94,9 @@ function plan() {
     let missing = 0;
     const todo = list.map(l => {
             const slot = l.who + ":" + l.id, takes = have[slot];
-            const why = !takes ? "новая" : (takes.includes(l.words) ? (REDO.includes(l.id) ? "брак" : "") : "текст изменён");
+            const why = !takes ? "новая" : (takes.includes(l.words) ? (!whole && REDO.includes(l.id) ? "брак" : "") : "текст изменён");
             if (why) missing++;
-            return why && !later(l.id) && (!ONLY.length || ONLY.includes(l.id)) ? Object.assign(l, { why, lang: LANG }) : null;
+            return why && !later(l.id) && (whole || !ONLY.length || ONLY.includes(l.id)) ? Object.assign(l, { why, lang: LANG }) : null;
         }).filter(Boolean);
     return { all: list.length, missing, todo };
 }
@@ -141,7 +142,7 @@ function writeTodo() {
     let bad = 0;
     ["ru", "en", "tj", "tj_col"].forEach(lang => {
         LANG = lang;
-        const p = plan();
+        const p = plan(true);
         bad += p.todo.filter(l => checkLine(l).length).length;
         const late = p.todo.filter(l => /^core\..*@(medium|hard)$/.test(l.id));
         totals[lang] = { voiced: p.all, recorded: p.all - p.todo.length, missing: p.todo.length, chars: chars(p.todo),
@@ -185,10 +186,12 @@ function level(src, dst, pre) {
             ? ln + ":measured_I=" + j.input_i + ":measured_TP=" + j.input_tp + ":measured_LRA=" + j.input_lra +
               ":measured_thresh=" + j.input_thresh + ":offset=" + j.target_offset + ":linear=true" : ln;
         let gain = 0, ceil = LOUD.TP, squeeze = 0, got = null;
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < 12; i++) {
             const lim = Math.pow(10, ceil / 20).toFixed(4);
             /* the limiter works at 4x the rate, so it sees true peaks */
-            const post = (squeeze ? "acompressor=threshold=-22dB:ratio=" + (1 + squeeze) + ":attack=6:release=160," : "") + two + ",volume=" + gain.toFixed(2) + "dB,aresample=176400,alimiter=limit=" + lim + ":level=false:attack=2:release=60,aresample=44100";
+            const post = (squeeze ? "acompressor=threshold=-22dB:ratio=" + (1 + squeeze) + ":attack=6:release=160," : "") + two +
+                /* a quiet take slips under that threshold: after loudnorm the level is known, so the leap is met there */
+                (squeeze > 1 ? ",acompressor=threshold=-15dB:ratio=" + (squeeze * 2) + ":attack=12:release=220:detection=rms" : "") + ",volume=" + gain.toFixed(2) + "dB,aresample=176400,alimiter=limit=" + lim + ":level=false:attack=2:release=60,aresample=44100";
             ff(["-y", "-i", wav, "-af", post, "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "128k", "-map_metadata", "-1", mp3]);
             got = measure(mp3);
             const off = LOUD.I - got.I, over = got.TP - LOUD.TP;
@@ -285,6 +288,7 @@ async function generate() {
     for (const l of p.todo) {
         /* a raw take of exactly this text is paid for already */
         const raw = path.join(RAW, crypto.createHash("sha256").update(l.send + "|" + VOICES[l.who]).digest("hex").slice(0, 16) + ".mp3");
+        if (l.why === "брак") fs.rmSync(raw, { force: true });       // asked for anew: the faulty one is not to be used again
         if (!fs.existsSync(raw)) {
             let r;
             try { r = await say(l, key); }

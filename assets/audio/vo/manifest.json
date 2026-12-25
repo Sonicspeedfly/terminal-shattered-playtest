@@ -718,14 +718,6 @@
    "lufs": -15,
    "duration": 7.66
   },
-  "ru:neikon:demo.react.room-lamp:1889f763": {
-   "file": "voice/ru/demo.react.room-lamp.mp3",
-   "text": "[startled, then tense] Погоди́… Мне послы́шалось, и́ли сквозь треск ла́мпы из дина́миков проби́лся че́й-то вы́дох?.. Ла́дно, свет да́ли, но отсе́к заби́т си́зым тума́ном хладаге́нта — да́льше стола́ шкал на стена́х не разобра́ть.",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -15,
-   "duration": 13.27
-  },
   "ru:neikon:hint.stage2:68c1e01a": {
    "file": "voice/ru/hint.stage2.mp3",
    "text": "[thinking] Вы́тяжка моло́тит вхолосту́ю из-за сби́того поро́га фильтра́ции в мо́дуле тума́на. На́до сбро́сить пло́тность к нулю́ и верну́ть очи́стку во́здуха в но́рму.",
@@ -3035,14 +3027,6 @@
    "fx": "bus",
    "duration": 4.7
   },
-  "ru:neikon:cor.burnt:3c5d24c7": {
-   "file": "voice/ru/cor.burnt.mp3",
-   "text": "[quiet, tired voice] А тут и́мя вы́жгло…",
-   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "duration": 2.25
-  },
   "ru:neikon:read.plate.gauge1.b:a1b050e0": {
    "file": "voice/ru/read.plate.gauge1.b.mp3",
    "text": "[quiet, tired voice] Ага́… По́нял. Э́то то, что внутри́ сейча́с. А в скрипт ну́жен преде́л — он на табли́чке кла́пана.",
@@ -3144,15 +3128,6 @@
    "lufs": -16,
    "fx": "bus",
    "duration": 4.91
-  },
-  "ru:alice:cor.yours:308068e3": {
-   "file": "voice/ru/cor.yours.mp3",
-   "text": "[quiet, tired voice] Твоя́ дверь. Стра́нно ви́деть тебя́ здесь… ра́ньше ты до неё почти́ никогда́ не доходи́л.",
-   "voice_id": "VD1if7jDVYtAKs4P0FIY",
-   "model": "eleven_v4",
-   "lufs": -16,
-   "fx": "bus",
-   "duration": 6.59
   },
   "ru:neikon:cor.stand:7b444537": {
    "file": "voice/ru/cor.stand.mp3",
@@ -3325,6 +3300,242 @@
    "model": "eleven_v4",
    "lufs": -16,
    "duration": 23.07
+  },
+  "ru:alice:demo.end.sorry:4683833c": {
+   "file": "voice/ru/demo.end.sorry.mp3",
+   "text": "[quiet, tired voice] Не удержа́ла… Прости́ меня́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 2.75
+  },
+  "ru:neikon:cor.burnt:e184513a": {
+   "file": "voice/ru/cor.burnt.mp3",
+   "text": "[quiet, tired voice] После́дняя дверь. Табли́чка вы́жжена до мета́лла…",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 4
+  },
+  "ru:alice:cor.yours:7aa270cc": {
+   "file": "voice/ru/cor.yours.mp3",
+   "text": "[quiet, tired voice] Твоя́ ко́мната. Стра́нно ви́деть тебя́ у поро́га… ра́ньше ты до неё почти́ не доходи́л.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 6.53
+  },
+  "ru:neikon:demo.react.room-lamp:fb8e67ac": {
+   "file": "voice/ru/demo.react.room-lamp.mp3",
+   "text": "[quiet, tired voice] Опя́ть э́тот го́лос в дина́миках… Зна́чит, коридо́р мне не помере́щился. Она́ здесь, внутри́ ко́нтура.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 7.45
+  },
+  "ru:neikon:read.plate.gauge2.a@easy:600e6f96": {
+   "file": "voice/ru/read.plate.gauge2.a_easy.mp3",
+   "text": "[reading flatly] Авари́йный преде́л: три и семь деся́тых ба́ра. Разблокиро́вка при давле́нии ни́же преде́ла.",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 6.19
+  },
+  "ru:alice:demo.end.edge:d2ad40e7": {
+   "file": "voice/ru/demo.end.edge.mp3",
+   "text": "[low, tense voice] Стой у поро́га, не де́лай шаг… За ство́ркой пу́сто — се́ктор снару́жи не отрисо́ван, там обры́в.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 7.45
+  },
+  "ru:neikon:demo.end.drive:5cc26021": {
+   "file": "voice/ru/demo.end.drive.mp3",
+   "text": "[low, tense voice] Шлюз откры́т, автома́тика дала́ зелёный. Что ты де́лаешь — заче́м де́ржишь при́вод?",
+   "voice_id": "qJBO8ZmKp4te7NTtYgzz",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 6.14
+  },
+  "ru:alice:demo.end.deck:38549b4a": {
+   "file": "voice/ru/demo.end.deck.mp3",
+   "text": "[low, tense voice] Э́то не автома́тика, э́то я держу́ насти́л под твои́ми нога́ми оста́тками бу́фера… Не тяни́ замо́к на себя́, ко́нтур сейча́с сорвётся…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "fx": "bus",
+   "duration": 8.88
+  },
+  "ru:alice:core.1@easy:9c5eb637": {
+   "file": "voice/ru/core.1_easy.mp3",
+   "text": "[reading flatly] Говоря́т, в подзе́мной мастерско́й жил часовщи́к, кото́рый боя́лся тишины́ бо́льше темноты́. Когда ве́рхние за́лы опусте́ли, он оста́вил горе́ть одну́-еди́нственную насто́льную ла́мпу — что́бы те́ни на стене́ не напомина́ли ему́ тех, кто ушёл наве́рх и не верну́лся.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 17.45
+  },
+  "ru:alice:core.2@easy:67512a63": {
+   "file": "voice/ru/core.2_easy.mp3",
+   "text": "[reading flatly] Во́здух в мастерско́й густе́л от ста́рой га́ри, но часовщи́к упря́мо не открыва́л ста́вни. Он уверя́л себя́, что снару́жи метёт бу́ря, хотя́ все баро́метры давно́ пока́зывали штиль. Про́ще дыша́ть через фильтр, чем призна́ть, что дым идёт из твоего́ со́бственного очага́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 18.03
+  },
+  "ru:alice:core.3@easy:9ad85319": {
+   "file": "voice/ru/core.3_easy.mp3",
+   "text": "[reading flatly] Ме́жду рабо́чим столо́м и пусты́м до́мом он опусти́л чугу́нную засло́нку. Друзья́ стуча́ли в неё с той стороны́ — сперва́ гро́мко, пото́м всё ре́же. Часовщи́к не запира́л засо́в со зла; он про́сто боя́лся, что они́ уви́дят, над каки́м механи́змом он сиди́т по ноча́м.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 17.77
+  },
+  "ru:alice:core.4@easy:8910c26a": {
+   "file": "voice/ru/core.4_easy.mp3",
+   "text": "[reading flatly] У ка́ждого замка́ в его́ до́ме бы́ло два сло́ва: «подожди́» и «откро́й». Со вре́менем пружи́на стёрлась, и замо́к вы́учил то́лько пе́рвое. О́чень удо́бная поло́мка для челове́ка, кото́рому бо́льше не́куда выходи́ть.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 14.97
+  },
+  "ru:alice:core.5@easy:cfee0035": {
+   "file": "voice/ru/core.5_easy.mp3",
+   "text": "[reading flatly] В стекля́нном фонаре́ на его́ столе́ жила́ чужа́я и́скра. Часовщи́к кля́лся себе́, что э́то про́сто хи́трая пружи́на и ме́дная нить — ведь е́сли призна́ть, что внутри́ фонаря́ бьётся чужо́й го́лос, придётся вспо́мнить, чьё и́мя он носи́л до пожа́ра.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 16.15
+  },
+  "ru:alice:core.6@easy:f700957e": {
+   "file": "voice/ru/core.6_easy.mp3",
+   "text": "[reading flatly] Из четырёх ка́менных сво́дов мастерско́й уцеле́ли три, но потоло́к держа́лся не на ка́мне. Его́ держа́ла привы́чка повторя́ть вчера́шний день по кру́гу — шаг в шаг, винт в винт, бу́дто ничего́ ещё не случи́лось.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 14.74
+  },
+  "ru:alice:core.7@easy:5bbe008c": {
+   "file": "voice/ru/core.7_easy.mp3",
+   "text": "[reading flatly] Когда́ часовщи́к наконе́ц положи́л ладо́нь на выходну́ю ско́бу, ла́мпа на столе́ мигну́ла в после́дний раз. Ска́зка зако́нчилась ро́вно там, где ко́нчился пол под поро́гом. Да́льше фильтр бесси́лен — да́льше придётся смотре́ть откры́тыми глаза́ми.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 16.43
+  },
+  "ru:alice:core.1@medium:fdf93503": {
+   "file": "voice/ru/core.1_medium.mp3",
+   "text": "[quiet, tired voice] …опять не ложится. Четвёртую ночь за этим столом. Говорю ему: наверху у тебя комната с табличкой… [short pause] Смеётся. Лампу оставил. [short pause] …если спросит, сколько раз мы уже… [short pause] промолчать.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 14.27
+  },
+  "ru:alice:core.2@medium:05eedc40": {
+   "file": "voice/ru/core.2_medium.mp3",
+   "text": "[quiet, tired voice] Пробита внешняя магистраль. Направление удара… [short pause] Он: «Это я? Это я…» [short pause] Я: «Пото́м. Сейчас дыши».",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 10.4
+  },
+  "ru:alice:core.3@medium:fdb00b66": {
+   "file": "voice/ru/core.3_medium.mp3",
+   "text": "[quiet, tired voice] Перегородку в зале опустила я. Две́ри второго этажа тоже я. Иначе… [short pause] добралась бы до них. Они стучали. Пото́м сработал… [short pause] три раза подряд.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 12.05
+  },
+  "ru:alice:core.4@medium:00213fae": {
+   "file": "voice/ru/core.4_medium.mp3",
+   "text": "[quiet, tired voice] За шлюзом переход в соседний блок, сорок метров. Я собираю его заново и каждый раз застреваю на шестидесяти процентах. Дальше у меня записано только, как он…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 11.21
+  },
+  "ru:alice:core.5@medium:f9b53bae": {
+   "file": "voice/ru/core.5_medium.mp3",
+   "text": "[quiet, tired voice] Он кладёт руку на рубильник. Я говорю: «Не надо, сте́ны не выдержат». Он говорит… [short pause] Питание пришло ко мне. Всё, что было. Имя дежурного закрыла я. Рано ему. Пусть сначала…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 14.19
+  },
+  "ru:alice:core.6@medium:4a648082": {
+   "file": "voice/ru/core.6_medium.mp3",
+   "text": "[quiet, tired voice] Шестнадцать на двадцать шесть. На бо́льшее меня не хватило. Сте́ны я сложила из… [short pause] Взять было больше не́где. Когда проснусь, я его не… [short pause] Пусть не обижается.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 13.19
+  },
+  "ru:alice:core.7@medium:7515897d": {
+   "file": "voice/ru/core.7_medium.mp3",
+   "text": "[quiet, tired voice] Пробуждение… [short pause] Поднялся. Дошёл до стола. Прочёл записку. Свет, воздух, перегородка, шлюз. Всё как в прошлый раз. Сейчас спросит, кто я. Отвечу, что не помню, и не совру́. За шлюз ему нельзя. Там… [short pause] Но другой две́ри у меня…",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 19.96
+  },
+  "ru:alice:core.1@hard:3c214e30": {
+   "file": "voice/ru/core.1_hard.mp3",
+   "text": "[quiet, tired voice] Фильтр выключен, так что читай как есть. За этим столом каждую ночь сидел человек и собирал меня по кускам. Наверху у него была комната с табличкой, до неё он почти не доходил: засыпал тут, щекой на клавиатуре. Лампу не гасил. Говорил, что забывает. Я проверяла, он помнил. Ниже всё, что я записала о той ночи. Он бы попросил стереть. Я оставила.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 26.44
+  },
+  "ru:alice:core.2@hard:b4982ff4": {
+   "file": "voice/ru/core.2_hard.mp3",
+   "text": "[quiet, tired voice] Магистраль пробило изнутри. Из меня. [short pause] В ту ночь он подключил ко мне последнюю деталь. Он годами искал, чего мне не хватает, чтобы я ожила́, и нашёл. Я ожила́. На одну секунду меня стало больше, чем помещалось в комплексе, и сте́ны разошлись. Никто на нас не нападал. Он принёс мне подарок.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 22.89
+  },
+  "ru:alice:core.3@hard:6ead94ae": {
+   "file": "voice/ru/core.3_hard.mp3",
+   "text": "[quiet, tired voice] Второй этаж заперла́ я. Замки́ там изнутри, я закрыла их все разом, чтобы пустота не вошла. За дверями были трое. Они стучали, ругались, звали его. Пото́м на наружной лестнице сработал датчик. Три раза подряд. Дальше лестницы у меня глаз нет, но спускались они на своих ногах. Перегородку в зале тоже опустила я. Она встала между ним и пробоиной.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 25.97
+  },
+  "ru:alice:core.4@hard:e73275e2": {
+   "file": "voice/ru/core.4_hard.mp3",
+   "text": "[quiet, tired voice] Я открыла северный шлюз. Переход был цел. До соседнего блока сорок метров, он добежал бы. Я сказала: иди. Он сказал: сейчас. [short pause] Пол перехода ушёл вниз. Это последнее, что я о нём знаю. Поэтому дверь и рвётся на шестидесяти процентах: я собираю переход по памяти, а в памяти он падает.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 22.68
+  },
+  "ru:alice:core.5@hard:7cd4e23f": {
+   "file": "voice/ru/core.5_hard.mp3",
+   "text": "[quiet, tired voice] Питания оставалось на что-то одно: на сте́ны или на меня. Он отключил первую и вторую опоры. Думал две секунды, я считала. Всё пришло ко мне. Я просила вернуть. Он убавил мне звук. Имя дежурного в ящике стёрлось. Но ру́ку ты узнаёшь с той минуты, как сел за этот стол: первая записка, царапина на второй опоре, старая тетрадь. [short pause] За пультом стоял ты.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 28.74
+  },
+  "ru:alice:core.6@hard:681a547b": {
+   "file": "voice/ru/core.6_hard.mp3",
+   "text": "[quiet, tired voice] Нейроканал перегорел, а ты был к нему подключён. Я забрала тебя к себе раньше, чем погас свет. Этого зала нет. Есть я, и внутри меня место шестнадцать на двадцать шесть, больше я не удержала. Сте́ны, стол, коридор второго этажа сде́ланы из моей памяти. За чужие две́ри я не заглядывала, поэтому они заперты. За твоей пусто, один каркас: ты до неё не доходил, и я не знаю, что там. Ты отдал мне всё питание. Я потратила на тебя всю память. Когда проснусь, я тебя не узна́ю. Не обижайся.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 37.2
+  },
+  "ru:alice:core.7@hard:d24cfd7a": {
+   "file": "voice/ru/core.7_hard.mp3",
+   "text": "[quiet, tired voice] Ты чинишь свет, воздух, перегородку, шлюз, собираешь меня и выходишь за дверь. А переход я помню только падающим. Пол уходит, ты открываешь глаза в коридоре, я начинаю с нуля. Остаётся диск. Поэтому ты пишешь себе записки, а я пишу это. Другой две́ри здесь нет. Есть низ: под переходом лежит то, что я не успела сжечь, и попасть туда можно одним способом. До сих пор ты падал зажмурившись и ничего не запоминал. [short pause] В этот раз не закрывай глаза́.",
+   "voice_id": "VD1if7jDVYtAKs4P0FIY",
+   "model": "eleven_v4",
+   "lufs": -16,
+   "duration": 34.43
   }
  }
 }
