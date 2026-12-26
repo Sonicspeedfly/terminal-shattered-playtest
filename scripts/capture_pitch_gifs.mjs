@@ -5,6 +5,12 @@
        node scripts/capture_pitch_gifs.mjs 02 04        only these, then the zip
        node scripts/capture_pitch_gifs.mjs --zip        only the zip, from the gifs already there
        node scripts/capture_pitch_gifs.mjs 02 --draft   every fourth frame, a contact sheet instead of a gif
+       node scripts/capture_pitch_gifs.mjs --zoom       the set for the deck, into pitch_assets/zoom/
+
+   --zoom is the same film for a stream: the frames with the hall in them are
+   lifted (LIFT below), the ones with code and windows stay as they are, and the
+   gif starts at the frame that says the most, because a PDF or a preview shows
+   only that one. The five gifs and the zip are not touched by it.
 
    Everything in the frames is the game itself: the script plays the local
    build in headless Chromium and presses the keys a player presses.
@@ -35,7 +41,10 @@ const OUT = path.join(ROOT, "pitch_assets");
 const SAVES = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "pitch_saves.json"), "utf8"));
 const W = 1280, H = 720, FPS = 20, MS = 1000 / FPS, MAX_MB = 6;
 const argv = process.argv.slice(2);
-const DRAFT = argv.includes("--draft");
+const DRAFT = argv.includes("--draft"), ZOOM = argv.includes("--zoom"), LIT = path.join(OUT, "zoom");
+/* the crop takes off the black edge of the tube: lifted, it would be a grey frame */
+const TUBE = "crop=1200:676,scale=1280:720:flags=lanczos,setsar=1";
+const LIFT = "format=yuv444p,eq=brightness=0.07:gamma=1.35:contrast=1.08,format=rgb24," + TUBE;
 const ONLY = argv.filter(a => /^\d\d$/.test(a));
 
 /* ---- the local build ---------------------------------------------------- */
@@ -107,7 +116,7 @@ const HAND = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="26" vie
 
 /* ---- one take ------------------------------------------------------------- */
 class Take {
-    constructor(page, dir) { this.p = page; this.dir = dir; this.n = 0; this.t = 0; this.at = [W * 0.55, H * 0.6]; this.on = false; }
+    constructor(page, dir) { this.p = page; this.dir = dir; this.n = 0; this.hall = []; this.open = 0; this.t = 0; this.at = [W * 0.55, H * 0.6]; this.on = false; }
     async start() {
         this.cdp = await this.p.context().newCDPSession(this.p);
         await this.p.evaluate(() => { window.__voidScale = 1; window.dispatchEvent(new Event("resize")); __cap.freeze(); });
@@ -123,10 +132,13 @@ class Take {
             if (!DRAFT || this.t % 4 === 0) {
                 const s = await this.cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true });
                 fs.writeFileSync(path.join(this.dir, String(this.n++).padStart(4, "0") + ".png"), Buffer.from(s.data, "base64"));
+                if (ZOOM) this.hall.push(await this.p.evaluate(() => { const g = document.getElementById("demoGame"); return g.dataset.stage === "void" || g.classList.contains("room-beat"); }));
             }
             this.t++;
         }
     }
+    /* the frame a preview shows: the gif of the deck begins here */
+    cover() { this.open = this.n; }
     async pointer(show) {
         await this.p.evaluate(([svg, on, x, y]) => {
             let c = document.getElementById("capHand");
@@ -212,7 +224,29 @@ const SHOTS = {
             await p.addStyleTag({ content: BARE });
             await p.evaluate(() => VoidScene.direct({ x: 5.2, y: 1.62, z: -2.6, yaw: 0.72, pitch: 0.0 }, 0.01, true)); await p.waitForTimeout(500);
             await t.start(); await t.skip(1);
-            await p.screenshot({ path: path.join(OUT, "still_hall.png") });
+            const shot = n => p.screenshot({ path: path.join(ZOOM ? LIT : OUT, n) });
+            await shot("still_hall.png");
+            if (ZOOM) {
+                /* the two instruments the third task is read from, then the desk with its windows apart */
+                for (const id of ["gauge1", "gauge2"]) {
+                    await p.evaluate(id => { VoidScene.direct({ x: id === "gauge1" ? -5.9 : 5.9, y: 1.62, z: id === "gauge1" ? -11 : -15 }, 0.01, true); }, id); await t.skip(0.3);
+                    await p.evaluate(id => { const q = VoidScene.poseAt(id), k = id === "gauge1" ? -1 : 1; VoidScene.direct(Object.assign({}, q, { x: k * 6.75, z: id === "gauge1" ? -11 : -15, yaw: -k * Math.PI / 2, pitch: id === "gauge1" ? -0.2 : -0.13 }), 0.01, true); }, id); await t.skip(0.6);
+                    await shot(id + ".png");
+                }
+                await p.evaluate(() => VoidScene.release()); await t.skip(0.3);
+                await sit(p, t);
+                for (const a of ["logs", "files", "system"]) { await p.evaluate(a => document.querySelector('.os-ico[data-app="' + a + '"]').click(), a); await t.skip(0.5); }
+                await p.evaluate(() => {
+                    const put = (c, x, y, w, h) => { const e = document.querySelector(".os-window" + c); if (e) Object.assign(e.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" }); };
+                    put(".app-term", 10, 8, 610, 300); put(".app-system", 632, 8, 520, 300); put(".app-files", 10, 320, 500, 290); put(".app-logs", 522, 320, 630, 290);
+                });
+                await t.skip(0.6);
+                await shot("still_voidos.png");
+                for (const n of ["still_hall.png", "gauge1.png", "gauge2.png"]) { const f = path.join(LIT, n), g = f + ".lit.png"; ff(["-i", f, "-vf", LIFT, g]); fs.renameSync(g, f); }
+                /* the studio's own trailer: the light and the mood the desktop build goes for */
+                ff(["-ss", "62", "-i", path.join(ROOT, "assets/video/trailer.720.mp4"), "-frames:v", "1", "-vf", TUBE, path.join(LIT, "mood.png")]);
+                return;
+            }
             const q = await p.context().newPage();
             await q.goto(p.url().split("/index.html")[0] + "/index.html").catch(() => {});
             await q.setContent('<style>body{margin:0;background:transparent}img{display:block;width:1144px}</style><img src="/assets/crystalcore-logo.svg">');
@@ -229,7 +263,7 @@ const SHOTS = {
             await p.click(".dg-diff-card.easy");
             await p.waitForFunction(() => VoidScene.stage() === "corridor", null, { timeout: 20000 });
             await p.keyboard.down("KeyW");
-            await p.addStyleTag({ content: ".dg-intro-skip, .dg-pro-hint { visibility: hidden !important }" });
+            await p.addStyleTag({ content: ".dg-intro-skip, .dg-pro-hint" + (ZOOM ? ", .dg-void-help" : "") + " { visibility: hidden !important }" });
             await p.waitForFunction(() => VoidScene.pose().z < -5.6, null, { timeout: 40000, polling: 50 });
             await t.start();
             await t.until(() => VoidScene.pose().z < -10.2, null, 6, true);
@@ -237,7 +271,7 @@ const SHOTS = {
             const at = await p.evaluate(() => { const d = VoidScene.qaState().doors[0], q = VoidScene.pose(); return [Math.atan2(q.x - d.x, q.z - d.z), Math.atan2(d.y - q.y, Math.hypot(d.x - q.x, d.z - q.z))]; });
             await t.gaze(at[0], at[1], 0.7);
             await t.until(() => VoidScene.qaAdvance === undefined || VoidScene.qaState().names[0].k > 0.05, null, 2, true);
-            await t.roll(1.1);
+            await t.roll(0.6); t.cover(); await t.roll(0.5);           // the light behind the glass, and somebody in it
             await p.keyboard.down("KeyW");
             await t.gaze(0, 0, 0.7);
             await t.roll(0.9);
@@ -277,6 +311,7 @@ const SHOTS = {
             await p.keyboard.type("edit /opt/room/fog.py"); await p.keyboard.press("Enter"); await t.skip(0.9);
             await bigger(p, 6); await t.skip(0.2);
             t.at = [430, 420]; await t.pointer(true);
+            t.cover();                                                  // the code itself
             await t.roll(0.25);
             await t.click("#dgEdView .ed-chip", 0.25);
             await t.roll(0.35);
@@ -358,7 +393,7 @@ const SHOTS = {
             await p.evaluate(() => VoidOS.exec("edit /opt/room/interlock.py"));
             await t.roll(0.6);
             await t.click("#dgEdMemoBtn", 0.5);
-            await t.roll(2.3);
+            await t.roll(0.3); t.cover(); await t.roll(2);
             await t.click(".os-journal", 0.7);
             await t.roll(1.3);
             for (let i = 0; i < 16; i++) { await p.evaluate(() => { const b = [...document.querySelectorAll(".dg-journal *")].find(e => e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)); if (b) b.scrollTop += 13; }); await t.roll(0.05); }
@@ -395,11 +430,27 @@ function gif(dir, dst) {
     throw new Error("не ужался до " + MAX_MB + " МБ: " + dst);
 }
 
+/* the deck's gif: the hall lifted, the loop turned so that it begins at the cover */
+function lift(dir, take) {
+    const at = i => path.join(dir, String(i).padStart(4, "0") + ".png"), hall = take.hall.map((h, i) => h ? i : -1).filter(i => i >= 0), side = path.join(dir, "lit");
+    if (hall.length) {
+        fs.mkdirSync(path.join(side, "out"), { recursive: true });
+        hall.forEach((i, k) => fs.copyFileSync(at(i), path.join(side, String(k).padStart(4, "0") + ".png")));
+        ff(["-framerate", String(FPS), "-i", path.join(side, "%04d.png"), "-vf", LIFT, "-start_number", "0", path.join(side, "out", "%04d.png")]);
+        hall.forEach((i, k) => fs.copyFileSync(path.join(side, "out", String(k).padStart(4, "0") + ".png"), at(i)));
+        fs.rmSync(side, { recursive: true, force: true });
+    }
+    const turned = path.join(dir, "turned");
+    fs.mkdirSync(turned);
+    for (let i = 0; i < take.n; i++) fs.renameSync(at((i + take.open) % take.n), path.join(turned, String(i).padStart(4, "0") + ".png"));
+    return turned;
+}
+
 const srv = await serve(), url = "http://127.0.0.1:" + srv.address().port;
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(ZOOM ? LIT : OUT, { recursive: true });
 let bad = 0;
 for (const [name, shot] of Object.entries(SHOTS)) {
-    if (argv.includes("--zip") || (ONLY.length && !ONLY.includes(name.slice(0, 2)))) continue;
+    if (argv.includes("--zip") || (ONLY.length ? !ONLY.includes(name.slice(0, 2)) : ZOOM && name.startsWith("02"))) continue;      // the lamp is not in the deck
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pitch-")), t0 = Date.now();
     const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
     try {
@@ -413,15 +464,16 @@ for (const [name, shot] of Object.entries(SHOTS)) {
         const take = new Take(p, dir);
         await shot.play(p, take);
         if (errs.length) { bad++; console.log("  ✗ ошибки страницы: " + errs.join(" | ")); }
-        if (shot.still) { console.log(name + ": still_hall.png, studio_mark.png"); continue; }
+        if (shot.still) { console.log(name + (ZOOM ? ": still_hall, gauge1, gauge2, still_voidos, mood" : ": still_hall.png, studio_mark.png")); continue; }
         console.log(name + ": " + take.n + " кадров, " + (take.t / FPS).toFixed(1) + " с игры, снято за " + Math.round((Date.now() - t0) / 1000) + " с");
         if (DRAFT) { ff(["-framerate", "5", "-i", path.join(dir, "%04d.png"), "-vf", "scale=426:-1,tile=5x" + Math.ceil(take.n / 5), "-frames:v", "1", path.join(OUT, name + ".draft.png")]); continue; }
-        gif(dir, path.join(OUT, name + ".gif"));
+        if (ZOOM) gif(lift(dir, take), path.join(LIT, name + ".gif"));
+        else gif(dir, path.join(OUT, name + ".gif"));
     } catch (e) { bad++; console.log("  ✗ " + name + ": " + e.message.slice(0, 400)); }
     finally { await b.close(); if (process.env.KEEP) { fs.rmSync(process.env.KEEP + name, { recursive: true, force: true }); fs.cpSync(dir, process.env.KEEP + name, { recursive: true }); } fs.rmSync(dir, { recursive: true, force: true }); }
 }
 srv.close();
-if (!DRAFT) {
+if (!DRAFT && !ZOOM) {
     const zip = path.join(OUT, "terminal_shattered_gameplay_gifs.zip"), gifs = Object.keys(SHOTS).filter(n => !SHOTS[n].still).map(n => n + ".gif").filter(f => fs.existsSync(path.join(OUT, f)));
     fs.rmSync(zip, { force: true });
     const r = spawnSync("python3", ["-c", "import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED)\n[z.write(f) for f in sys.argv[2:]]\nz.close()", zip].concat(gifs), { cwd: OUT, encoding: "utf8" });
