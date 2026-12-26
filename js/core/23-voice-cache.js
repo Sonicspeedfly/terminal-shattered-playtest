@@ -180,8 +180,13 @@
                     return first && body.indexOf(first) >= 0;
                 });
             })[0];
+            /* CYCLE 42 has written some of these files anew: a narration of what
+               the file used to say would be a lie about it */
+            const now = typeof Cycle !== "undefined" && Cycle.on() ? Cycle : null;
+            if (key && now && now.text(own, key) != null
+                && !VO_SCRIPT_READS[key].every(function (id) { return now.text(own, id) != null; })) return [];
             if (key) return VO_SCRIPT_READS[key].map(function (id) {
-                return { who: script[id].who === "op" ? "neikon" : "alice", text: script[id].sub };
+                return { who: script[id].who === "op" ? "neikon" : "alice", text: (now && now.text(own, id)) || script[id].sub };
             });
         }
         const word = VO_ANCHOR_WORD[loc] || "an anchor";

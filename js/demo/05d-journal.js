@@ -66,7 +66,14 @@
             { id: "edge",      sec: "table", when: function (w, s, e) { return e("nook"); } },
             { id: "wide",      sec: "table", when: function (w, s, e) { return e("wide"); } },
             { id: "sheet",     sec: "table", when: function (w, s, e) { return e("sheet"); } },
-            { id: "pane",      sec: "table", when: function (w) { return !!w.pane; } }
+            { id: "pane",      sec: "table", when: function (w) { return !!w.pane; } },
+            /* CYCLE 42 only (05i-cycle42.js): the files and the cabinet behind
+               these are not on the disk or in the hall of any other difficulty */
+            { id: "sensors",   sec: "num",    when: function (w, s) { return s(LOG + "sensors.log"); } },
+            { id: "niche",     sec: "secret", when: function (w, s, e) { return e("niche"); } },
+            { id: "snapdiff",  sec: "secret", when: function (w, s) { return s(HOME + ".snapshot_diff"); } },
+            { id: "echo",      sec: "secret", when: function (w, s) { return s("/dev/crystal_echo"); } },
+            { id: "pulse",     sec: "secret", when: function (w, s) { return s("/etc/core/.pulse_watch"); } }
         ];
         const BY_ID = {};
         RULES.forEach(function (r) { BY_ID[r.id] = r; });
@@ -117,6 +124,7 @@
              now          the question to work on
              solve        both clues are in: how to read the word, where it goes */
         const CASE = ["shut", "old", "notches", "opened", "light"], TABLE = ["page8", "edge", "wide", "sheet", "pane"];
+        const CASE42 = ["shut", "old", "notches", "opened", "snapdiff", "echo", "niche", "pulse", "light"];
         function lay(w, name, ids, over, ask) {
             const seen = w.journalRead || 0, book = w.journal || [];
             const has = function (id) { return book.indexOf(id) >= 0; };
@@ -133,8 +141,12 @@
                      done: steps.filter(function (x) { return x.done; }).length, of: steps.length };
         }
         function caseFile(w) {
-            const c = lay(w, "secret", CASE, "opened", function (id, has) {
+            const c = lay(w, "secret", w.diff === "cycle42" ? CASE42 : CASE, "opened", function (id, has) {
                 const word = has("old"), key = has("notches");
+                if (id === "snapdiff") return id + (word ? "" : "0");
+                if (id === "echo") return id + (has("opened") ? "" : "0");
+                if (id === "niche") return id + (has("echo") || has("snapdiff") ? "" : "0");
+                if (id === "pulse") return id + (has("echo") ? "" : "0");
                 return id + ((id === "notches" && !word) || (id === "opened" && !(word && key)) || (id === "light" && !has("opened")) ? "0" : "");
             });
             if (!c) return null;

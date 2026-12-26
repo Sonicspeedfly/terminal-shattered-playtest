@@ -38,7 +38,8 @@
         const PRESETS = {
             easy:   { mode: "safe",      flags: true },
             medium: { mode: "standard",  flags: false },
-            hard:   { mode: "bare-core", flags: false }
+            hard:   { mode: "bare-core", flags: false },
+            cycle42: { mode: "cycle42",  flags: false, burnt: true }          // 05i-cycle42.js: the switches cannot be thrown
         };
 
         function preset(diff) {
@@ -234,7 +235,7 @@
             /* the west wall has been seen standing on a table; on hard he has to
                have come across the file with the sizes himself */
             { id: "set",    put: function () { return "set room.width "; }, now: true,
-              when: function (w) { const e = w.examined || {}; return !!e.nook && !e.wide && (w.diff !== "hard" || !!w.visited["/etc/void.conf"]); } },
+              when: function (w) { const e = w.examined || {}; return !!e.nook && !e.wide && (!/^(hard|cycle42)$/.test(w.diff) || !!w.visited["/etc/void.conf"]); } },
             { id: "run",    put: function () { return "run " + HOME + "/recover.sh"; }, now: true,
               when: function (w) { return w.aliceState !== "alive" && !!(w.tasks || []).length &&
                                           w.tasks.every(function (x) { return !!w.repaired[x.id] || x.id === "room-override"; }); } }
@@ -291,6 +292,8 @@
            The switch panel on the difficulty screen.
            ------------------------------------------------------------ */
         let el = null, onStart = null, diff = "", flags = preset("medium"), touched = [], opened = false;
+        let c42 = { lang: "", skip: false };           // CYCLE 42: the language is his to pick, nothing is picked for him
+        const burnt = function () { return !!(PRESETS[diff] || {}).burnt; };
 
         function T(k) { try { return typeof t === "function" ? t(k) : k; } catch (e) { return k; } }
         function mount(root, start) {
@@ -298,6 +301,8 @@
             onStart = start;
             if (!el) return;
             el.addEventListener("change", function (e) {
+                if (e.target && e.target.hasAttribute("data-c42-skip")) { c42.skip = !!e.target.checked; paint(); return; }
+                if (burnt()) { paint(); return; }
                 const f = e.target && e.target.getAttribute("data-assist");
                 if (!f) return;
                 flags[f] = !!e.target.checked;
@@ -306,7 +311,18 @@
             });
             el.addEventListener("click", function (e) {
                 if (e.target.closest("[data-assist-more]")) { opened = !opened; paint(); return; }
-                if (e.target.closest("[data-assist-start]") && onStart) onStart(diff, result());
+                const l = e.target.closest("[data-c42-lang]");
+                if (l) { c42.lang = l.getAttribute("data-c42-lang"); paint(); return; }
+                if (e.target.closest("[data-assist-start]") && onStart && !(burnt() && !c42.lang)) onStart(diff, result());
+            });
+            /* one language at a time, by the arrow keys as well */
+            el.addEventListener("keydown", function (e) {
+                const l = e.target.closest && e.target.closest("[data-c42-lang]"), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!l || !step) return;
+                e.preventDefault();
+                const all = Array.prototype.slice.call(el.querySelectorAll("[data-c42-lang]")), to = all[(all.indexOf(l) + step + all.length) % all.length];
+                c42.lang = to.getAttribute("data-c42-lang");
+                paint(); to.focus();
             });
         }
         /* medium: the switches at once; hard: the quiet line with a way in */
@@ -314,7 +330,8 @@
             if (!el) return;
             if (d !== diff) { flags = preset(d); touched = []; }
             diff = d;
-            opened = d === "medium";
+            opened = d === "medium" || burnt();
+            if (d === "cycle42") c42 = { lang: "", skip: false };
             el.hidden = false;
             el.setAttribute("data-mode", d);
             paint();
@@ -330,7 +347,19 @@
             const put = function (sel, text) { const n = el.querySelector(sel); if (n) n.textContent = text; };
             put("[data-assist-head]", T("demo.assist.head." + diff));
             put("[data-assist-lead]", T("demo.assist.lead." + diff));
-            put("[data-assist-count]", T("demo.assist.count").replace("{n}", count(flags)).replace("{m}", FLAGS.length));
+            put("[data-assist-count]", burnt() ? (c42.lang ? "" : T("demo.c42.langAsk")) : T("demo.assist.count").replace("{n}", count(flags)).replace("{m}", FLAGS.length));
+            const own = el.querySelector("[data-assist-c42]"), go = el.querySelector("[data-assist-start]");
+            if (own) {
+                own.hidden = !burnt();
+                own.querySelectorAll("[data-c42-lang]").forEach(function (b, i) {
+                    const on = b.getAttribute("data-c42-lang") === c42.lang;
+                    b.setAttribute("aria-checked", on ? "true" : "false");
+                    b.tabIndex = on || (!c42.lang && !i) ? 0 : -1;
+                });
+                const sk = own.querySelector("[data-c42-skip]");
+                if (sk) { sk.checked = c42.skip; sk.parentElement.querySelector(".st").textContent = T(c42.skip ? "demo.assist.on" : "demo.assist.off"); }
+            }
+            if (go) go.disabled = burnt() && !c42.lang;
             const more = el.querySelector("[data-assist-more]");
             if (more) {
                 more.hidden = diff !== "hard";
@@ -342,11 +371,17 @@
                 const i = el.querySelector('[data-assist="' + f + '"]');
                 if (!i) return;
                 i.checked = !!flags[f];
+                i.disabled = burnt();
+                i.parentElement.classList.toggle("burnt", burnt());
                 const st = i.parentElement.querySelector(".st");
-                if (st) st.textContent = T(flags[f] ? "demo.assist.on" : "demo.assist.off");
+                if (st) st.textContent = T(burnt() ? "demo.c42.burnt" : flags[f] ? "demo.assist.on" : "demo.assist.off");
             });
         }
-        function result() { return { flags: Object.assign({}, flags), touched: touched.slice(), opened: opened }; }
+        function result() {
+            const r = { flags: Object.assign({}, flags), touched: touched.slice(), opened: opened };
+            if (burnt()) r.cycle = { lang: c42.lang, skip: c42.skip };
+            return r;
+        }
 
         return {
             FLAGS: FLAGS, PRESETS: PRESETS, preset: preset, mode: mode, count: count, list: list,

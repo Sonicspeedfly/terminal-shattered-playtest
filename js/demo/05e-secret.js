@@ -68,7 +68,10 @@
                        "gekmc", "згдыу"];          // and the same typed in the other keyboard layout
         const WARMTH = "0.82";                     // /etc/core/personality.cfg
 
+        /* CYCLE 42 has a word, a shift and a file of its own (05i-cycle42.js) */
+        function other() { return typeof Cycle !== "undefined" && Cycle.on() ? Cycle : null; }
         function test(word) {
+            if (other()) return other().CIPHER.words.indexOf(String(word || "").trim().toLowerCase()) >= 0;
             return WORDS.indexOf(String(word || "").trim().toLowerCase()) >= 0;
         }
 
@@ -146,6 +149,7 @@
         };
         const made = {};
         function task(diff) {
+            if (diff === "cycle42" && typeof Cycle !== "undefined") return Cycle.secret();
             const d = TASKS[diff] ? diff : "easy", t = TASKS[d];
             return made[d] || (made[d] = {
                 id: "room-shadow", tier: "secret", secret: true, lang: t.lang, file: t.file, code: t.code, check: t.check,
@@ -154,7 +158,7 @@
             });
         }
 
-        return { SHIFT: SHIFT, test: test, task: task };
+        return { SHIFT: SHIFT, shift: function () { return other() ? other().CIPHER.shift : SHIFT; }, test: test, task: task };
     })();
 
     const Table = (function () {

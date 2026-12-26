@@ -280,14 +280,16 @@ const Trace = (function () {
         const d = e.detail || {}, k = d.type;
         if (k === "log") return;
         if (k === "preset_open") { add("preset", { diff: d.picked || d.preset }); return; }
+        if (k === "cycle_key") { add("cycle_key", { ok: !!d.ok }); return; }      // CYCLE 42, the access key on its card
         if (k === "start") {
             quiet = false;
             run = { id: d.run || "", diff: d.diff, preset: d.preset || "", assists: d.assists || null, touched: d.touched || [], resumed: !!d.resumed,
                     sandbox: !!d.sandbox, total: d.total || 7, t: now(), end: "", steps: {}, tasks: {}, places: {}, reads: [], cmds: 0, badCmds: 0, faints: 0, notes: 0 };
+            if (d.cycle) { run.cycle = d.cycle; run.cli = []; }      // { lang, how, skip }, and every command he types
             data.runs.push(run);
             how = "";
             environment();
-            add("start", { diff: d.diff, resumed: run.resumed, sandbox: run.sandbox, step: step() });
+            add("start", { diff: d.diff, resumed: run.resumed, sandbox: run.sandbox, step: step(), cycle: d.cycle || undefined });
             return;
         }
         if (!run) return;
@@ -301,12 +303,13 @@ const Trace = (function () {
         else if (k === "cmd") {
             run.cmds++;
             if (!d.ok) run.badCmds++;
+            if (run.cli && run.cli.length < 200) run.cli.push([now(), cut(d.line, 90), d.ok ? 1 : 0]);
             add("cmd", { line: cut(d.line, 90), ok: !!d.ok, said: d.ok ? undefined : cut(d.said, 120) });
         }
         else if (k === "lock_miss") { run.lockMiss = (run.lockMiss || 0) + 1; add("lock_miss", { word: cut(d.word, 40) }); }
         else if (k === "app") add("app", { id: d.id });
         else if (k === "look") add("look", { id: d.id });
-        else if (k === "core") add("core", { n: d.n });
+        else if (k === "core") add("core", { n: d.n, cycle: run.cycle ? 1 : undefined });
         else if (k === "journal") run.notes++;                      // the place «notes» is in the timeline already
         else if (k === "prologue" || k === "ending") add(k, { name: d.name, n: d.n });
         else if (k === "intro_skip") { run.skipped = true; add("skip", {}); }
@@ -319,6 +322,10 @@ const Trace = (function () {
         else if (k === "stuck") { if (!document.hidden) problem("stuck", "ответ зала не закончился за 20 секунд", d.what); }
         else if (k === "save_fail") problem("save", "браузер не дал записать сохранение", "localStorage");
         else if (k === "secret") add("epilogue", { id: d.id });
+        else if (k === "hidden_shown") { run.hiddenShown = run.hiddenShown || !!d.on; add("hidden", { on: !!d.on }); }
+        else if (k === "glimpse") add("glimpse", {});
+        else if (k === "anchor") add("anchor", {});
+        else if (k === "cycle_ending") { run.cycleEnd = d.ending; add("cycle_ending", { ending: d.ending }); }
         else if (k === "end") { run.end = d.result || ""; how = "end"; add("end", { result: d.result, reason: d.reason || "" }); }
         else if (k === "leave") {
             if (!run.end) { how = "leave"; stop(); run.left = data.stop; add("leave", { place: real, step: step() }); }
@@ -382,6 +389,20 @@ const Trace = (function () {
         } catch (err) { data.env.gpu = "?"; }
     }
 
+    /* CYCLE 42: what he has found of the things that are nowhere else. Read off
+       the world and not off the events, so an earlier evening counts too */
+    function cycle(w, ex) {
+        const been = function (p) { return !!w.visited[p]; };
+        return {
+            done: Object.keys(w.repaired || {}),
+            due: Cycle.SHARDS.map(function (x, i) { return i + 1; }).filter(function (n) { return Depth.due(w, n); }),
+            read: Cycle.SHARDS.map(function (x, i) { return i + 1; }).filter(function (n) { return been(Cycle.shardFile(n)); }),
+            width: w.room.w, wide: !!ex.wide || w.room.w > 16, niche: !!ex.niche, stood: w.room.w >= Cycle.NICHE_W || !!ex.niche,
+            hidden: Cycle.HIDDEN.filter(been), echo: been("/dev/crystal_echo"),
+            window: !!w.pane, glimpse: !!w.glimpse, open: !!w.secretOpen, anchor: !!w.memoryAnchor
+        };
+    }
+
     /* ---- where it ended ----------------------------------------------------- */
 
     function stop() {
@@ -397,6 +418,7 @@ const Trace = (function () {
                 run.examined = Object.keys(ex);
                 run.smoke = Math.round((w.smoke || 0) * 100);
                 run.walked = Math.round(VoidScene.walked());
+                if (run.cycle) run.c42 = cycle(w, ex);
             }
         } catch (e) {}
         const ed = real === "editor" && el("dgEdFile");

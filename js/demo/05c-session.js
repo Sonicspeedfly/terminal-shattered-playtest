@@ -35,7 +35,7 @@
         function read() {
             try {
                 const s = JSON.parse(localStorage.getItem(KEY) || "null");
-                if (!s || s.v !== V || !s.world || !/^(easy|medium|hard)$/.test(s.diff)) return null;
+                if (!s || s.v !== V || !s.world || !/^(easy|medium|hard|cycle42)$/.test(s.diff)) return null;
                 return s;
             } catch (e) { return null; }
         }

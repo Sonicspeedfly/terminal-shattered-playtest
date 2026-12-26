@@ -286,6 +286,25 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
                 <span class="dgmeta" data-i18n="demo.diff.hard.meta">помощь: выключена</span>
             </button>
         </div>
+        <!-- CYCLE 42 (js/demo/05i-cycle42.js): shut until an ending of any other
+             difficulty has been reached in this browser, or the access key -->
+        <div class="dg-c42 locked" id="dgC42">
+            <button type="button" class="dg-diff-card cycle42" data-diff="cycle42" aria-pressed="false" aria-describedby="dgC42Why">
+                <span class="dgtag" data-i18n="demo.c42.tag">повторный виток</span>
+                <h3 data-i18n="demo.c42.name">ЦИКЛ 42 // РЕВИЗИЯ ЯДРА</h3>
+                <p data-i18n="demo.c42.desc">Повторный виток снапшота. Модули автопомощи выжжены. Скрытые сектора памяти разблокированы.</p>
+                <span class="dgmeta" data-i18n="demo.c42.meta">язык выбираешь сам: Python, C++ или C</span>
+            </button>
+            <div class="c42-lock">
+                <span class="why" id="dgC42Why" data-i18n="demo.c42.locked">откроется, когда дойдёшь до финала на любой другой сложности</span>
+                <button type="button" class="c42-key" id="dgC42Key" aria-expanded="false" aria-controls="dgC42Form" data-i18n="demo.c42.key">[ Ключ допуска ]</button>
+                <form class="c42-form" id="dgC42Form" hidden>
+                    <label><span data-i18n="demo.c42.keyAsk">код</span><input type="text" id="dgC42Code" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" aria-describedby="dgC42Say"></label>
+                    <button type="submit" aria-label="OK">⏎</button>
+                </form>
+                <span class="c42-say" id="dgC42Say" aria-live="polite"></span>
+            </div>
+        </div>
         <!-- The assist switches (js/demo/05b-assist.js). EASY never opens this:
              it starts at once with all four on. MEDIUM opens it with the
              switches in view, HARD with only the quiet line that unfolds them. -->
@@ -300,6 +319,15 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
                 <label class="as-row"><input type="checkbox" data-assist="tokens"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.tokens">Патч готовыми токенами</b><small data-i18n="demo.assist.tokens.desc">выбираешь вариант кнопкой, синтаксис печатать не нужно</small></span><span class="st" aria-hidden="true"></span></label>
                 <label class="as-row"><input type="checkbox" data-assist="alice"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.alice">Подсказки голоса</b><small data-i18n="demo.assist.alice.desc">Голос объясняет задачу обычными словами</small></span><span class="st" aria-hidden="true"></span></label>
                 <label class="as-row"><input type="checkbox" data-assist="diagnostics"><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.assist.diagnostics">Диагностика контура</b><small data-i18n="demo.assist.diagnostics.desc">показания датчиков и перевод ошибки сборки на понятный язык</small></span><span class="st" aria-hidden="true"></span></label>
+            </div>
+            <div class="as-c42" data-assist-c42 hidden>
+                <div class="c42-langs" role="radiogroup" aria-labelledby="dgC42LangHead">
+                    <span id="dgC42LangHead" data-i18n="demo.c42.lang">Рабочий язык контура</span>
+                    <button type="button" role="radio" aria-checked="false" data-c42-lang="py">Python</button>
+                    <button type="button" role="radio" aria-checked="false" data-c42-lang="cpp">C++</button>
+                    <button type="button" role="radio" aria-checked="false" data-c42-lang="c">C</button>
+                </div>
+                <label class="as-row"><input type="checkbox" data-c42-skip><i class="sw" aria-hidden="true"></i><span class="tx"><b data-i18n="demo.c42.skip">[ Пропустить коридор сна ]</b><small data-i18n="demo.c42.skipSub">в этом витке коридор немного другой</small></span><span class="st"></span></label>
             </div>
             <div class="as-foot">
                 <span class="as-count" data-assist-count></span>
@@ -599,6 +627,8 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
     <!-- 4. END -->
     <div class="dg-stage dg-end" data-stage="end">
         <h2 id="dgEndTitle">кадр обрывается.</h2>
+        <!-- the other ending of CYCLE 42 has a badge -->
+        <div class="dg-end-badge" id="dgEndBadge" hidden><b></b><small></small></div>
         <p class="dg-end-sub" id="dgEndSub">это была демо-сцена. в полной игре сюжет идёт дальше — но это уже не про экран.</p>
         <div class="dg-end-cols">
             <div class="dg-end-depth" id="dgEndDepth" hidden></div>
@@ -647,6 +677,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
 <script src="js/demo/05f-depth.js" defer></script>
 <script src="js/demo/05g-run.js" defer></script>
 <script src="js/demo/05h-habits.js" defer></script>
+<script src="js/demo/05i-cycle42.js" defer></script>
 <script src="js/demo/06-demo.js" defer></script>
 <script src="js/presentation/07-deck.js" defer></script>
 <script src="js/presentation/08-alice-lines.js" defer></script>
@@ -655,6 +686,7 @@ window.__early = []; addEventListener("error", function (e) { if (window.__early
 <script src="js/core/10b-script-ru.js" defer></script>
 <script src="js/core/10c-script-intl.js" defer></script>
 <script src="js/core/10d-ui-strings.js" defer></script>
+<script src="js/core/10e-cycle42.js" defer></script>
 <script src="js/core/11-settings.js" defer></script>
 <script src="js/core/11b-ui-scale.js" defer></script>
 <script src="js/core/12-credits.js" defer></script>

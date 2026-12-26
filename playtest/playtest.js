@@ -38,7 +38,7 @@
         const T = {
             ru: {
                 play: "НОВАЯ ИГРА", cont: "ПРОДОЛЖИТЬ", contNone: "сохранений пока нет", contDone: "эпизод пройден · вернёт к открытому шлюзу",
-                contAt: "починено {n} из {total}", dEasy: "лёгкая", dMedium: "средняя", dHard: "высокая", min: "мин",
+                contAt: "починено {n} из {total}", dEasy: "лёгкая", dMedium: "средняя", dHard: "высокая", dCycle: "ЦИКЛ 42", min: "мин",
                 newTitle: "НОВАЯ ИГРА", newLead: "У вас есть незаконченное прохождение: {save}. Новая игра заменит его, когда вы дойдёте до комнаты с терминалом. До этого момента старое сохранение цело.",
                 newGo: "НАЧАТЬ ЗАНОВО И ВЫБРАТЬ СЛОЖНОСТЬ", newCont: "ПРОДОЛЖИТЬ СТАРОЕ", sandbox: "ТЕСТОВЫЙ ПОЛИГОН // SANDBOX", trailer: "ТРЕЙЛЕР",
                 archive: "СЕКРЕТНЫЕ ДАМПЫ // АРХИВ", feedback: "ОСТАВИТЬ ОТЗЫВ", settings: "настройки",
@@ -61,7 +61,7 @@
             },
             en: {
                 play: "NEW GAME", cont: "CONTINUE", contNone: "no saved game yet", contDone: "episode finished · back to the open airlock",
-                contAt: "{n} of {total} repaired", dEasy: "easy", dMedium: "medium", dHard: "hard", min: "min",
+                contAt: "{n} of {total} repaired", dEasy: "easy", dMedium: "medium", dHard: "hard", dCycle: "CYCLE 42", min: "min",
                 newTitle: "NEW GAME", newLead: "You have an unfinished run: {save}. A new game replaces it once you reach the room with the terminal. Until then the old save is safe.",
                 newGo: "START OVER AND PICK A DIFFICULTY", newCont: "CONTINUE THE OLD ONE", sandbox: "TEST POLYGON // SANDBOX", trailer: "TRAILER",
                 archive: "SECRET DUMPS // ARCHIVE", feedback: "LEAVE FEEDBACK", settings: "settings",
@@ -83,7 +83,7 @@
                 reader: ">_ DUMP", lang: "language"
             },
             tj: { play: "БОЗИИ НАВ", cont: "ИДОМА", contNone: "нигоҳдорӣ ҳанӯз нест", contDone: "эпизод ба охир расид · ба назди шлюзи кушода",
-                  contAt: "{n} аз {total} таъмир шуд", dEasy: "осон", dMedium: "миёна", dHard: "душвор", min: "дақ.",
+                  contAt: "{n} аз {total} таъмир шуд", dEasy: "осон", dMedium: "миёна", dHard: "душвор", dCycle: "ДАВРАИ 42", min: "дақ.",
                   newTitle: "БОЗИИ НАВ", newLead: "Шумо бозии нотамом доред: {save}. Бозии нав онро вақте иваз мекунад, ки ба ҳуҷраи терминал мерасед.",
                   newGo: "АЗ НАВ ОҒОЗ КАРДАН", newCont: "ИДОМАИ БОЗИИ КӮҲНА", back: "[ Ба меню · ESC ]", sandbox: "ПОЛИГОНИ САНҶИШӢ // SANDBOX", trailer: "ТРЕЙЛЕР",
                   archive: "ДАМПҲОИ ПИНҲОНӢ // АРХИВ", feedback: "ФИКР ГУЗОРЕД", settings: "танзимот" }
@@ -150,7 +150,7 @@
         /* the run in this browser (05c-session.js) and how the menu puts it */
         function savedRun() { return typeof SaveGame !== "undefined" ? SaveGame.info() : null; }
         function saveLine(x) {
-            const diff = s({ easy: "dEasy", medium: "dMedium", hard: "dHard" }[x.diff]);
+            const diff = s({ easy: "dEasy", medium: "dMedium", hard: "dHard", cycle42: "dCycle" }[x.diff]);
             const rest = x.done ? s("contDone") : s("contAt").replace("{n}", x.solved).replace("{total}", x.total);
             const min = Math.max(1, Math.round(x.played / 60000));
             return diff + " · " + rest + (x.done ? "" : " · " + min + " " + s("min"));
