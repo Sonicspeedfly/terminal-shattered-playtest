@@ -396,6 +396,38 @@
                 [523, 1249, 1881].forEach(function (f, i) { tone("sine", f, f * 0.997, t + 1.05, 0.034 / (1 + i), 0.003, 2.4 - i * 0.6); });
             }
         }
+        /* CYCLE 42: the sign of a line that has no recording. The tube takes a
+           breath of current and says two notes very quietly: hers go up and hang
+           in the glass, his are one low knock on the set. Never over a voice:
+           the queue holds its turn (24-voice-queue.js) */
+        function glyph(who) {
+            if (!ready()) return;
+            const t = now() + 0.02;
+            hiss(t, 0.16, "bandpass", 5200, 5, 0.012, 0.03, undefined, 7400);
+            if (who === "op") {
+                tone("triangle", 196, 174.6, t + 0.05, 0.030, 0.006, 0.34);
+                tone("sine", 98, 87.3, t + 0.05, 0.040, 0.008, 0.42);
+                return;
+            }
+            [[659.3, 0.06, 0.026], [987.8, 0.19, 0.020]].forEach(function (n) {
+                tone("sine", n[0] * 0.994, n[0], t + n[1], n[2], 0.02, 0.9);
+                tone("sine", n[0] * 2.01, n[0] * 2.006, t + n[1], n[2] * 0.22, 0.008, 0.4);
+            });
+            tone("sawtooth", 15734 / 16, 15734 / 16, t, 0.0025, 0.05, 0.5);
+        }
+        /* the coil round an old tube being cleared: the hum swells, shudders and
+           rings away (the access key on the card of CYCLE 42) */
+        function degauss() {
+            if (!ready()) return;
+            const t = now() + 0.02;
+            tone("sine", 100, 100, t, 0.34, 0.02, 0.85);
+            tone("sawtooth", 100, 98, t, 0.055, 0.015, 0.6);
+            tone("triangle", 200, 196, t + 0.02, 0.07, 0.02, 0.5);
+            for (let i = 0; i < 9; i++) tone("square", 50, 50, t + 0.10 + i * 0.075, 0.05 * Math.pow(0.72, i), 0.006, 0.05);
+            hiss(t, 0.05, "lowpass", 900, 0.9, 0.24, 0.002);
+            hiss(t + 0.04, 0.9, "bandpass", 3100, 2.4, 0.020, 0.10, undefined, 900);
+            tone("sine", 7800, 3900, t + 0.42, 0.006, 0.05, 0.9);
+        }
         /* a second of the corridor as it was: a warm fifth, and somebody's room
            behind it. Quiet — it should be noticed after it has gone. n: 0…2 */
         function warmth(n) {
@@ -1208,7 +1240,7 @@
             buzz: buzz, arc: arc, breaker: breaker, fans: fans, exhaust: exhaust, chest: chest, cough: cough, breathe: breathe, dread: dread, lowAir: lowAir, hush: hush, fanTurn: fanTurn, thud: thud, bang: bang, groan: groan, slam: slam, crack: crack,
             windStart: windStart, windStop: windStop, startTheme: startTheme, stopTheme: stopTheme,
             playVoice: playVoice, voiceHandle: voiceHandle, preloadVoice: preloadVoice,
-            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle, record: record,
+            stopVoices: stopVoices, stopAll: stopAll, hold: hold, warmth: warmth, crackle: crackle, record: record, glyph: glyph, degauss: degauss,
             get ducked() { return ducks > 0; }
         };
     })();

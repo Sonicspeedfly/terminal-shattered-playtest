@@ -343,7 +343,7 @@ button.on { border-color: var(--cyan-hi); color: var(--cyan-hi); background: rgb
     const sm = count(all, o => o.steam);
     bars($("cSteam"), Object.keys(STEAM).map(k => [STEAM[k], sm[k] || 0]), n, v => pct(v, n));
     const df = count(all, o => o.t.diff);
-    bars($("cDiff"), Object.keys(df).sort().map(k => [({ python: "Python (easy)", cpp: "C++ (medium)", c: "C (hard)" })[k] || k, df[k]]), n);
+    bars($("cDiff"), Object.keys(df).sort().map(k => [({ python: "Python (easy)", cpp: "C++ (medium)", c: "C (hard)", cycle42: "ЦИКЛ 42" })[k] || k, df[k]]), n);
     const en = count(all, o => o.t.entryMode ? "вход: " + o.t.entryMode : ""), lg = count(all, o => o.t.lang ? "язык: " + o.t.lang : "");
     bars($("cEntry"), Object.entries(en).concat(Object.entries(lg)), n);
 

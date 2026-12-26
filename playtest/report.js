@@ -22,38 +22,43 @@
 
 const PlayReport = (function () {
 
-    /* minutes a step should take: easy, medium, hard */
+    /* minutes a step should take: easy, medium, hard, cycle 42 */
     const STEPS = [
-        ["corridor",  "Коридор пролога",                               [2, 2, 2]],
-        ["wake",      "Сесть за терминал и прочитать readme.txt",      [2, 3, 3]],
-        ["lamp",      "Задача 1. Северный светильник",                 [2, 3, 4], "room-lamp"],
-        ["fog",       "Задача 2. Вентиляция",                          [3, 5, 8], "room-fog"],
-        ["gauges",    "Прочитать два прибора в зале",                  [2, 3, 3]],
-        ["interlock", "Задача 3. Перегородка",                         [3, 5, 8], "room-interlock"],
-        ["doorctl",   "Задача 4. Контроллер шлюза",                    [3, 5, 8], "room-door"],
-        ["sessions",  "Задача 5. Чёрный ящик",                         [3, 5, 8], "room-sessions"],
-        ["seen",      "Прочитать blackbox.log",                        [1, 2, 2]],
-        ["plate1",    "Подойти к первой опоре",                        [2, 2, 2]],
-        ["anchor",    "Прочитать anchor.log",                          [1, 2, 2]],
-        ["plate2",    "Запустить lamp2 и подойти ко второй опоре",     [2, 3, 4]],
-        ["anchors",   "Задача 6. Опоры",                               [3, 5, 8], "room-anchors"],
-        ["recover",   "Запустить recover.sh",                          [1, 2, 2]],
-        ["override",  "Задача 7. Замок шлюза",                         [3, 5, 8], "room-override"],
-        ["door",      "Выйти в шлюз",                                  [1, 1, 1]]
+        ["corridor",  "Коридор пролога",                               [2, 2, 2, 3]],
+        ["wake",      "Сесть за терминал и прочитать readme.txt",      [2, 3, 3, 4]],
+        ["lamp",      "Задача 1. Северный светильник",                 [2, 3, 4, 6], "room-lamp"],
+        ["fog",       "Задача 2. Вентиляция",                          [3, 5, 8, 12], "room-fog"],
+        ["gauges",    "Прочитать два прибора в зале",                  [2, 3, 3, 5]],
+        ["interlock", "Задача 3. Перегородка",                         [3, 5, 8, 14], "room-interlock"],
+        ["doorctl",   "Задача 4. Контроллер шлюза",                    [3, 5, 8, 12], "room-door"],
+        ["sessions",  "Задача 5. Чёрный ящик",                         [3, 5, 8, 12], "room-sessions"],
+        ["seen",      "Прочитать blackbox.log",                        [1, 2, 2, 2]],
+        ["plate1",    "Подойти к первой опоре",                        [2, 2, 2, 2]],
+        ["anchor",    "Прочитать anchor.log",                          [1, 2, 2, 2]],
+        ["plate2",    "Запустить lamp2 и подойти ко второй опоре",     [2, 3, 4, 4]],
+        ["anchors",   "Задача 6. Опоры",                               [3, 5, 8, 12], "room-anchors"],
+        ["recover",   "Запустить recover.sh",                          [1, 2, 2, 2]],
+        ["override",  "Задача 7. Замок шлюза",                         [3, 5, 8, 20], "room-override"],
+        ["door",      "Выйти в шлюз",                                  [1, 1, 1, 1]]
     ];
     const TASK = { "room-shadow": "Скрытая задача" };
     const STEP = {};
     STEPS.forEach(function (s) { STEP[s[0]] = s; if (s[3]) TASK[s[3]] = s[1]; });
 
-    const DIFF = { easy: "лёгкая (Python)", medium: "средняя (C++)", hard: "высокая (C)" };
-    const DN = { easy: 0, medium: 1, hard: 2 };
+    const DIFF = { easy: "лёгкая (Python)", medium: "средняя (C++)", hard: "высокая (C)", cycle42: "ЦИКЛ 42 // РЕВИЗИЯ ЯДРА" };
+    const DN = { easy: 0, medium: 1, hard: 2, cycle42: 3 };
+    /* CYCLE 42: the seven shards by number, his two dot-files, the way in, the two endings */
+    const SHARD = ["датчик кресла", "кухня", "заметка о звуке", "жилой коридор", "листок в клетку", "чужой кристалл", "последняя миллисекунда"];
+    const DOT = ["/home/operator/.snapshot_diff", "/etc/core/.pulse_watch"];
+    const WAY = { key: "по ключу допуска 42", played: "после прохождения другой сложности" };
+    const CYCLE_END = { anchor: "СЕКРЕТНАЯ, «СОХРАНЁННЫЙ СЛЕД // ЦИКЛ РАЗОРВАН»", reset: "обычная, снапшот ушёл на перезапуск" };
     const PLACE = {
         loading: "загрузка страницы", menu: "главное меню", settings: "настройки", trailer: "трейлер", archive: "архив", sandbox: "полигон", feedback: "форма отзыва",
         boot: "заставка запуска", diff: "выбор сложности", corridor: "коридор пролога", wake: "пробуждение на полу", hall: "зал, на ногах", osboot: "загрузка VoidOS",
         desk: "терминал", editor: "редактор кода", notes: "окно заметок", scene: "сцена, камерой управляет игра", pause: "пауза", ending: "финал", credits: "титры", end: "итоговый экран"
     };
     const THING = { terminal: "терминал", pylon1: "первая опора", pylon2: "вторая опора", pylon3: "третья опора", gauge1: "прибор давления", gauge2: "табличка клапана",
-                    fusebox: "щиток у южной стены", nook: "стол в западной стене", door: "шлюз" };
+                    fusebox: "щиток у южной стены", nook: "стол в западной стене", door: "шлюз", niche: "шкаф калибровки за восточной стеной" };
     const FLAG = { highlight: "подсветка строк", tokens: "код по выбору", alice: "подсказки голосом", diagnostics: "ошибки простыми словами" };
     const HINT = { alice: "подсказка", memo: "«почему так»", diag: "диагностика", clue: "улика из файла" };
     const APP = { terminal: "терминал", files: "файлы", editor: "блокнот", system: "система", logs: "журналы", alice: "ядро" };
@@ -63,9 +68,20 @@ const PlayReport = (function () {
         logic: "условие и действие не сходятся", index: "каждая новая запись стирает прошлую", bounds: "цикл выходит за конец списка", bound: "цикл обходит не все элементы",
         coherence: "в списке якорей чего-то не хватает или есть лишнее", decl: "переменная задана не так", syntax: "код не собрался: скобка, двоеточие, точка с запятой или отступ",
         comma: "запятая в числе на месте точки", name: "имя, которого программа не знает (опечатка)", call: "посчитал, но залу не отдал: нет строки с set_fog",
-        const: "вписал готовое число, фильтр ничего не забрал", start: "считает не от 0.11", hang: "цикл не кончается, вентиляторы сорвались", over: "фильтры забрали лишнее, автомат отключил",
+        const: "вписал готовое число, фильтр ничего не забрал", start: "считает не от плотности зала", hang: "цикл не кончается, вентиляторы сорвались", over: "фильтры забрали лишнее, автомат отключил",
         part: "воздух чище, но мало", moorPart: "в списке не все опоры", moorLost: "опоры с таким именем нет", moorList: "отдал ядру весь список разом", moorCall: "до ядра список не дошёл",
-        moorHang: "цикл не кончается, кольца сорвало"
+        moorHang: "цикл не кончается, кольца сорвало",
+        "c42.lampPower": "светильник оставлен выключенным", "c42.lampWord": "значение, с которым светильник не включится", "c42.lampBus": "вспомнил прошлый ответ: слово верное, а шина A обесточена",
+        "c42.lockLimit": "не тот порог: он на табличке клапана", "c42.lockRaw": "поверил манометру, погрешность из sensors.log не учёл", "c42.lockTwice": "погрешность прибавлена, а её надо вычесть",
+        "c42.lockSign": "перегородка отпускается при опасном давлении", "c42.lockBoth": "и отпускает, и держит, или ни того ни другого",
+        "c42.doorEarly": "хватает створку рваной, порог низкий", "c42.doorNever": "ждёт целую створку, такой она не бывает", "c42.doorLoop": "створка поймана, а цикл хватает её снова: нет выхода",
+        "c42.doorNobody": "цикл кончился, створку никто не держит", "c42.doorSync": "створку ни разу не прочитал",
+        "c42.tapeOver": "кадры пишутся один поверх другого", "c42.tapeStart": "кадры целы, но лента начата не с начала", "c42.tapeNone": "ядру нечего запоминать",
+        "c42.bounds": "вышел за конец списка", "c42.hang": "цикл не кончается",
+        "c42.keysFew": "замку отдано меньше трёх чисел", "c42.keysMany": "замку отдано больше трёх чисел", "c42.keysWho": "числа не живых опор или не по порядку",
+        "c42.keysCommit": "числа вставлены, ключ не повёрнут", "c42.keysShift": "калибровка не та: она на шкафу за восточной стеной",
+        "c42.echoKey": "ключ эха не подошёл", "c42.echoDrop": "эхо ответило, а след выброшен: нужен commit_memory_anchor", "c42.echoLamp": "погасил лампу, которая горела",
+        "c42.comma": "запятая в числе на месте точки", "c42.name": "имя, которого программа не знает (опечатка)", "c42.syntax": "код не собрался: скобка, двоеточие, точка с запятой или отступ"
     };
     const MODE = { none: "зал не тронут", part: "зал: сделано наполовину", worse: "зал: стало хуже", trip: "зал: автомат отключил", idle: "зал: ничего не изменилось", lost: "зал: кольца погасли" };
     const TROUBLE = {
@@ -85,6 +101,8 @@ const PlayReport = (function () {
     function long(sec) { sec = Math.round(sec || 0); return sec < 60 ? sec + " с" : Math.floor(sec / 60) + " мин" + (sec % 60 ? " " + sec % 60 + " с" : ""); }
     function many(n, one, few, lot) { const a = n % 100, b = n % 10; return n + " " + (a > 10 && a < 15 ? lot : b === 1 ? one : b > 1 && b < 5 ? few : lot); }
     function date(iso) { const d = new Date(iso); return isNaN(d) ? String(iso || "?") : two(d.getDate()) + "." + two(d.getMonth() + 1) + "." + d.getFullYear() + " " + two(d.getHours()) + ":" + two(d.getMinutes()); }
+    /* the difficulty, and for CYCLE 42 the language he took it in */
+    function diffName(diff, cycle) { return (DIFF[diff] || diff) + (cycle && cycle.lang ? ", язык " + cycle.lang : ""); }
     function stepName(k) { return STEP[k] ? STEP[k][1] : k || "?"; }
     function taskName(id) { return TASK[id] || id || "?"; }
     function mistake(f) { const k = String(f.plain || "").replace("demo.plain.", ""); return f.asis ? "запустил файл, ничего не изменив" : MISTAKE[k] || f.msg || "не принято"; }
@@ -100,7 +118,8 @@ const PlayReport = (function () {
         const lastRun = from && from.runs[from.runs.length - 1];
         if (!lastRun) return { visits: all, run: null, others: [], from: null };
         const m = { id: lastRun.id, diff: lastRun.diff, assists: lastRun.assists, touched: lastRun.touched, sandbox: lastRun.sandbox, total: lastRun.total, end: "", steps: {}, tasks: {}, places: {},
-                    reads: [], cmds: 0, badCmds: 0, faints: 0, notes: 0, lockMiss: 0, anomaly: 0, walked: 0, solved: 0, secret: "", table: "", parts: 0 };
+                    reads: [], cmds: 0, badCmds: 0, faints: 0, notes: 0, lockMiss: 0, anomaly: 0, walked: 0, solved: 0, secret: "", table: "", parts: 0,
+                    cycle: lastRun.cycle || null, c42: null, cycleEnd: "", hiddenShown: false, cli: [] };
         const others = [];
         all.forEach(function (tr) {
             tr.runs.forEach(function (r) {
@@ -113,6 +132,8 @@ const PlayReport = (function () {
                 m.secret = r.secret || m.secret;
                 m.table = r.table || m.table;
                 m.skipped = m.skipped || r.skipped;
+                m.c42 = r.c42 || m.c42; m.cycleEnd = r.cycleEnd || m.cycleEnd; m.hiddenShown = m.hiddenShown || !!r.hiddenShown;
+                m.cli = m.cli.concat(r.cli || []);
                 (r.reads || []).forEach(function (p) { if (m.reads.indexOf(p) < 0) m.reads.push(p); });
                 Object.keys(r.places || {}).forEach(function (p) { m.places[p] = (m.places[p] || 0) + r.places[p]; });
                 Object.keys(r.steps || {}).forEach(function (k) {
@@ -125,7 +146,7 @@ const PlayReport = (function () {
                     ["tries", "opens", "resets", "tokens"].forEach(function (f) { a[f] += b[f] || 0; });
                     Object.keys(b.hints || {}).forEach(function (h) { a.hints[h] = (a.hints[h] || 0) + b.hints[h]; });
                     a.fails = a.fails.concat(b.fails || []);
-                    a.ok = a.ok || b.ok; a.file = b.file || a.file; a.okCode = b.okCode || a.okCode;
+                    a.ok = a.ok || b.ok; a.okAt = b.okAt || a.okAt; a.file = b.file || a.file; a.okCode = b.okCode || a.okCode;
                 });
             });
         });
@@ -179,7 +200,7 @@ const PlayReport = (function () {
         const q = function (id) { return "«" + taskName(id).replace(/^Задача (\d)\. /, "$1. ") + "»"; };
         switch (e.k) {
             case "place": return ["МЕСТО", PLACE[e.place] || e.place];
-            case "start": return ["ЭТАП", (e.sandbox ? "полигон" : e.resumed ? "продолжил сохранённую игру" : "новая игра") + ", сложность " + (DIFF[e.diff] || e.diff) + (e.resumed ? ", на шаге «" + stepName(e.step) + "»" : "")];
+            case "start": return ["ЭТАП", (e.sandbox ? "полигон" : e.resumed ? "продолжил сохранённую игру" : "новая игра") + ", сложность " + diffName(e.diff, e.cycle) + (e.cycle && !e.resumed ? ", вход " + (WAY[e.cycle.how] || e.cycle.how) : "") + (e.resumed ? ", на шаге «" + stepName(e.step) + "»" : "")];
             case "preset": return ["ДЕЛО", "открыл карточку сложности: " + (DIFF[e.diff] || e.diff)];
             case "prologue": return { door: ["ЭТАП", "коридор: прошёл дверь " + e.n], "own-door": ["ЭТАП", "коридор: дошёл до последней двери"], lost: ["ЗАТЫК", "коридор: стоит, не понимает, куда идти (игра повторила подсказку)"],
                                       fall: ["ЭТАП", "коридор кончился, падение"], ready: ["ЭТАП", "встал на ноги, управление у игрока"] }[e.name] || null;
@@ -197,13 +218,18 @@ const PlayReport = (function () {
             case "read": return ["ДЕЛО", "прочитал " + e.path];
             case "look": return ["ДЕЛО", "осмотрел в зале: " + (THING[e.id] || e.id)];
             case "app": return ["ДЕЛО", "окно: " + (APP[e.id] || e.id)];
-            case "core": return ["ДЕЛО", "прочитал запись ядра " + e.n];
+            case "core": return ["ДЕЛО", e.cycle ? "прочитал осколок памяти " + e.n + " (" + SHARD[e.n - 1] + ")" : "прочитал запись ядра " + e.n];
             case "lamp_fail": return ["ЗАЛ", "лампа не удержалась: " + e.id];
             case "glitch": return ["ЗАЛ", "аномалия после ошибки в коде (" + e.kind + ")"];
             case "faint": return ["ЗАЛ", "обморок от дыма, номер " + e.n + (e.onFoot ? ", на ногах" : ", за столом")];
             case "secret": return ["ЭТАП", "открыл закрытый файл (скрытая задача)"];
             case "room": return ["ЗАЛ", (e.slip ? "стена вернулась сама (опора 01 не держит): " : "изменил размер зала: ") + ({ w: "ширина", d: "длина", h: "высота" }[e.field] || e.field) + " " + e.from + " -> " + e.to];
             case "pane": return ["ЭТАП", "дорисовал окно на листе за стеной (вторая скрытая задача)"];
+            case "cycle_key": return e.ok ? ["ДЕЛО", "ввёл ключ допуска, карточка «ЦИКЛ 42» открылась"] : ["ОПЕЧ", "ключ допуска к «ЦИКЛУ 42» не подошёл"];
+            case "hidden": return ["ДЕЛО", e.on ? "«Файлы»: включил показ скрытых секторов" : "«Файлы»: убрал скрытые сектора"];
+            case "glimpse": return ["ЭТАП", "увидел огни за нарисованным окном"];
+            case "anchor": return ["ЭТАП", "закрепил след: commit_memory_anchor"];
+            case "cycle_ending": return ["ЭТАП", "падение, концовка: " + (CYCLE_END[e.ending] || e.ending)];
             case "recover": return ["ЭТАП", "запустил recover.sh"];
             case "door": return ["ЭТАП", "открыл шлюз"];
             case "ending": return ["ЭТАП", { onBridge: "финал: вышел за шлюз", talk: "финал: разговор", fall: "финал: падение" }[e.name] || e.name];
@@ -258,6 +284,41 @@ const PlayReport = (function () {
         "НЕ РЕШЕНО и НЕ ПРОЙДЕНО: застрял на этом шаге и вышел. УШЁЛ ЗДЕСЬ: вышел, но шаг его не держал.",
         "Нормы времени студия поставила на глаз. Они лежат в playtest/report.js, в списке STEPS."
     ];
+    /* CYCLE 42: the tasks with their times, what he typed, and what he found */
+    function cycleParts(run, head, put) {
+        head("ЗАДАЧИ ЦИКЛА 42: ВРЕМЯ И ПОПЫТКИ");
+        STEPS.filter(function (s) { return s[3]; }).concat([["", TASK["room-shadow"] + " (shadow_core, якорь памяти)", null, "room-shadow"]]).forEach(function (s) {
+            const t = run.tasks[s[3]], st = run.steps[s[0]] || {}, was = ((run.c42 || {}).done || []).indexOf(s[3]) >= 0;
+            if (!t && !st.sec) { put(s[1] + ": " + (was ? "решена раньше, в другой заход: его записи здесь нет" : "не открывал")); return; }
+            const tries = (t && t.tries) || 0, bad = t ? t.fails.length : 0;
+            put(s[1] + ": " + [st.sec ? long(st.sec) + (st.code ? ", из них в редакторе " + long(st.code) : "") : "", tries ? "запусков " + tries + ", неудачных " + bad : "код не запускал",
+                t && t.opens > 1 ? "открывал файл " + many(t.opens, "раз", "раза", "раз") : "", t && t.ok ? "решена" + (t.okAt ? " в " + clock(t.okAt) : "") : "НЕ РЕШЕНА"].filter(Boolean).join(", "));
+        });
+
+        head("КОМАНДЫ В КОНСОЛИ (CLI)");
+        if (!run.cli.length) put("Не набирал ни одной.");
+        else {
+            const names = {};
+            run.cli.forEach(function (c) { const n = c[1].split(" ")[0]; names[n] = (names[n] || 0) + 1; });
+            put("Чем пользовался: " + Object.keys(names).sort(function (a, b) { return names[b] - names[a]; }).map(function (n) { return n + " " + names[n]; }).join(", "));
+            run.cli.slice(0, 120).forEach(function (c) { put(clock(c[0]).padStart(7) + "  $ " + c[1] + (c[2] ? "" : "   (не принято)")); });
+            if (run.cli.length > 120) put("        ... и ещё " + (run.cli.length - 120) + ", полностью в данных ниже");
+        }
+
+        const c = run.c42 || {}, end = run.cycleEnd;
+        const list = function (l) { return l.map(function (n) { return n + " " + SHARD[n - 1]; }).join(", "); };
+        const read = c.read || [], left = (c.due || []).filter(function (n) { return read.indexOf(n) < 0; });
+        head("[ СЕКРЕТЫ ЦИКЛА 42 ]");
+        put("Осколки памяти:       прочитано " + read.length + " из 7" + (read.length ? " (" + list(read) + ")" : ""));
+        if (left.length) put("                      расшифрованы, но не открыты: " + list(left));
+        put("Стены (void.conf):    " + (c.wide ? "раздвинул, сейчас ширина " + c.width : "не трогал"));
+        put("Дальняя ниша:         " + (c.niche ? "нашёл, шкаф калибровки осмотрел" : c.stood ? "шкаф уже стоял в зале, не подошёл" : "не нашёл"));
+        put("Скрытые dot-файлы:    " + DOT.map(function (p) { return p.split("/").pop() + (c.hidden && c.hidden.indexOf(p) >= 0 ? " прочитал" : " не открыл"); }).join(", ") + (run.hiddenShown ? ". Показ скрытых секторов в «Файлах» включал" : ""));
+        put("Нарисованное окно:    " + (c.window ? "дорисовал" + (c.glimpse ? ", огни за ним увидел" : ", огней за ним не видел") : "не дорисовал"));
+        put("Эхо кристалла:        " + (c.echo ? "/dev/crystal_echo прочитал" : "не нашёл") + (c.open ? ", shadow_core открыл" : ", shadow_core заперт"));
+        put("memory_anchor:        " + (c.anchor ? "СТАБИЛИЗИРОВАН" : "не закреплён"));
+        put("Концовка:             " + (end ? CYCLE_END[end] || end : "до финала не дошёл"));
+    }
     const DATA_HEAD = "ДАННЫЕ ДЛЯ ПРОГРАММЫ (JSON). Руками не править, analytics.html читает их отсюда";
 
     function text(item, opts) {
@@ -289,7 +350,9 @@ const PlayReport = (function () {
             const own = ["corridor", "hall", "desk", "editor", "notes"].reduce(function (x, p) { return x + (run.places[p] || 0); }, 0);
             const worst = rows.slice().sort(function (x, y) { return y.p - x.p || y.sec - x.sec; })[0];
             if (g.past) put("В этот раз игру не запускал. Ниже последняя запись с этого устройства, начата " + date(g.from.startedAt) + ".");
-            put("Сложность:      " + (DIFF[run.diff] || run.diff) + ", помощь: " + (run.assists ? Object.keys(run.assists).filter(function (k) { return run.assists[k]; }).map(function (k) { return FLAG[k] || k; }).join(", ") || "вся выключена" : "?") +
+            if (run.cycle) put("Сложность:      " + diffName(run.diff, run.cycle) + ", помощь: модули выжжены, включить нельзя",
+                               "Как вошёл:      " + (WAY[run.cycle.how] || run.cycle.how) + (run.cycle.skip ? ", коридор сна пропустил" : ", коридор сна прошёл"));
+            else put("Сложность:      " + (DIFF[run.diff] || run.diff) + ", помощь: " + (run.assists ? Object.keys(run.assists).filter(function (k) { return run.assists[k]; }).map(function (k) { return FLAG[k] || k; }).join(", ") || "вся выключена" : "?") +
                 ((run.touched || []).length ? " (менял сам: " + run.touched.map(function (k) { return FLAG[k] || k; }).join(", ") + ")" : ""));
             put("Прошёл:         " + many(run.solved, "задача", "задачи", "задач") + " из " + run.total + (run.end ? ", " + (END[run.end] || run.end) : ", до финала не дошёл") + (run.sandbox ? " (полигон, без сохранения)" : ""));
             put("Играл сам:      " + long(own) + (g.visits.length > 1 && run.parts > 1 ? ", заходов: " + run.parts : ""));
@@ -325,6 +388,8 @@ const PlayReport = (function () {
             if (run.table) put("[СКРЫТОЕ] стол за стеной: " + { edge: "нашёл край стола, стену не двигал", wide: "раздвинул зал, до листа не дошёл",
                 sheet: "нашёл лист, окно не дорисовал", solved: "нашёл и дорисовал окно" }[run.table]);
         }
+
+        if (run && run.cycle) cycleParts(run, head, put);
 
         /* --- the game's own faults --- */
         head("СБОИ ИГРЫ");
@@ -372,7 +437,7 @@ const PlayReport = (function () {
             put("Окно заметок: " + (run.notes ? "открывал, раз: " + run.notes : "не открывал") + (run.skipped ? "   Вступление пропустил" : ""));
             put("Команд в терминале: " + run.cmds + ", не принято " + run.badCmds + "   Обмороков: " + run.faints + "   Прошёл пешком: " + Math.round(run.walked) + " м");
             put("Прочитал файлов: " + run.reads.length + (run.reads.length ? " (" + run.reads.join(", ") + ")" : ""));
-            if (g.others.length) put("Другие запуски в этих же заходах: " + g.others.map(function (r) { return (DIFF[r.diff] || r.diff) + ", решено " + (r.solved || 0) + (r.end ? ", " + (END[r.end] || r.end) : ""); }).join("; "));
+            if (g.others.length) put("Другие запуски в этих же заходах: " + g.others.map(function (r) { return diffName(r.diff, r.cycle) + ", решено " + (r.solved || 0) + (r.end ? ", " + (END[r.end] || r.end) : ""); }).join("; "));
         }
 
         /* --- the key to the marks, then the course of it --- */
@@ -415,7 +480,7 @@ const PlayReport = (function () {
             const g = gather(it), run = g.run, st = g.from && g.from.stop;
             const bugs = g.visits.reduce(function (n, v) { return n + v.problems.filter(function (p) { return /^(js|promise|file|webgl|stuck|save)$/.test(p.k); }).length; }, 0);
             out.push((i + 1) + ". " + date(it.submittedAt) + "  " + ((it.answers && it.answers.callsign) || String(it.sessionId || "").slice(0, 8)) + ": " +
-                (run ? (DIFF[run.diff] || run.diff) + ", задач " + run.solved + " из " + run.total + ", " + (run.end ? END[run.end] || run.end : "остановился на шаге «" + (st && st.place === "corridor" ? stepName("corridor") : stepName(st && st.step)) + "»") : "журнала хода нет") +
+                (run ? diffName(run.diff, run.cycle) + ", задач " + run.solved + " из " + run.total + ", " + (run.end ? END[run.end] || run.end : "остановился на шаге «" + (st && st.place === "corridor" ? stepName("corridor") : stepName(st && st.step)) + "»") : "журнала хода нет") +
                 ", сбоев игры: " + bugs + (it.answers ? "" : ", без анкеты") + (run && run.id && firstOf[run.id] ? ", то же прохождение, что в записи " + firstOf[run.id] : ""));
             if (run && run.id && !firstOf[run.id]) firstOf[run.id] = i + 1;
         });

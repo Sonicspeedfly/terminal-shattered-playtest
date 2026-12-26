@@ -2469,6 +2469,9 @@
     function t(key) {
         const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale)
             ? settingsState.locale : "ru";
+        /* CYCLE 42 has a wording of its own for some keys (05i-cycle42.js) */
+        const own = typeof Cycle !== "undefined" && Cycle.on() ? Cycle.text(loc, key) : null;
+        if (own != null) return own;
         const dict = STRINGS[loc] || STRINGS.ru;
         if (Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
         // fallback to ru, then key itself

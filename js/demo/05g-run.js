@@ -536,12 +536,19 @@
             PYTHON: { set: "room_set_fog", own: "room.set_fog" }, "C++": { set: "room_set_fog", own: "room.set_fog" }, C: { set: "room_set_fog", own: "room_set_fog" }
         };
 
-        function play(code, lang, nudge) {
-            const hosts = { filters_online: function () { return lang === "C" ? FILTERS : [1, 2, 3]; }, room_set_fog: function () { return 0; } };
+        /* the numbers of the exhaust. Another turn of the loop has its own
+           (05i-cycle42.js hands them to read() as `rule`) */
+        const RULE = { start: START, pass: PASS, n: FILTERS };
+        const COUNT = { 3: "three", 4: "four" };
+
+        function play(code, lang, nudge, n) {
+            const all = [];
+            for (let i = 1; i <= n; i++) all.push(i);
+            const hosts = { filters_online: function () { return lang === "C" ? n : all.slice(); }, room_set_fog: function () { return 0; } };
             return RoomCode.run(code, lang, hosts, nudge ? { nudge: nudge } : null);
         }
         /* the air after every step of the program, and how it was said */
-        function story(r) {
+        function story(r, n) {
             let call = null;
             r.log.forEach(function (x) { if (x.do === "call" && x.name === "room_set_fog") call = x; });
             const name = (call && call.of) || "density";
@@ -556,11 +563,11 @@
                 else air.push(x);
                 last = x.turn;
                 if (x.turn) lines.push("filter " + (++filter) + ": " + signed(x.v - was));
-                else lines.push("filters 1-" + FILTERS + ": " + signed(x.v - was) + " at once");
+                else lines.push("filters 1-" + n + ": " + signed(x.v - was) + " at once");
             });
             /* room.set_fog(density - 0.09): the last step is in the call itself */
             if (call && !call.of && typeof call.args[0] === "number" && air.length) {
-                lines.push("filters 1-" + FILTERS + ": " + signed(call.args[0] - air[air.length - 1].v) + " at once");
+                lines.push("filters 1-" + n + ": " + signed(call.args[0] - air[air.length - 1].v) + " at once");
                 air.push({ v: call.args[0], line: call.line, turn: 0 });
             }
             return { name: name, call: call, air: air, lines: lines };
@@ -572,7 +579,8 @@
             return /density\s*(?:-=|=\s*density\s*-)\s*0\.03/.test(src) && !/density\s*(?:\+=|=\s*density\s*\+)\s*0\.03/.test(src);
         }
 
-        function read(code, lang) {
+        function read(code, lang, rule) {
+            const own42 = !!rule, START = (rule || RULE).start, PASS = (rule || RULE).pass, FILTERS = (rule || RULE).n;      // this file's own numbers from here on
             const rows = String(code || "").split("\n"), fn = lang === "PYTHON" ? "<module>" : "main", own = (HOSTS[lang] || HOSTS.C).own;
             const wrong = function (mode, line, severity, flag, msg, plain, lines, more) {
                 const text = rows[line - 1] || "";
@@ -581,34 +589,34 @@
                             fn: fn, plain: plain, run: lines && lines.length ? lines : undefined }
                 });
             };
-            const r = play(code, lang);
+            const r = play(code, lang, null, FILTERS);
             if (r.err && r.err.type === "unknown") {
-                if (byText(code, lang)) return { ok: true, mode: "clear", track: [0, 1 / 3, 2 / 3, 1], good: 3, lines: ["filter 1: -0.03", "filter 2: -0.03", "filter 3: -0.03"], diag: null };
+                if (!own42 && byText(code, lang)) return { ok: true, mode: "clear", track: [0, 1 / 3, 2 / 3, 1], good: 3, lines: ["filter 1: -0.03", "filter 2: -0.03", "filter 3: -0.03"], diag: null };
                 return wrong("none", r.err.line, "error", null, r.err.msg, "syntax");
             }
             if (r.err && r.err.type === "comma") return wrong("none", r.err.line, "error", "-Werror=room-literal", r.err.msg, "comma");
             if (r.err && r.err.type === "syntax") return wrong("none", r.err.line, "error", null, r.err.msg, "syntax");
             if (r.err && r.err.type === "run") return wrong("none", r.err.line, "error", null, r.err.msg, "name");
 
-            const s = story(r), air = s.air, first = air[0], end = air[air.length - 1];
+            const s = story(r, FILTERS), air = s.air, first = air[0], end = air[air.length - 1];
             if (r.err) {                                                        // a loop with no end
                 return wrong("trip", r.err.line, "warning", "-Wroom-loop", "the loop never ends", "hang",
-                    s.lines.slice(0, 3).concat(["filter 4: ...", "vent: fans at 340% and climbing", "breaker K3: open"]));
+                    s.lines.slice(0, 3).concat(["filter " + (FILTERS + 1) + ": ...", "vent: fans at 340% and climbing", "breaker K3: open"]));
             }
             const spot = end ? end.line : 1;
             if (!s.call) return wrong("idle", spot, "warning", "-Wroom-filter", "'" + own + "' is never called; the hall keeps the air it has", "call",
                                       s.lines.concat(["fog: nothing was handed to the hall"]));
             if (!first) return wrong("idle", s.call.line, "warning", "-Wroom-filter", "nothing here is measured from the air of the hall", "const",
-                                     s.lines.concat(["fog: three filters ran and removed nothing"]));
+                                     s.lines.concat(["fog: " + COUNT[FILTERS] + " filters ran and removed nothing"]));
             if (!near(first.v, START)) return wrong("idle", first.line, "warning", "-Wroom-filter",
                 "'" + s.name + "' starts at " + num(first.v) + "; the sensor in the hall reads " + num(START), "start", s.lines.concat(["fog: refused, that is not the air in here"]));
 
-            const again = story(play(code, lang, { name: s.name, by: 0.01 })), other = again.air[again.air.length - 1];
+            const again = story(play(code, lang, { name: s.name, by: 0.01 }, FILTERS), FILTERS), other = again.air[again.air.length - 1];
             if (air.length > 1 && other && near(other.v, end.v, 1e-5)) {
                 return wrong("idle", spot, "warning", "-Wroom-filter", end.turn ? "'" + s.name + "' is assigned a constant inside the filter loop; nothing is filtered"
                                                                                 : "'" + s.name + "' is assigned a constant; nothing is filtered", "const",
                     (end.turn ? ["filter 1: set " + num(end.v), "filter 2: set " + num(end.v), "filter 3: set " + num(end.v)] : ["fog: set " + num(end.v)])
-                        .concat(["fog: three filters ran and removed nothing"]));
+                        .concat(["fog: " + COUNT[FILTERS] + " filters ran and removed nothing"]));
             }
             const gone = START - end.v;
             if (near(gone, 0)) return wrong("idle", spot, "warning", "-Wroom-filter", "nothing is taken out of '" + s.name + "'", "const",
@@ -624,7 +632,7 @@
                 const n = gone / PASS, whole = near(n, Math.round(n), 0.02);
                 return wrong("part", spot, "warning", "-Wroom-filter",
                     whole ? "only " + Math.round(n) + " of " + FILTERS + " filters did its work"
-                          : "the filters took out " + num(gone) + "; by the data sheet it is " + FILTERS + " x " + PASS.toFixed(3), "part",
+                          : own42 ? "the filters took out " + num(gone) + "; the hall needs a different sum" : "the filters took out " + num(gone) + "; by the data sheet it is " + FILTERS + " x " + PASS.toFixed(3), "part",
                     s.lines.slice(0, 6).concat(["fog: density " + num(end.v) + ", the walls are still gone"]), { good: Math.max(1, Math.min(2, Math.floor(n + 0.02))) });
             }
             /* right. The steps are his: as many as he wrote */
@@ -650,7 +658,8 @@
         const AIR = {
             easy:   { start: 0,    top: 0,    sec: 90,  worse: 0,    heart: 2, still: true },
             medium: { start: 0,    top: 0,    sec: 90,  worse: 0,    heart: 2, still: true },
-            hard:   { start: 0.10, top: 1.00, sec: 120, worse: 0.06, heart: 0.12, faint: true, more: 30, most: 240 }
+            hard:   { start: 0.10, top: 1.00, sec: 120, worse: 0.06, heart: 0.12, faint: true, more: 30, most: 240 },
+            cycle42: { start: 0.10, top: 1.00, sec: 150, worse: 0.06, heart: 0.12, faint: true, more: 30, most: 270 }      // four filters: a little more time
         };
         const CLEARS = 150;                       // s: the hall airs out by itself with the fans off
         /* the smoke after dt seconds; vent as VoidOS says it: off, back, pull */
@@ -816,7 +825,8 @@
         const HALL = {
             easy:   { soft: true },
             medium: { swim: 1 },
-            hard:   { from: 0.22, sec: 240, more: 0.14 }
+            hard:   { from: 0.22, sec: 240, more: 0.14 },
+            cycle42: { from: 0.22, sec: 240, more: 0.14 }
         };
         function heel(lean, diff, dt) {
             const a = HALL[diff] || HALL.easy;

@@ -362,7 +362,11 @@
             function (w) { return w.repaired["room-anchors"]; },
             function (w) { return w.aliceState === "alive"; }
         ];
+        /* CYCLE 42 (05i-cycle42.js): one shard after each of the seven repairs */
+        const cycle = function (diff) { return diff === "cycle42" && typeof Cycle !== "undefined"; };
+        const AFTER = ["room-lamp", "room-fog", "room-interlock", "room-door", "room-sessions", "room-anchors", "room-override"];
         function due(w, n) {
+            if (w && cycle(w.diff)) return !!(w.repaired && w.repaired[AFTER[n - 1]]);
             return !!(w && w.repaired && w.visited && RULES[n - 1] && RULES[n - 1](w));
         }
         function next(w) {
@@ -370,11 +374,13 @@
             return 0;
         }
         function piece(loc, diff, n, w) {
+            if (cycle(diff)) return Cycle.shard(loc, n);
             const set = RECORDS[loc] || RECORDS.ru, r = (set[diff] || set.easy)[n - 1];
             return { t: r.t, p: r.p.map(function (s) { return s.replace(/\{N\}/g, String((w && w.wakes) || FIRST_WAKE + 1)); }) };
         }
         const PARABLE = "/etc/core/parable.log";
         function file(diff, n) {
+            if (cycle(diff)) return Cycle.shardFile(n);
             return diff === "easy" ? PARABLE : "/mnt/core/record-" + n + (diff === "medium" ? ".part" : ".txt");
         }
         /* what world.visited knows a piece by: on easy the seven share a file */
@@ -398,12 +404,12 @@
         function bare(w) {
             let k = 0;
             for (let n = 1; n <= OF; n++) if (due(w, n)) k++;
-            return w.diff === "hard" ? 0.14 + 0.09 * k : w.diff === "medium" ? 0.05 + 0.025 * k : 0;
+            return w.diff === "hard" || w.diff === "cycle42" ? 0.14 + 0.09 * k : w.diff === "medium" ? 0.05 + 0.025 * k : 0;
         }
 
         return {
             OF: OF, FIRST_WAKE: FIRST_WAKE, due: due, next: next, piece: piece, file: file, key: key, opened: opened, seam: seam, bare: bare,
-            mood: function (diff) { return MOOD[diff] || 0; }
+            mood: function (diff) { return MOOD[diff === "cycle42" ? "hard" : diff] || 0; }
         };
     })();
 

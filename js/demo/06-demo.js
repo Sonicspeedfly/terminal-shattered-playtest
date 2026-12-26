@@ -106,6 +106,11 @@
                 bootDelay:    2600
             }
         };
+        /* CYCLE 42 (05i-cycle42.js) is Bare Core in everything it does not say
+           otherwise: the same smoke, the same heeling hall, the same nerves */
+        PROFILES.cycle42 = Object.assign({}, PROFILES.hard, { label: "CYCLE 42 // CORE REVISION" });
+        function cyc() { return typeof Cycle !== "undefined" && Cycle.on() ? Cycle : null; }
+        function bareCore() { return Cycle.base(state.diff) === "hard"; }
 
         /* Which anomaly a failed repair writes into the room. Chosen so the
            room breaks in the shape of the mistake: a loop that walks past
@@ -408,7 +413,7 @@
            still finding them among nineteen in /dev/anchors. */
         const ANCHORS_CANON = ["anchor04", "anchor11", "anchor17"];
         function rollAnchors() {
-            ANCHORS_NEED = ANCHORS_CANON.slice();
+            ANCHORS_NEED = (cyc() ? Cycle.ANCHORS : ANCHORS_CANON).slice();
             return ANCHORS_NEED.slice();
         }
 
@@ -1142,6 +1147,7 @@
             medium: LADDER_CPP,
             hard:   LADDER_C
         };
+        function ladderOf(diff) { return diff === "cycle42" ? Cycle.tasks(Cycle.info().lang) : TASKS_BY_DIFF[diff] || []; }
 
         const BOOT_LINES = [
             ["sys",  "[ boot ] /dev/core0 ........................ mounted"],
@@ -1313,6 +1319,7 @@
                 b.addEventListener("click", function () { pickDifficulty(b.getAttribute("data-diff")); });
             });
             Assist.mount(document.getElementById("dgAssist"), function (diff, picked) { startGame(diff, picked); });
+            wireCycle();
             if (elDeskLeave) elDeskLeave.addEventListener("click", standUp);
 
 
@@ -1557,7 +1564,7 @@
                 b.hidden = !n;
                 b.textContent = "+" + n;
             });
-            if (core.length) coreAfter = performance.now() + (core.indexOf(5) >= 0 ? CORE_READING : 0);
+            if (core.length) coreAfter = performance.now() + (core.indexOf(5) >= 0 && !cyc() ? CORE_READING : 0);
             if (!fresh.length && !core.length) return;
             saveSoon();
             if (state.roomReached && !journalOn) { toastWait = toastWait.concat(fresh, core.map(function (k) { return "core:" + k; })); journalToast(); }
@@ -1607,7 +1614,8 @@
         /* a line that reads differently on this difficulty has a text of its own
            under id@easy, id@medium or id@hard (05f-depth.js) */
         function txd(id) {
-            const deep = id + "@" + state.diff, text = tx(deep);
+            if (cyc() && Cycle.text(curLoc(), id) != null) return tx(id);       // its own wording comes first
+            const deep = id + "@" + Cycle.base(state.diff), text = tx(deep);
             return text === deep ? tx(id) : text;
         }
         function goalText() {
@@ -1790,6 +1798,7 @@
         const MEMORY_BREATH = 700;
         function memoryId(which) {
             const n = (/^core:(\d)$/.exec(which) || [])[1];
+            if (cyc()) return n ? "c42.shard." + n : which === "lore2" ? "mem.window" : "mem.lamp";
             return (n ? "core." + n : which === "lore2" ? "mem.window" : "mem.lamp") + "@" +
                    (!n && state.diff === "easy" ? "medium" : state.diff);      // no allegory of its own on easy: the memory itself is not smoothed
         }
@@ -1803,7 +1812,8 @@
         function sayMemory(which) {
             hushMemory();
             memoryTimer = setTimeout(function () {
-                const id = memoryId(which), x = hasScript() ? VO_SCRIPTS[curLoc()][id] : null;
+                const id = memoryId(which), own = cyc() ? Cycle.text(curLoc(), id) : null;
+                const x = own != null ? { sub: own } : hasScript() ? VO_SCRIPTS[curLoc()][id] : null;
                 if (!x || !journalOn || journalPage !== which || typeof VoiceQueue === "undefined") return;
                 VoiceQueue.say({ id: id, tag: "lore", text: x.sub, who: "alice", fallback: /^core/.test(which) ? "" : "neural", priority: "story_critical" });
             }, MEMORY_BREATH);
@@ -1822,7 +1832,7 @@
             if (core) renderCore(core); else if (lore) renderLore(mode); else renderJournal();
             elJrTitle.textContent = tx(core ? "demo.core.title." + state.diff : lore ? "demo.secret." + mode : "demo.journal.title");
             elJournal.classList.toggle("lore", lore);
-            ["easy", "medium", "hard"].forEach(function (d) { elJournal.classList.toggle("core-" + d, !!core && d === state.diff); });
+            ["easy", "medium", "hard", "cycle42"].forEach(function (d) { elJournal.classList.toggle("core-" + d, !!core && d === state.diff); });
             const x = elJournal.querySelector("[data-journal-close]");
             x.firstChild.textContent = tx(core ? (journalBack ? "demo.core.back" : "demo.core.next." + state.diff) : lore ? "demo.secret.loreGo" : "demo.journal.close");
             elJrBody.scrollTop = 0;
@@ -1897,7 +1907,7 @@
             RUN_KEYS.forEach(function (k) { run[k] = state[k]; });
             const kept = savedOk;
             savedOk = SaveGame.write({
-                id: state.runId, diff: state.diff, assist: state.assist, touched: state.assistTouched || [], opened: !!state.assistOpened,
+                id: state.runId, diff: state.diff, cycle: cyc() ? Cycle.info() : undefined, assist: state.assist, touched: state.assistTouched || [], opened: !!state.assistOpened,
                 anchors: state.anchors, total: state.tasks.length, played: Math.round(state.played),
                 world: VoidOS.snapshot(), run: run, history: deskHistory.slice(-60), done: false
             });
@@ -1951,7 +1961,7 @@
             if (!save) return false;
             window.__dgNoSave = false;
             open({ save: save });
-            startGame(save.diff, { flags: save.assist, touched: save.touched, opened: save.opened }, save);
+            startGame(save.diff, { flags: save.assist, touched: save.touched, opened: save.opened, cycle: save.cycle }, save);
             return true;
         }
 
@@ -2024,7 +2034,12 @@
             if (name === "osboot" && !state.saidBoot) {
                 state.saidBoot = true;
                 setTimeout(function () { if (state.stage !== "osboot" && state.stage !== "desk") return;
-                    if (hasScript()) sayScript("wake.05_boot", { priority: "inspection" }); else neikonReact("boot"); }, 1400);
+                    if (hasScript()) sayScript("wake.05_boot", { priority: "inspection" }); else neikonReact("boot");
+                    /* CYCLE 42: and somebody on the bus who has seen this before */
+                    if (cyc()) {
+                        sayScript42("c42.trace", "whisper", { gapAfter: VoiceQueue.GAP.glitch });
+                    }
+                }, 1400);
             }
 
             state.stage = name;
@@ -2099,6 +2114,7 @@
            switch panel under the cards first (05b-assist.js): medium with the
            switches in view, hard with all of them off behind a quiet line. */
         function pickDifficulty(diff) {
+            if (diff === "cycle42" && !Cycle.open()) { cycleKey(true); return; }
             elRoot.querySelectorAll(".dg-diff-card").forEach(function (c) {
                 const on = c.getAttribute("data-diff") === diff;
                 c.classList.toggle("on", on);
@@ -2110,8 +2126,59 @@
             emitJury("preset_open", { preset: Assist.mode(diff), picked: diff });
             Assist.open(diff);
         }
+        /* The card of CYCLE 42. Shut, it says what opens it and takes the access
+           key; the word is Cycle.tryKey's. Open, it is a card like the others. */
+        function paintCycle() {
+            const box = document.getElementById("dgC42");
+            if (!box) return;
+            const on = Cycle.open(), key = document.getElementById("dgC42Key"), form = document.getElementById("dgC42Form"), say = document.getElementById("dgC42Say");
+            box.classList.toggle("locked", !on);
+            if (key) { key.hidden = false; key.setAttribute("aria-expanded", "false"); }
+            if (form) { form.hidden = true; form.reset(); form.classList.remove("no"); }
+            if (say) say.textContent = "";
+        }
+        function cycleKey(ask) {
+            const box = document.getElementById("dgC42"), key = document.getElementById("dgC42Key"), form = document.getElementById("dgC42Form");
+            if (!box || !form || !box.classList.contains("locked")) return;
+            form.hidden = !ask;
+            if (key) { key.hidden = ask; key.setAttribute("aria-expanded", ask ? "true" : "false"); }
+            const f = document.getElementById("dgC42Code");
+            if (ask && f) { f.focus(); f.select(); }
+        }
+        function wireCycle() {
+            const key = document.getElementById("dgC42Key"), form = document.getElementById("dgC42Form"), f = document.getElementById("dgC42Code"),
+                  say = document.getElementById("dgC42Say"), box = document.getElementById("dgC42");
+            if (!box || !form || !f) return;
+            const GA = function (what) { try { if (typeof GameAudio !== "undefined") { GameAudio.unlock(); GameAudio[what](); } } catch (e) {} };
+            const tryIt = function (final) {
+                if (Cycle.tryKey(f.value)) {
+                    GA("degauss");
+                    box.classList.add("degauss");
+                    setTimeout(function () { box.classList.remove("degauss"); }, 1100);
+                    paintCycle();
+                    if (say) say.textContent = tx("demo.c42.open");
+                    emitJury("cycle_key", { ok: true });
+                    box.querySelector(".dg-diff-card").focus({ preventScroll: true });
+                    return;
+                }
+                if (!final) return;
+                GA("buzz");
+                form.classList.remove("no"); void form.offsetWidth; form.classList.add("no");
+                if (say) say.textContent = tx("demo.c42.keyNo");
+                emitJury("cycle_key", { ok: false });
+                f.select();
+            };
+            if (key) key.addEventListener("click", function () { cycleKey(true); });
+            form.addEventListener("submit", function (e) { e.preventDefault(); tryIt(true); });
+            f.addEventListener("input", function () { if (say) say.textContent = ""; tryIt(false); });       // the right word opens it at once
+            f.addEventListener("keydown", function (e) {
+                e.stopPropagation();
+                if (e.key === "Escape") { e.preventDefault(); cycleKey(false); if (say) say.textContent = ""; if (key) key.focus(); }
+            });
+        }
         /* back on the choice screen: nothing chosen yet */
         function resetDifficulty() {
+            paintCycle();
             elRoot.querySelectorAll(".dg-diff-card").forEach(function (c) {
                 c.classList.remove("on");
                 c.setAttribute("aria-pressed", "false");
@@ -2138,6 +2205,9 @@
         function startGame(diff, picked, save) {
             const prof = Object.assign({}, PROFILES[diff] || PROFILES.easy);
 
+            /* from here on, or from here on no longer, the texts and the numbers
+               are those of CYCLE 42 */
+            if (diff === "cycle42") Cycle.enter(picked && picked.cycle); else Cycle.leave();
             state.diff     = diff;
             if (elRoot) elRoot.dataset.diff = diff;
             state.assist   = Object.assign(Assist.preset(diff), picked && picked.flags);
@@ -2159,7 +2229,7 @@
             state.roomReached = false;     // the first checkpoint: standing in the room
             state.played   = (save && save.played) || 0;
             playMark       = GameClock.now();
-            state.tasks    = (TASKS_BY_DIFF[diff] || []).map(function (t) {
+            state.tasks    = ladderOf(diff).map(function (t) {
                 return Object.assign({}, t, {
                     code:    withAnchors(t.code),
                     success: (t.success || []).map(withAnchors)
@@ -2180,6 +2250,8 @@
             state.seenTasks = {};      // regions already shown in the System window
             state.logsTold = 0;        // new system logs the dock has already flashed for
             state.saidBoot = false;    // his line when VoidOS first boots
+            filesAll = false;
+            cycleCut(true);
             state.firstDeskHint = false;    // his line when VoidOS first boots
             state.aliceTalking = false;
             state.lampFails = {};      // one remark per lamp that refused to start
@@ -2200,7 +2272,7 @@
 
             /* boot the machine the player will actually be living in */
             wireVoidOs();
-            VoidOS.boot(diff, state.tasks, { anchors: state.anchors, wakes: save ? 0 : nextWake() });
+            VoidOS.boot(diff, state.tasks, { anchors: state.anchors, wakes: save ? 0 : cyc() ? Cycle.N : nextWake() });
             if (save) {
                 VoidOS.restore(save.world);
                 /* a run saved before there was smoke: the fans have only just come up */
@@ -2231,7 +2303,8 @@
             emitJury("start", {
                 preset: Assist.mode(diff), assists: Object.assign({}, state.assist),
                 touched: state.assistTouched, panelOpened: state.assistOpened, resumed: state.resumed,
-                run: state.runId, sandbox: !!window.__dgNoSave, total: state.tasks.length
+                run: state.runId, sandbox: !!window.__dgNoSave, total: state.tasks.length,
+                cycle: cyc() ? { lang: Cycle.LANG_NAME[Cycle.info().lang], how: Cycle.info().how, skip: Cycle.info().skip } : null
             });
         }
 
@@ -2264,7 +2337,7 @@
            sets the ceiling; the deck's own video settings can only lower
            it, and epilepsy-safe mode clamps it near flat. */
         function voidGlitchAmount() {
-            const byDiff = { easy: 0.2, medium: 0.7, hard: 1.0 };
+            const byDiff = { easy: 0.2, medium: 0.7, hard: 1.0, cycle42: 1.0 };
             let g = byDiff[state.diff] != null ? byDiff[state.diff] : 0.6;
             const sg = window.settingsState || {};
             if (sg.glitch === "off") g = Math.min(g, 0.15);
@@ -2315,7 +2388,7 @@
             /* The way in: the second floor of the Base, then waking a floor below
                (04-void-scene.js, «THE PROLOGUE»). ?skipPrologue=1 starts on
                his feet, where the wake-up would have left him. */
-            const intro = proSkipped() || state.resumed ? "skip" : "prologue";
+            const intro = proSkipped() || state.resumed || (cyc() && Cycle.info().skip) ? "skip" : "prologue";
             if (elRoot) elRoot.dataset.intro = intro;            // no running in the corridor, so no line about it either
             if (typeof GameAudio !== "undefined") GameAudio.unlock();
             if (typeof VoiceManager !== "undefined") VoiceManager.warmup();
@@ -2332,7 +2405,11 @@
                 plates:   { jack: tx("demo.plate.jack"), jason: tx("demo.plate.jason"), zoum: tx("demo.plate.zoum") },
                 labels:   { gauge1: tx("demo.label.gauge1").replace("{p}", VoidOS.world.gauges.pressure.toFixed(1)).split("|"),
                             gauge2: txd("demo.label.gauge2").replace("{v}", VoidOS.world.gauges.vent.toFixed(1)).split("|"),
-                            fusebox: tx("demo.label.fusebox").split("|"), sheet: tx("demo.label.sheet") },
+                            fusebox: tx("demo.label.fusebox").split("|"), sheet: tx("demo.label.sheet"),
+                            niche: cyc() ? tx("demo.label.niche").split("|") : null },
+                /* CYCLE 42 (05i-cycle42.js): the cabinet behind the east wall, a
+                   fifth scratch, forty-one marks in the corridor, lights in the window */
+                cycle:    cyc() ? { width: Cycle.NICHE_W, notches: Cycle.CIPHER.shift, tally: Cycle.N - 1 } : null,
                 onWake:   onVoidWake,
                 onMove:   onVoidMove,
                 onArrive: onVoidArrive,
@@ -2671,7 +2748,7 @@
             const fog = !!(voidActive && state.stage === "void" && !air.out && !CutsceneDirector.on() && w && w.lamps && w.lamps.lamp1 &&
                            w.repaired && !w.repaired["room-fog"]);
             elRoot.classList.toggle("coolant", fog);
-            if (state.diff === "hard") { coughTick(now, smoke); return; }
+            if (bareCore()) { coughTick(now, smoke); return; }
             /* on foot always; at the desk once it is down to his face */
             if (!(fog || (smoke > 0.35 && !air.out && state.stage === "desk" && VoidOS.vent() === "back")) || state.beats > 0) coughAt = 0;
             else if (!coughAt) coughAt = now + 4000;
@@ -3020,6 +3097,7 @@
             /* past a door that used to open: after the second one he asks */
             if (name === "door") {
                 if (GA) GA.heart(66 + d.n * 4, 0.5);
+                if (d.n === 1 && cyc()) corSay("cor.marks", "neikon");       // the tally on the wall between the first door and the second
                 if (d.n === 2) { corSay("cor.anyone", "neikon"); corSay("cor.locked", "alice"); }
                 return;
             }
@@ -3394,10 +3472,11 @@
            easy; outside Russian it also says who stood there, which is hard's. */
         function maySayAloud(path) {
             if (!NEIKON_READS.test(path) || !hasScript()) return false;
-            return !/blackbox\.log$/.test(path) || state.diff === "hard" || (state.diff === "medium" && curLoc() === "ru");
+            return !/blackbox\.log$/.test(path) || bareCore() || (state.diff === "medium" && curLoc() === "ru");
         }
         function aloudBtn(path, body) {
             if (!maySayAloud(path)) return null;
+            if (cyc() && !VoiceManager.readSegments(String(body).split(/\r?\n/)).length) return null;       // the file says something else this time
             const b = document.createElement("button");
             b.type = "button";
             b.className = "say-btn";
@@ -3483,7 +3562,7 @@
             if (elVoidUse && near) {
                 const key = near.id === "terminal"
                     ? (state.osBooted ? "demo.void.sit" : "demo.void.use")
-                    : ("demo.void.examine." + (near.id === "nook" ? "nook." + VoidOS.nook() : /^(door|gauge1|gauge2|pylon3|fusebox)$/.test(near.id) ? near.id : "pylon"));
+                    : ("demo.void.examine." + (near.id === "nook" ? "nook." + VoidOS.nook() : /^(door|gauge1|gauge2|pylon3|fusebox|niche)$/.test(near.id) ? near.id : "pylon"));
                 const lbl = elVoidUse.querySelector("[data-i18n]");
                 if (lbl && lbl.getAttribute("data-i18n") !== key) {
                     lbl.setAttribute("data-i18n", key);
@@ -3593,6 +3672,7 @@
             fusebox: { b: "sec.notch" },
             /* the table: at the wall he looks at its end, past the wall he bends
                over the sheet and straightens up again */
+            niche:   { b: "c42.niche" },                         // CYCLE 42 only: nothing else puts it in the hall
             nook:    { wall: "sec.wall", sheet: "sec.sheet", dark: "sec.dark", think: "demo.think.nook.", tag: "demo.record.table",
                        at: { sheet: "sheet", dark: "lamp", done: "sheet" }, look: 1300 },
             door:    { loop: "read.world.doorLook.0" }           // held, lock: thought, not said
@@ -3624,7 +3704,10 @@
             });
         }
         /* the words read off a thing on this difficulty, if it has its own */
-        function readId(id) { return id && VO_SCRIPTS[curLoc()] && VO_SCRIPTS[curLoc()][id + "@" + state.diff] ? id + "@" + state.diff : id; }
+        function readId(id) {
+            const deep = id + "@" + Cycle.base(state.diff);
+            return id && !(cyc() && Cycle.text(curLoc(), id) != null) && VO_SCRIPTS[curLoc()] && VO_SCRIPTS[curLoc()][deep] ? deep : id;
+        }
         function thingOf(id) { const t = THINGS[id] || {}; return t.a ? Object.assign({}, t, { a: readId(t.a) }) : t; }
         function readThing(id, res) {
             readingId = id;
@@ -3716,11 +3799,55 @@
                 .then(function () { return me.look("pane"); })
                 .then(function () { return me.wait(1300); })
                 .then(function () { return me.line("sec.window", "alice"); })
+                /* CYCLE 42: for a fraction of a second there is something out there */
+                .then(function () { return cyc() ? me.wait(900).then(function () {
+                    if (!me.alive() || me.skipped) return null;
+                    glimpse();
+                    return me.wait(1000).then(function () { return me.line("c42.window", "alice"); });
+                }) : null; })
                 .then(function () { return me.wait(1300); })
                 .then(function () { return me.look("nook"); })
                 .catch(function () {})
                 .then(function () { me.end(); });
         }
+        /* CYCLE 42: a wood at night and a few far lights behind the bars he drew,
+           gone before he can look at them (VoidScene.glimpse). The first time is
+           in the scene above; after that whenever he stops before the window */
+        const pane42 = { at: -1e9, since: 0 };         // the first look is never too early
+        const paneInSight = function () {
+            const p = VoidScene.pose(), q = VoidScene.poseAt("pane"), w = -VoidOS.world.room.w / 2, dx = w - p.x, dz = -1.30 - p.z;
+            const off = Math.atan2(-dx, -dz) - p.yaw;
+            return !!q && Math.hypot(dx, dz) < 5.2 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.38 && Math.abs(p.pitch) < 0.5;
+        };
+        function glimpse() {
+            const w = VoidOS.world;
+            if (!VoidScene.glimpse) return;
+            VoidScene.glimpse();
+            try { if (typeof GameAudio !== "undefined") { GameAudio.crackle(0.16); GameAudio.warmth(1); } } catch (e) {}
+            pane42.at = GameClock.now();
+            if (!w.glimpse) { w.glimpse = true; emitJury("glimpse", {}); saveSoon(); }
+        }
+        setInterval(function () {
+            if (!window.__demoActive || !cyc() || !voidActive || state.stage !== "void" || pauseOn || journalOn || CutsceneDirector.on() || state.endingPlayed
+                || !VoidOS.world.pane || !paneInSight()) { pane42.since = 0; return; }
+            const now = GameClock.now(), seen = VoidOS.world.glimpse;
+            if (!pane42.since) pane42.since = now;
+            if (now - pane42.since < 1100 || now - pane42.at < 24000 || VoiceQueue.busy()) return;
+            glimpse();
+            if (!seen) setTimeout(function () { if (voidActive && state.stage === "void") sayScript42("c42.window", "alice"); }, 900);
+        }, 220);
+        /* a line of that mode outside a scene: the text and its quiet sign */
+        function sayScript42(id, who, how) {
+            how = how || {};
+            const text = tx(id), show = function () {
+                if (state.stage === "void") proSub(text, who, 6500);
+                else if (state.stage === "desk" || state.stage === "osboot") readSub(text, who);
+            };
+            const over = function () { if (readSubNow() === text) readSub(""); if (how.onEnd) how.onEnd(); };
+            VoiceQueue.say(Object.assign({ id: id, text: text, who: who === "neikon" ? "neikon" : "alice", tag: who === "whisper" ? "whisper" : "", priority: "story_critical",
+                                           gapAfter: how.gapAfter || 0, onStart: show, onEnd: over, onDrop: over }));
+        }
+
         /* ---- the walls travel ------------------------------------------------
            A new width or length in void.conf. At the desk his head goes there
            and he watches it; on foot it is heard. The first time the hall gets
@@ -3906,6 +4033,7 @@
                 ["pylon1", "pylon2", "pylon3", "gauge1", "gauge2", "door", "fusebox", "nook"].forEach(function (id) {
                     VoidScene.setInteractable(id, !/^pylon/.test(id) || VoidOS.pylonsAwake());
                 });
+                VoidScene.setInteractable("niche", !!cyc());          // the scene knows whether the wall is out of its way
             } catch (e) {}
             if (elVoidObjective) {
                 /* on screen: what to do, plainly. Said aloud: the same step as he
@@ -4026,7 +4154,7 @@
 
         /* how much of the core's memory this run is told (05f-depth.js) */
         const OS_FILTER = "core0: memory filter = ";
-        const OS_FILTERS = { easy: "SAFE (records are retold)", medium: "STANDARD (parts closed by core0)", hard: "OFF" };
+        const OS_FILTERS = { easy: "SAFE (records are retold)", medium: "STANDARD (parts closed by core0)", hard: "OFF", cycle42: "BROKEN (direct buffer access)" };
         const OS_KERNEL = [
             ["0.000000", "Linux version 6.9.0-void (operator@void-safe) #1 SMP PREEMPT_DYNAMIC", ""],
             ["0.000318", "Command line: root=/dev/core0 ro quiet splash void.recover=1", ""],
@@ -4051,6 +4179,9 @@
             ["2.884001", "systemd-void[1]: Reached target Graphical Interface.", "ok"]
         ];
 
+        /* CYCLE 42: the machine has been here before, and it shows for a moment */
+        const OS_AGAIN = [["0.998700", "demo.c42.iteration", "bad again"], ["0.998912", "kbd0: input buffer is not empty: 42 lines, hand: operator", "warn"]];
+
         const OS_SPLASH_STEPS = [
             "demo.os.step.fs",
             "demo.os.step.session",
@@ -4067,6 +4198,10 @@
             { txt: "", cls: "" },
             { txt: "handing over to /bin/ash ...", cls: "sys" }
         ];
+
+        const OS_SHELL_AGAIN = OS_SHELL_TYPE.slice(0, 5).concat([
+            { txt: "[ core0 ] keyboard buffer is not empty. whose hand is this?", cls: "ai" }
+        ], OS_SHELL_TYPE.slice(5));
 
         let osTimers = [];
         function osClear() { osTimers.forEach(clearTimeout); osTimers = []; }
@@ -4107,16 +4242,19 @@
                 if (osSkipped) return;
                 osPhase("kernel");
                 let k = 0;
+                const at = OS_KERNEL.findIndex(function (r) { return /loading personality/.test(r[1]); }) + 1;
+                const rows = cyc() ? OS_KERNEL.slice(0, at).concat(OS_AGAIN.map(function (r) { return [r[0], /^demo\./.test(r[1]) ? tx(r[1]) : r[1], r[2]]; }), OS_KERNEL.slice(at)) : OS_KERNEL;
                 const tick = function () {
                     if (osSkipped) return;
-                    if (k >= OS_KERNEL.length) { osLater(splashPhase, 520); return; }
-                    const row = OS_KERNEL[k++];
+                    if (k >= rows.length) { osLater(splashPhase, 520); return; }
+                    const row = rows[k++];
                     const ln = document.createElement("span");
                     ln.className = "kl " + (row[2] || "");
                     ln.textContent = "[ " + ("      " + row[0]).slice(-10) + "] " + row[1] + (row[1] === OS_FILTER ? OS_FILTERS[state.diff] || OS_FILTERS.easy : "");
                     elOsKernel.appendChild(ln);
                     elOsKernel.parentNode.scrollTop = elOsKernel.parentNode.scrollHeight;
-                    osLater(tick, 105 + Math.random() * 80);
+                    if (/again/.test(row[2])) { try { GameAudio.crackle(0.2); } catch (e) {} }
+                    osLater(tick, /again/.test(row[2]) ? 900 : 105 + Math.random() * 80);
                 };
                 tick();
             };
@@ -4157,13 +4295,14 @@
             const typeShell = function () {
                 if (osSkipped) return;
                 let li = 0;
+                const script = cyc() ? OS_SHELL_AGAIN : OS_SHELL_TYPE;
                 const nextLine = function () {
                     if (osSkipped) return;
-                    if (li >= OS_SHELL_TYPE.length) {
+                    if (li >= script.length) {
                         osLater(function () { if (!osSkipped) gotoStage("desk"); }, 900);
                         return;
                     }
-                    const item = OS_SHELL_TYPE[li++];
+                    const item = script[li++];
                     const span = document.createElement("span");
                     span.className = "ol " + (item.cls || "");
                     elOsWinBody.appendChild(span);
@@ -4545,6 +4684,7 @@
             ];
             deskPrint("warn", [bootHint[0]]);
             deskPrint("sys",  [bootHint[1]]);
+            if (cyc() && !Object.keys(VoidOS.world.repaired).length) deskPrint("ai", ["", "// " + tx("c42.trace")]);      // what the bus said while the screen came up
             const skip = typeof window.__dgSkipAutofocus === "function" && window.__dgSkipAutofocus();
             if (!skip) setTimeout(function () { elTermIn.focus(); }, 120);
         }
@@ -4619,8 +4759,9 @@
             if (path) filesCwd = path;
             renderFiles(w.body);
         }
+        let filesAll = false;                 // CYCLE 42: the hidden sectors are shown as well
         function renderFiles(body) {
-            const listing = VoidOS.list(filesCwd);
+            const listing = VoidOS.list(filesCwd, filesAll && !!cyc());
             body.innerHTML = "";
 
             const bar = document.createElement("div");
@@ -4637,6 +4778,13 @@
             crumb.className = "fm-path";
             crumb.textContent = filesCwd;
             bar.appendChild(up); bar.appendChild(crumb);
+            if (cyc()) {
+                const all = jrEl("button", "fm-all" + (filesAll ? " on" : ""), tx(filesAll ? "demo.c42.hiddenOff" : "demo.c42.hidden"));
+                all.type = "button";
+                all.setAttribute("aria-pressed", filesAll ? "true" : "false");
+                all.addEventListener("click", function () { filesAll = !filesAll; playerActed(); emitJury("hidden_shown", { on: filesAll }); renderFiles(body); });
+                bar.appendChild(all);
+            }
             body.appendChild(bar);
 
             const say = document.createElement("p");
@@ -4647,7 +4795,7 @@
             list.className = "fm-list";
             (listing || []).forEach(function (row) {
                 const li = document.createElement("li");
-                li.className = "fm-row " + row.kind + (row.broken ? " broken" : "") + (row.locked ? " locked" : "");
+                li.className = "fm-row " + row.kind + (row.broken ? " broken" : "") + (row.locked ? " locked" : "") + (row.hidden ? " hid" : "");
                 li.innerHTML = '<span class="ic">' + (row.kind === "dir" ? "▸" : (row.kind === "dev" ? "◈" : (row.locked ? "■" : "▤"))) + '</span>'
                              + '<span class="nm"></span>'
                              + '<span class="mt">' + (row.broken && !row.locked ? "CORRUPT" : row.meta) + '</span>';
@@ -4849,7 +4997,7 @@
                 const word = !!w.visited["/home/operator/notes/00-old.txt"], key = !!(w.examined || {}).fusebox;
                 dl.innerHTML = "";
                 dl.appendChild(jrEl("dt", "ttl", tx("demo.secret.have")));
-                [["word", word, word && VoidOS.lockWord()], ["shift", key, key && tx("demo.secret.steps").replace("{n}", Secret.SHIFT)]].forEach(function (r) {
+                [["word", word, word && VoidOS.lockWord()], ["shift", key, key && tx("demo.secret.steps").replace("{n}", Secret.shift())]].forEach(function (r) {
                     const dd = jrEl("dd", r[1] ? "have" : "none");
                     dd.appendChild(jrEl("span", "", tx("demo.secret." + r[0])));
                     dd.appendChild(jrEl("b", "", r[1] ? r[2] : tx("demo.secret.none")));
@@ -4934,6 +5082,13 @@
             });
             doorLine.appendChild(dbtn);
             svcWrap.appendChild(doorLine);
+            /* CYCLE 42: the pylons answer the monitor by their system names */
+            VoidOS.pylonRows().forEach(function (p) {
+                const line = jrEl("div", "sys-row");
+                line.appendChild(jrEl("b", "", p.name));
+                line.appendChild(jrEl("i", p.state === "up" ? "up" : p.state === "dead" ? "loop" : "down", p.state === "up" ? "UP" : p.state === "dead" ? "NO ANSWER" : "DOWN"));
+                svcWrap.appendChild(line);
+            });
             body.appendChild(svcWrap);
 
             const fog = document.createElement("div");
@@ -5643,7 +5798,7 @@
             const pct = bad || smoke > 0.02 ? airPercent() : -1;
             if (pct !== air.pct) {
                 /* Bare Core: the monitor sounds at a half, a quarter and a tenth */
-                const past = air.pct < 0 || pct < 0 || !bad || state.diff !== "hard" ? -1 : [50, 25, 10].findIndex(function (n) { return air.pct > n && pct <= n; });
+                const past = air.pct < 0 || pct < 0 || !bad || !bareCore() ? -1 : [50, 25, 10].findIndex(function (n) { return air.pct > n && pct <= n; });
                 if (past >= 0 && GA) {
                     GA.lowAir(past + 1);
                     const c = document.getElementById("dgDeskAirChip");
@@ -5660,8 +5815,8 @@
             const drone = bad ? 0.35 + 0.75 * smoke : 0;
             if (Math.abs(drone - air.droning) > 0.03 || (!drone && air.droning)) { air.droning = drone; GA.exhaust(drone); }
             const over = bad ? smoke - rule.heart : -1;
-            const pulse = over < 0 ? 0 : Math.round((68 + (state.diff === "hard" ? 64 : 24) * over / (rule.top - rule.heart)) / 6) * 6;
-            if (pulse !== air.pulse) { air.pulse = pulse; if (state.diff === "hard") GA.heart(pulse, 0.40 + 0.60 * smoke, true, pulseSeen); else GA.heart(pulse, 0.4); }
+            const pulse = over < 0 ? 0 : Math.round((68 + (bareCore() ? 64 : 24) * over / (rule.top - rule.heart)) / 6) * 6;
+            if (pulse !== air.pulse) { air.pulse = pulse; if (bareCore()) GA.heart(pulse, 0.40 + 0.60 * smoke, true, pulseSeen); else GA.heart(pulse, 0.4); }
             /* his own words for it, once: the line has been in the script all along */
             if (bad && smoke > 0.5 && !state.airSaid && state.diff !== "easy" && !VoiceQueue.busy()) {
                 state.airSaid = true;
@@ -5673,7 +5828,7 @@
         /* Bare Core: strings under the drone, and his breathing. Both follow the
            smoke that is on screen, so when the fans turn round they let go with it. */
         function airWeighs(smoke, bad, GA) {
-            const on = state.diff === "hard" && (bad || state.beats > 0) && smoke > 0.02;
+            const on = bareCore() && (bad || state.beats > 0) && smoke > 0.02;
             const dread = on ? smoke * (journalOn ? 0.5 : 1) : 0, breath = on && !journalOn ? Math.max(0, (smoke - 0.13) / 0.77) : 0;
             if (Math.abs(dread - air.dread) > 0.012 || (!dread && air.dread)) { air.dread = dread; GA.dread(dread); }
             if (Math.abs(breath - air.breath) > 0.02 || (!breath && air.breath)) { air.breath = breath; GA.breathe(breath); }
@@ -5687,7 +5842,7 @@
             const lid = elRoot.querySelector(".dg-faint"), onFoot = state.stage === "void";
             air.out = 1;
             air.show = w.smoke;                                       // the hall stays as it was until it is dark
-            w.smoke = Vent.AIR.hard.start;                            // the save gets the air he wakes up in
+            w.smoke = airRule().start;                                // the save gets the air he wakes up in
             w.faints = (w.faints || 0) + 1;
             emitJury("faint", { n: w.faints, onFoot: onFoot });
             saveNow();
@@ -5921,6 +6076,9 @@
                         logEvent("warn", "door0 -> " + data.state);
                     } else if (data.what === "alice") {
                         try { Audio.playOpen(); } catch (e) {}
+                    } else if (data.what === "memoryAnchor") {
+                        logEvent("ok", "core0 :: commit_memory_anchor() :: 0x2A held");
+                        emitJury("anchor", {});
                     } else if (data.what === "secretOpen") {
                         /* the word fitted: she would rather it had not */
                         const path = Secret.task(state.diff).file;
@@ -6179,6 +6337,7 @@
                         if (GA) { GA.crack(1.6); GA.windStart(); GA.fall(); GA.gasp(); }
                         try { Audio.playGhost(); } catch (e) {}
                     }
+                    if (name === "fall" && cyc()) cycleCut();
                     if (name === "black") {
                         VoiceQueue.stop(300);
                         lockHud(null);
@@ -6188,10 +6347,37 @@
                 },
                 onDone: function () {
                     stopVoidStage();
+                    /* any of the other three played to here opens CYCLE 42 for good */
+                    if (state.diff !== "cycle42") Cycle.unlock("played");
                     if (!window.__dgNoSave) SaveGame.finish();      // over already here, so a tab closed on the credits counts; «Продолжить» comes back to the open airlock
-                    runCredits(function () { endRun("cliff", {}); });
+                    const roll = function () { cycleCut(true); runCredits(function () { endRun("cliff", {}); }); };
+                    if (cyc()) setTimeout(function () { if (state.endingPlayed && !state.ended) roll(); }, 2600); else roll();
                 }
             });
+        }
+        /* CYCLE 42, the fall: the snapshot is being thrown away under him. With
+           nothing to hold it the bar runs to its end and the count goes up by
+           one; with the memory anchor it stops halfway. The floor goes either
+           way. */
+        function cycleCut(off) {
+            let el = elRoot && elRoot.querySelector(".dg-c42-cut");
+            if (off) { if (el) el.remove(); return; }
+            if (!elRoot || el) return;
+            const kept = Cycle.ending(VoidOS.world) === "anchor", GA = typeof GameAudio !== "undefined" ? GameAudio : null;
+            el = jrEl("div", "dg-c42-cut");
+            el.appendChild(jrEl("b", "", tx("demo.c42.reset")));
+            el.appendChild(jrEl("i")).appendChild(jrEl("u"));
+            elRoot.appendChild(el);
+            void el.offsetWidth;
+            el.classList.add(kept ? "held" : "run");
+            logEvent(kept ? "ok" : "bad", kept ? "snapshot :: reset intercepted by memory_anchor" : "snapshot :: reset 0x2A -> 0x2B");
+            emitJury("cycle_ending", { ending: Cycle.ending(VoidOS.world) });
+            if (kept) setTimeout(function () {
+                if (!el.isConnected) return;
+                el.classList.add("stop");
+                el.firstChild.textContent = tx("demo.c42.hold");
+                if (GA) GA.memoryFlash();
+            }, 2300);
         }
 
         /* ------------------------------------------------------------ */
@@ -6216,7 +6402,8 @@
             if (body) body.textContent = tx("demo.cr.body");
             const thanks = document.getElementById("dgCrThanks");
             if (thanks && typeof PlaytestCredits !== "undefined") thanks.replaceChildren(PlaytestCredits.block());
-            if (epi) epi.textContent = tx("demo.cr.epi." + (state.diff || "easy"));
+            if (epi) epi.textContent = tx("demo.cr.epi." + (cyc() && Cycle.ending(VoidOS.world) === "anchor" ? "anchor" : state.diff || "easy"))
+                .replace("{lang}", cyc() ? Cycle.LANG_NAME[Cycle.info().lang] : "");
             const sec = document.getElementById("dgCrSecret");
             if (sec) sec.classList.remove("on");
             box.classList.add("on");
@@ -6256,7 +6443,7 @@
             credits.ended = true;
             const run = credits;           // a skipped run's timers must not touch the next one
             cancelAnimationFrame(credits.raf);
-            const meta = !hasScript() ? "" : (state.diff === "hard"
+            const meta = cyc() ? "c42." + Cycle.ending(VoidOS.world) : !hasScript() ? "" : (state.diff === "hard"
                 ? (VoidOS.deepScan() ? "meta.hard_complete" : "meta.hard_incomplete")
                 : "meta." + (state.diff === "medium" ? "medium" : "easy"));
             if (!meta && state.diff !== "hard") { finishCredits(); return; }
@@ -6265,9 +6452,13 @@
             if (!sec || !txt) { finishCredits(); return; }
             emitJury("secret", { id: meta || "cycle42" });
             sec.classList.add("on");
-            const lines = [tx(meta || "demo.cr.secret")];
-            if (hasScript() && VoidOS.world.repaired && VoidOS.world.repaired["room-shadow"]) lines.push(tx("sec.post"));
-            if (hasScript() && VoidOS.world.pane) lines.push(tx("sec.post2"));
+            /* CYCLE 42 has a transmission of its own: hers if the trace has held,
+               the machine's if the snapshot went round again */
+            const own = cyc() ? Cycle.ending(VoidOS.world) : "", mute = own === "reset";
+            sec.classList.toggle("machine", mute);
+            const lines = own ? (mute ? [tx("demo.c42.restart") + "\n" + tx("demo.c42.restartSub")] : [tx("c42.epilogue")]) : [tx(meta || "demo.cr.secret")];
+            if (!own && hasScript() && VoidOS.world.repaired && VoidOS.world.repaired["room-shadow"]) lines.push(tx("sec.post"));
+            if (!own && hasScript() && VoidOS.world.pane) lines.push(tx("sec.post2"));
             try { if (typeof GameAudio !== "undefined") GameAudio.stopTheme(1.2); } catch (e) {}
             if (credits.music) { try { credits.music.pause(); } catch (e) {} }
             const say = function (at) {
@@ -6287,6 +6478,7 @@
                 setTimeout(one, 900 + line.length * 38 + 3000);
                 setTimeout(function () {
                     if (credits !== run) return;
+                    if (mute) { one(); return; }                   // nobody says this one
                     try { speakAsAlice(line, { pitch: 0.9, rate: 0.85, onEnd: one }); } catch (e) { one(); }
                 }, 900);
             };
@@ -6422,7 +6614,7 @@
             if (assistOn("tokens"))      parts.push(tx("demo.ed.prompt.tokens"));
             if (assistOn("alice"))       parts.push(tx("demo.ed.prompt.alice"));
             if (assistOn("diagnostics")) parts.push(tx("demo.ed.prompt.diag"));
-            if (!parts.length)           parts.push(tx("demo.ed.prompt.bare"));
+            if (!parts.length)           parts.push(tx("demo.ed.prompt.bare").replace("{lang}", cyc() ? { py: "python", cpp: "cpp", c: "c" }[Cycle.info().lang] : ""));
             parts.push(tx("demo.ed.prompt.run"));
             return parts.join("<br>");
         }
@@ -6832,7 +7024,7 @@
         let edGlitchTimer = 0;
         function edGlitchArm() {
             clearTimeout(edGlitchTimer);
-            if (state.diff !== "hard" || !state.edOpen) return;
+            if (!bareCore() || !state.edOpen) return;
             edGlitchTimer = setTimeout(function () {
                 if (!state.edOpen || !elEditor) return;
                 elEditor.classList.add("glitch");
@@ -7128,8 +7320,11 @@
                 openJournal("lore");
             };
             if (typeof VoiceQueue !== "undefined") VoiceQueue.stop(200);      // nothing older talks over this
-            sayScript("sec.done", { desk: true, onEnd: function () { setTimeout(card, 400); } });
-            setTimeout(card, 8000);
+            const held = cyc() && VoidOS.world.memoryAnchor;                   // CYCLE 42: and a word about the trace
+            sayScript("sec.done", { desk: true, onEnd: function () {
+                if (held) sayScript42("c42.anchor", "alice", { onEnd: function () { setTimeout(card, 500); } }); else setTimeout(card, 400);
+            } });
+            setTimeout(card, held ? 16000 : 8000);
         }
 
         /* the answer to what the player just did: an inspection line; in the
@@ -7196,12 +7391,19 @@
                 return s.replace("{n}", String(state.taskIdx)).replace("{total}", String(state.tasks.length))
                         .replace("{N}", String((VoidOS.world && VoidOS.world.wakes) || Depth.FIRST_WAKE + 1));
             };
+            const kept = key === "cliff" && !!cyc() && Cycle.ending(VoidOS.world) === "anchor", alt = kept ? ".anchor" : "";
+            const badge = document.getElementById("dgEndBadge");
+            if (badge) {
+                badge.hidden = !kept;
+                badge.firstElementChild.textContent = kept ? tx("demo.c42.badge") : "";
+                badge.lastElementChild.textContent = kept ? tx("demo.c42.badgeSub") : "";
+            }
             if (elEndTitle) {
-                elEndTitle.textContent = fill(txd("demo.end." + key + ".title"));
+                elEndTitle.textContent = fill(txd("demo.end." + key + ".title" + alt));
                 elEndTitle.parentElement.classList.toggle("win",  won);
                 elEndTitle.parentElement.classList.toggle("lose", !won);
             }
-            if (elEndSub) elEndSub.textContent = fill(txd("demo.end." + key + ".sub"));
+            if (elEndSub) elEndSub.textContent = fill(txd("demo.end." + key + ".sub" + alt));
             const deep = document.getElementById("dgEndDepth");
             if (deep) {
                 deep.innerHTML = "";
@@ -7229,7 +7431,7 @@
                 for (let n = 1; n <= Depth.OF; n++) ol.appendChild(jrEl("li", "", tx("demo.core." + diff + "." + n)));
                 box.appendChild(ol);
             }
-            box.appendChild(jrEl("p", "next", tx("demo.end.depth.next." + diff)));
+            box.appendChild(jrEl("p", "next", tx("demo.end.depth.next." + (cyc() && Cycle.ending(VoidOS.world) === "anchor" ? "anchor" : diff))));
         }
         function endRun(result, opts) {
             /* The run ends once. `state.ended` was written but never read,

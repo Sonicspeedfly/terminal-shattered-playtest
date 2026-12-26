@@ -6,6 +6,9 @@
        node tools/gen-vo.js --manifest             write the list of all languages to tools/vo-todo.json
        node tools/gen-vo.js --normalize            level the takes already on disk
        node tools/gen-vo.js --check                measure every take: loudness and true peak
+       node tools/gen-vo.js --dry-run --cycle42    the lines of CYCLE 42, checked and counted. They have a section
+                                                   of their own in tools/vo-todo.json and nothing here can send them:
+                                                   in the game they are subtitles over a quiet glyph (GameAudio.glyph)
 
        --lang ru            one language (ru by default), or `all`
        --safe               without the core's records of Standard and Bare Core
@@ -137,6 +140,39 @@ function report(p) {
     console.log("«!», КАПС, чужие теги, имя героя: " + (bad ? "НАЙДЕНЫ: " + count(bad, "реплика", "реплики", "реплик") : "нет"));
     return !bad;
 }
+/* CYCLE 42 (js/core/10e-cycle42.js): written for a voice, not recorded. The
+   list for that day, in Russian; plan() does not know these lines, so
+   --generate cannot send one by accident */
+function cycle42() {
+    const ctx = sandbox(), f = "js/core/10e-cycle42.js";
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+    const T = JSON.parse(vm.runInContext("JSON.stringify(CYCLE_TEXT)", ctx));
+    /* the same treatment as their neighbours in the game: the bus, the torn
+       bus for whispers, nothing for a memory and for the last transmission */
+    const fx = (id, x) => x.who === "op" || /^mem\.|epilogue$|shard/.test(id) ? "" : x.who === "whisper" ? "static" : "bus";
+    const row = (id, x, use) => {
+        const l = { id: id + "@cycle42", lang: "ru", who: x.who === "op" ? "neikon" : "alice", fx: fx(id, x), send: x.tts.normalize("NFC").replace(/\s+/g, " ").trim(), use };
+        l.show = (T.ru[id] && String(T.ru[id])) || l.send.replace(/\[[^\]]*\]\s*/g, "");
+        return l;
+    };
+    return Object.keys(T.lines).map(id => row(id, T.lines[id], "subtitle")).concat(Object.keys(T.later || {}).map(id => row(id, T.later[id], "page")));
+}
+function reportCycle42() {
+    const list = cycle42();
+    let bad = 0;
+    list.forEach((l, n) => {
+        const b = checkLine(l);
+        if (b.length) bad++;
+        console.log(String(n + 1).padStart(3) + ". " + l.id.padEnd(32) + (l.who === "alice" ? "голос " : "герой ") + String(l.send.length).padStart(4) + (l.fx ? "  " + l.fx : "") + (l.use === "page" ? "  в игре это страница, а не реплика" : ""));
+        console.log("       " + l.send + (b.length ? "\n       ✗ " + b.join("; ") : ""));
+    });
+    const n = chars(list);
+    console.log("\nЦИКЛ 42, раздел на будущее: " + count(list.length, "реплика", "реплики", "реплик") + ", символов " + n + ", примерно " + Math.ceil(n * RATE) + " кредитов. Записано: 0");
+    console.log("модель " + MODEL + " · stability " + SETTINGS.stability + " · style " + SETTINGS.style);
+    console.log("«!», КАПС, чужие теги, имя героя: " + (bad ? "НАЙДЕНЫ: " + count(bad, "реплика", "реплики", "реплик") : "нет"));
+    console.log("это был прогон без отправки. Сейчас в игре: субтитры и тихий глиф");
+    return !bad;
+}
 /* the list for reading before paying: what is on screen, what is sent, why */
 function writeTodo() {
     const lines = [], totals = {};
@@ -151,9 +187,13 @@ function writeTodo() {
         p.todo.forEach(l => lines.push({ lang, id: l.id, speaker: l.who === "alice" ? "core" : "operator", reason: l.why === "новая" ? "no take" : l.why === "брак" ? "faulty take" : "text changed",
                                          subtitleText: l.show, ttsPayload: l.send, chars: l.send.length, fx: l.fx || "", file: fileOf(l), mark: mark(l) }));
     });
+    const c42 = cycle42(), late42 = { about: "CYCLE 42: written for a voice, not recorded. Subtitles over a quiet glyph for now. --generate never sends this section; read it with `node tools/gen-vo.js --dry-run --cycle42`.",
+        total: { lines: c42.length, recorded: 0, chars: chars(c42) },
+        lines: c42.map(l => ({ lang: "ru", id: l.id, speaker: l.who === "alice" ? "core" : "operator", use: l.use, subtitleText: l.show, ttsPayload: l.send, chars: l.send.length, fx: l.fx })) };
+    bad += c42.filter(l => checkLine(l).length).length;
     if (bad) throw new Error("в списке " + bad + " реплик с «!», капсом или чужими тегами: манифест не записан");
     fs.writeFileSync(TODO, JSON.stringify({ about: "Takes that are missing. Written by `node tools/gen-vo.js --manifest`, made by `--generate`.",
-        model: MODEL, voice_settings: SETTINGS, voices: { core: VOICES.alice, operator: VOICES.neikon }, loudnorm: "I=" + LOUD.I + ":TP=" + LOUD.TP + ":LRA=" + LOUD.LRA, totals, lines }, null, 1) + "\n");
+        model: MODEL, voice_settings: SETTINGS, voices: { core: VOICES.alice, operator: VOICES.neikon }, loudnorm: "I=" + LOUD.I + ":TP=" + LOUD.TP + ":LRA=" + LOUD.LRA, totals, lines, cycle42: late42 }, null, 1) + "\n");
     Object.keys(totals).forEach(k => console.log(k.padEnd(7) + " реплик " + totals[k].voiced + " · записано " + totals[k].recorded + " · не хватает " + totals[k].missing + " · символов " + totals[k].chars +
         "  (из них записи Standard и Bare Core: " + totals[k].ofThem_StandardAndBareCoreRecords.missing + " · " + totals[k].ofThem_StandardAndBareCoreRecords.chars + ")"));
     console.log("записано: tools/vo-todo.json, строк " + lines.length + ", символов " + lines.reduce((n, l) => n + l.chars, 0));
@@ -355,7 +395,11 @@ function normalize() {
 }
 
 (async function main() {
-    if (has("generate")) { for (LANG of LANGS) await generate(); if (fs.existsSync(TODO)) writeTodo(); }
+    if (has("cycle42")) {
+        if (has("generate")) throw new Error("реплики «ЦИКЛА 42» пока не записываем: это раздел на будущее. Посмотреть: node tools/gen-vo.js --dry-run --cycle42");
+        if (!reportCycle42()) process.exitCode = 1;
+    }
+    else if (has("generate")) { for (LANG of LANGS) await generate(); if (fs.existsSync(TODO)) writeTodo(); }
     else if (has("manifest")) writeTodo();
     else if (has("holes")) punchAll();
     else if (has("normalize")) { for (LANG of LANGS) { normalize(); check(); } }

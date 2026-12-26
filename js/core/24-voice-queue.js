@@ -286,6 +286,19 @@
             return null;
         }
 
+        /* CYCLE 42: a line that is written only there has no recording. The bus
+           gives its quiet sign, and the line stands as long as it takes to read,
+           muted or not (05i-cycle42.js, Cycle.silent) */
+        function ownLine(o) { return typeof Cycle !== "undefined" && Cycle.on() && Cycle.silent(o.id, o.text); }
+        function glyphHandle(o) {
+            let over = 0;
+            return callbackHandle(function (done) {
+                if (!muted() && typeof GameAudio !== "undefined" && GameAudio.glyph) GameAudio.glyph(o.who === "alice" ? "core" : "op");
+                over = setTimeout(done, Math.max(1700, String(o.text || "").length * 52));
+                return true;
+            }, function () { clearTimeout(over); });
+        }
+
         function takeHandle(url, opts) {
             if (typeof GameAudio === "undefined" || !GameAudio.voiceHandle) return null;
             const o = Object.assign({}, opts || {});
@@ -301,6 +314,7 @@
             const me = { text: String(o.text || ""), who: o.who, tag: o.tag || "" };
             const gone = function () { if (sounding === me) sounding = null; };
             const play = function () {
+                if (ownLine(o)) return glyphHandle(o);
                 if (muted()) return null;
                 if (o.url) return takeHandle(o.url, o.opts);
                 /* noTake: a studio recording (AliceVoice's clip) wins over the take */

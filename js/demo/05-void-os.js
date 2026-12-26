@@ -1465,12 +1465,18 @@
             const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale)
                 ? settingsState.locale : "ru";
             const t = OS_TEXT_BY_LOCALE[loc] || OS_TEXT_BY_LOCALE.ru;
-            const deep = key + "@" + world.diff;
+            /* the fourth difficulty says some things in its own words
+               (05i-cycle42.js) and the rest as Bare Core does */
+            const own = cycle() ? Cycle.osText(loc, key, t) : null;
+            if (own != null) return own;
+            const deep = key + "@" + (cycle() ? "hard" : world.diff);
             if (t && t[deep] != null) return withAnchors(t[deep]);
             if (t && t[key] != null) return withAnchors(t[key]);
             if (OS_TEXT_BY_LOCALE.ru[key] != null) return withAnchors(OS_TEXT_BY_LOCALE.ru[key]);
             return key;
         }
+
+        function cycle() { return typeof Cycle !== "undefined" && Cycle.on(); }
 
         /* {A1}..{A3} are the anchor names rolled for this run (06-demo.js
            rollAnchors). The logs are the only place they are written. */
@@ -1545,6 +1551,7 @@
                 "recover": ot("man.recover"),
                 "anomaly": ot("man.anomaly")
             };
+            if (cycle()) langPages(manPages);
 
             const fs = dir({
                 boot: dir({
@@ -1614,6 +1621,8 @@
                 })
             });
 
+            if (cycle()) cycleFiles(fs);
+
             /* the two corrupt source regions come straight from the deck's
                existing task table, so their hints stay localised */
             tasks.forEach(function (task) {
@@ -1641,6 +1650,23 @@
             return fs;
         }
 
+        /* CYCLE 42: the files that exist only there, and two lines of the
+           kernel about the feed. Folders are made as they are needed */
+        function cycleFiles(fs) {
+            Object.keys(Cycle.FILES).forEach(function (path) {
+                const parts = path.slice(1).split("/"), name = parts.pop(), o = Cycle.FILES[path];
+                let at = fs;
+                parts.forEach(function (p) { at = at.kids[p] || (at.kids[p] = dir({})); });
+                at.kids[name] = file(ot(o.key), { mode: o.mode, hidden: !!o.hidden, dev: o.dev || null });
+            });
+            const kern = fs.kids["var"].kids.log.kids["kern.log"];
+            kern.body = kern.body.replace("\n[    2.339015]", "\n" + Cycle.KERN.join("\n") + "\n[    2.339015]");
+        }
+        /* the reference of the three languages: the only help there is in it */
+        function langPages(pages) {
+            Object.keys(Cycle.MAN).forEach(function (name) { pages[name] = ot("man.lang." + Cycle.MAN[name]); });
+        }
+
         function shadowTask(diff) { return typeof Secret !== "undefined" ? Secret.task(diff || world.diff) : null; }
         function shadowNode() {
             const t = shadowTask();
@@ -1661,6 +1687,7 @@
         function syncCore(rewrite) {
             const at = lookup("/mnt/core");
             if (!at || typeof Depth === "undefined") return [];
+            if (cycle()) return syncShards(rewrite);
             const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale) || "ru";
             if (world.diff === "easy") return syncParable(loc, rewrite);
             const fresh = [];
@@ -1671,6 +1698,20 @@
                 if (!at.node.kids[name]) fresh.push(n);
                 const r = Depth.piece(loc, world.diff, n, world);
                 at.node.kids[name] = file(["# " + ot("core.head"), "", r.t, ""].concat(r.p.join("\n\n").split("\n")).join("\n"), { mode: "r--" });
+            }
+            return fresh;
+        }
+
+        /* CYCLE 42: a shard falls into /var/spool/memory after each repair */
+        function syncShards(rewrite) {
+            const kids = lookup(Cycle.SPOOL).node.kids, fresh = [];
+            const loc = (typeof settingsState !== "undefined" && settingsState && settingsState.locale) || "ru";
+            for (let n = 1; n <= Depth.OF; n++) {
+                if (!Depth.due(world, n)) continue;
+                const name = Cycle.shardFile(n).split("/").pop();
+                if (!kids[name]) fresh.push(n); else if (!rewrite) continue;
+                const r = Cycle.shard(loc, n);
+                kids[name] = file(["# " + ot("core.head"), "", r.t, "", r.p.join("\n\n")].join("\n"), { mode: "r--" });
             }
             return fresh;
         }
@@ -1725,7 +1766,7 @@
         /* What has come to /var/log since he woke. Four files lie there from
            the start; any other is new until it has been opened. The anomaly log
            is one of the four, but it grows: `lines` is what he has not read. */
-        const LOGS_AT_START = ["kern.log", "core.log", "recorder.log", "anomaly.log"];
+        const LOGS_AT_START = ["kern.log", "core.log", "recorder.log", "anomaly.log", "sensors.log"];
         const ANOMALY_LOG = "/var/log/anomaly.log";
         let anomalyLines = 0, anomalyRead = 0;
         function logsNew() {
@@ -2055,7 +2096,7 @@
                        "questIdx", "examined", "remembered", "ranFsck", "anchorsBound", "glitches", "room",
                        "interlock", "lockOverridden", "sessionsRestored",
                        "secretOpen", "warm", "pane", "heard", "journal", "journalRead", "caseTold", "typed", "termFold", "termDone", "memoIntro",
-                       "wakes", "smoke", "faints", "bound", "sunk", "lean"];
+                       "wakes", "smoke", "faints", "bound", "sunk", "lean", "memoryAnchor", "glimpse"];
 
         function remember(key) {
             if (world.remembered[key]) return false;
@@ -2065,6 +2106,9 @@
             checkQuests();
             return true;
         }
+
+        /* the cabinet stands in the hall only while the hall is wide enough for it */
+        function nicheOpen() { return cycle() && world.room.w >= Cycle.NICHE_W; }
 
         /* wall | part | sheet | dark | draw | done */
         function nook() {
@@ -2132,6 +2176,14 @@
                 if (st === "sheet") world.examined.sheet = true;
                 emit("world", { what: "examined", id: id });
                 return { cls: "out", state: st, lines: st === "draw" ? [] : ot("plate.nook." + st).split("\n") };
+            }
+            /* CYCLE 42: the cabinet the east wall was put in front of */
+            if (id === "niche") {
+                if (!nicheOpen()) return null;
+                const first = !world.examined.niche;
+                world.examined.niche = true;
+                emit("world", { what: "examined", id: id, first: first });
+                return { cls: "out", first: first, lines: ot("plate.niche").split("\n") };
             }
             if (id === "door") {
                 if (!world.lockOverridden) {
@@ -2245,8 +2297,13 @@
             if (name === "door0") return world.door === "loop" ? "LOOPING"
                                        : world.door === "open" ? "OPEN" : "HALTED";
             if (name === "core") return world.aliceState === "alive" ? "UP" : "DEAD";
+            if (name === "echo") return world.memoryAnchor ? "HOLDING" : "LISTENING";
             return "?";
         }
+
+        /* CYCLE 42: the pylons are services as well, under their system names.
+           One of the four names has nothing behind it */
+        function pylonRows() { return cycle() ? Cycle.pylonServices(world, pylonsAwake()) : []; }
 
         /* ---------- output helpers ---------------------------------- */
         function ok(lines)   { return { cls: "out",  lines: [].concat(lines) }; }
@@ -2599,10 +2656,13 @@
                     Object.keys(SERVICES).filter(function (n) { return !svcHidden(n); }).map(function (n) {
                         const st = svcState(n);
                         return "  " + n.padEnd(9) + " " + st.padEnd(10) + " " + ot(SERVICES[n].key);
-                    })
+                    }),
+                    pylonRows().map(function (p) { return "  " + p.name.padEnd(9) + " " + p.state.toUpperCase().padEnd(10) + " " + ot("svc.pylon." + p.state); })
                 ));
             }
             const name = args[1];
+            const pylon = pylonRows().filter(function (p) { return p.name === name; })[0];
+            if (pylon) return bad(name + ": " + (pylon.state === "dead" ? "no answer from the drive" : "bound from /opt/room/anchors, not by hand"));
             if (!name || !SERVICES[name]) return bad("svc: unknown service '" + (name || "") + "' (try: svc list)");
 
             if (/^lamp[012]$/.test(name)) {
@@ -2900,6 +2960,7 @@
                    task takes it to 0.02, and the arithmetic in the script
                    is the arithmetic here: 0.11 − 3 × 0.03. */
                 world.fog = 0.11;
+                if (cycle()) world.fog = Cycle.FOG.start;
                 world.smoke = 0;
                 world.faints = 0;
                 world.bound = [0, 0, 1];
@@ -2931,20 +2992,22 @@
                    deduction after the second one says these two numbers
                    out loud — a random reading would contradict him. The
                    puzzle is still the walk: neither number is on disk. */
-                world.gauges = { vent: 3.7, pressure: 2.6 };
+                world.gauges = cycle() ? Object.assign({}, Cycle.GAUGES) : { vent: 3.7, pressure: 2.6 };
                 world.interlock  = "held";
                 world.lockOverridden = false;
                 world.sessionsRestored = false;
                 world.secretOpen = false;
                 world.warm       = false;         // the shadow core's light
                 world.pane       = false;         // the drawing behind the west wall has its window
+                world.memoryAnchor = false;       // CYCLE 42: his trace is fixed (commit_memory_anchor)
+                world.glimpse    = false;         // CYCLE 42: something was seen in that window
                 world.heard      = {};            // what she has said to him outside the files (the journal's)
                 world.journal    = [];
                 world.journalRead = 0;
                 world.caseTold   = false;         // «похоже на секрет» has been said
                 world.typed      = {};            // the commands he has learned (05b-assist.js, LESSONS)
                 world.memoIntro  = {};            // how he met the language: the one page it is written on (renderMemo)
-                world.termFold   = diff === "hard";
+                world.termFold   = diff === "hard" || cycle();
                 world.termDone   = false;
                 world.wakes      = (opts && opts.wakes) || 0;   // which awakening this is (05f-depth.js)
                 world.room       = { w: 16, d: 26, h: 5, barrier: 4 };
@@ -3071,6 +3134,10 @@
                     if (effect.height) world.room.h = Math.max(world.room.h, effect.height);
                     emit("world", { what: "warm" });
                 }
+                if (effect.memoryAnchor) {
+                    world.memoryAnchor = true;
+                    emit("world", { what: "memoryAnchor" });
+                }
                 if (effect.unlocked) {
                     /* The last thing the episode does before it drops the
                        floor out: the airlock protocol gives up and the door
@@ -3164,6 +3231,8 @@
             stage: stage,
             pylonsAwake: pylonsAwake,
             svcHidden: svcHidden,
+            pylonRows: pylonRows,
+            nicheOpen: nicheOpen,
             /* The player can change language from the settings popup at any
                moment. Rebuild every prose node in place — progress, damage
                and the anomaly log all live outside these bodies, so nothing
@@ -3200,12 +3269,16 @@
                     "svc": ot("man.svc"), "set": ot("man.set"), "fsck": ot("man.fsck"),
                     "edit": ot("man.edit"), "recover": ot("man.recover"), "anomaly": ot("man.anomaly")
                 };
+                if (cycle()) {
+                    langPages(world.manPages);
+                    Object.keys(Cycle.FILES).forEach(function (p) { put(p, Cycle.FILES[p].key); });
+                }
                 emit("world", { what: "locale" });
             },
             /* --- graphical-layer access to the same volume ---
                Files, Notepad and Система read and write through these,
                so a click and a typed command land on the same nodes. */
-            list: function (path) {
+            list: function (path, all) {
                 const hit = lookup(path);
                 if (!hit || hit.node.t !== "d") return null;
                 const kids = hit.node.kids;
@@ -3224,7 +3297,7 @@
                             ? Object.keys(k.kids).length + " items"
                             : (k.dev ? svcState(k.dev) : (k.locked ? "LOCKED" : k.body.length + " B"))
                     };
-                }).filter(function (r) { return !r.hidden; });
+                }).filter(function (r) { return all || !r.hidden; });
             },
             readFile: function (path) {
                 const hit = lookup(path);

@@ -885,6 +885,11 @@
            wall while there is a wall, at the drawing once there is none. */
         const TABLE    = { x0: -9.76, x1: -7.46, z: -1.30, w: 0.80, y: 0.76, sheet: -8.92, was: 8, stool: [-8.12, -0.42] };
         const NOOK     = [-7.45, 0, TABLE.z];
+        /* CYCLE 42 only (opts.cycle, 05i-cycle42.js): the calibration cabinet by
+           the east wall, in the far corner. The hall was wider when it was put
+           there; at 16 m it is behind the concrete. Its middle, on the floor */
+        const NICHE    = [10.60, 0, -21.40];
+        const nicheStands = function () { return !!opts.cycle && wstate.room.w >= opts.cycle.width - 0.01; };
         const SEAT     = [2.47, 1.34, -6.42]; // eye pose when working the desk
         const EYE_H    = 1.62;
         const REACH    = 2.15;                 // interact radius
@@ -901,6 +906,7 @@
             { id: "gauge2",   pos: GAUGE2,   reach: 2.40 },
             { id: "fusebox",  pos: FUSEBOX,  reach: 2.10 },
             { id: "nook",     pos: NOOK,     reach: 2.10 },
+            { id: "niche",    pos: NICHE,    reach: 2.30, on: nicheStands },
             { id: "door",     pos: DOOR,     reach: 3.20 }
         ];
         let enabled = {
@@ -928,7 +934,8 @@
             { p: GAUGE1,   r: 0.31 + BODY_R },    // housing is 0.62 deep
             { p: GAUGE2,   r: 0.31 + BODY_R },
             { p: [(TABLE.x0 + TABLE.x1) / 2, 0, TABLE.z], hx: (TABLE.x1 - TABLE.x0) / 2 + 0.34, hz: TABLE.w / 2 + 0.34 },
-            { p: [TABLE.stool[0], 0, TABLE.stool[1]], r: 0.20 + BODY_R }
+            { p: [TABLE.stool[0], 0, TABLE.stool[1]], r: 0.20 + BODY_R },
+            { p: NICHE, hx: 0.25 + 0.34, hz: 0.52 + 0.34, on: nicheStands }
         ];
 
         /* Push a point out of every solid it is inside. Safe when the point
@@ -942,6 +949,7 @@
         function pushOut(px, pz, seedX, seedZ) {
             for (let i = 0; i < SOLIDS.length; i++) {
                 const s = SOLIDS[i];
+                if (s.on && !s.on()) continue;
                 const ox = px - s.p[0], oz = pz - s.p[2];
                 if (s.hx) {
                     /* out by the nearest side: he slides along it */
@@ -1263,6 +1271,8 @@
             PYLON2[0] = Math.min(hw - 1.2, 4.8);
             PYLON2[2] = zN + 4.2;                           // behind the partition, before the door
             NOOK[0] = Math.max(TABLE.sheet, Math.min(TABLE.x1, -hw + 0.4));
+            NICHE[0] = Math.max(11, hw) - 0.15 - 0.25;      // its back to the wall, once the wall has let it out
+            NICHE[2] = zN + 2.2;
         }
         let screenSrc = null, screenTex = null, screenDirty = false;
         /* the thing the anomaly count summons */
@@ -2405,6 +2415,9 @@
             } else if (id === "fusebox") {
                 eye = [FUSEBOX[0], EYE_H, 1.05];
                 at = [FUSEBOX[0], 1.20, 2.25];
+            } else if (id === "niche") {
+                eye = [NICHE[0] - 1.45, EYE_H, NICHE[2] + 0.18];
+                at = [NICHE[0] - 0.26, 1.34, NICHE[2]];                 // low, so the plate clears the caption
             } else if (id === "nook") {
                 /* the end of the table while there is a wall across it; past the
                    wall, over the sheet, from the side it was drawn from */
@@ -2479,6 +2492,25 @@
                 const m = mMul(mMul(mTranslate(s.x, s.y, s.z), mMul(mMul(mRotX(s.rx), mRotY(s.ry)), mRotZ(s.rz))),
                                mScale(sc, sc * 0.6, sc * 0.9));
                 drawSolid(m, 9, s.c, bufCube, 36);
+            });
+        }
+        const TALLY_SEC = 4;
+        function tallyTex(n) {
+            return signTex("tally:" + n, 1024, 374, function (g, w, h) {
+                g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+                g.lineCap = "round";
+                const cut = function (x0, y0, x1, y1, a, i) {
+                    g.strokeStyle = "rgba(196,188,172," + a + ")"; g.lineWidth = 4 + 2 * prand(i, 7);
+                    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+                };
+                const full = Math.floor(n / 5), row = Math.ceil((full + 1) / 2);
+                for (let i = 0; i < n; i++) {
+                    const five = Math.floor(i / 5), k = i % 5, last = i === n - 1;
+                    const x = 52 + (five % row) * 190 + 18 * prand(five, 3), y = 52 + Math.floor(five / row) * 158 + 16 * prand(five, 5);
+                    const a = last ? 1 : 0.42 + 0.30 * five / full;
+                    if (k === 4) cut(x - 16, y + 92, x + 116, y + 14, a, i);
+                    else cut(x + k * 30 + 5 * prand(i, 9), y + 6 * prand(i, 11), x + k * 30 + 7 * (prand(i, 13) - 0.5), y + 104 + 8 * prand(i, 15), a, i);
+                }
             });
         }
         /* draw the corridor instead of the room */
@@ -2592,6 +2624,12 @@
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.depthMask(false);
+            /* CYCLE 42: notches in the plaster past the first door, five and five
+               and five. The last one is by itself */
+            if (opts.cycle) {
+                const s = pro.secs[TALLY_SEC];
+                if (s && s.walls && s.state === "solid") drawSign(mMul(mMul(mTranslate(-(PRO_W / 2) + 0.012, 1.50, s.zc + 0.10), mRotY(Math.PI / 2)), mScale(1.70, 0.62, 1)), tallyTex(opts.cycle.tally), 0.30, -1);
+            }
             /* the memory itself: the leaf fades out of the frame and the room
                behind it comes in — a cross-fade, so the plate goes too */
             if (wd && pro.warm > 0.01) {
@@ -3270,6 +3308,7 @@
             drawFans(t, zN, hh);
             drawFusebox(zS, hh);
             drawNook(t, zS, hw);
+            if (opts.cycle) { drawNiche(hw); drawGlimpse(hw); }
             paper(2);
 
             /* north wall, split around the doorway so the door reads as a
@@ -3778,10 +3817,10 @@
             });
             drawSolid(mMul(mTranslate(x + 0.21, 1.83, face - 0.125), mScale(0.035, 0.035, 0.02)), 1, [0.80, 0.42, 0.10], bufCube, 36);
             const lab = opts.labels && opts.labels.fusebox;
-            drawSign(mMul(mMul(mTranslate(x, 1.46, face - 0.125), mRotY(Math.PI)), mScale(0.58, 0.66, 1)), fuseTex(lab || ["", ""]), 0.30, 0);
+            drawSign(mMul(mMul(mTranslate(x, 1.46, face - 0.125), mRotY(Math.PI)), mScale(0.58, 0.66, 1)), fuseTex(lab || ["", ""], opts.cycle ? opts.cycle.notches : 4), 0.30, 0);
         }
-        function fuseTex(lines) {
-            return signTex("fuse:" + lines.join("|"), 448, 512, function (g, w, h) {
+        function fuseTex(lines, notches) {
+            return signTex("fuse:" + (notches === 4 ? "" : notches + ":") + lines.join("|"), 448, 512, function (g, w, h) {
                 const b = g.createLinearGradient(0, 0, w, h);
                 b.addColorStop(0, "#4a4f50"); b.addColorStop(1, "#33383a");
                 g.fillStyle = b; g.fillRect(0, 0, w, h);
@@ -3801,8 +3840,8 @@
                     g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round";
                     g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke();
                 };
-                for (let i = 0; i < 4; i++) {
-                    const x = 74 + i * 50, top = 262 + 10 * prand(i, 11), bot = 398 + 14 * prand(i, 13), lean = 10 * (prand(i, 17) - 0.5);
+                for (let i = 0; i < notches; i++) {
+                    const x = notches === 4 ? 74 + i * 50 : 54 + i * 200 / (notches - 1), top = 262 + 10 * prand(i, 11), bot = 398 + 14 * prand(i, 13), lean = 10 * (prand(i, 17) - 0.5);
                     stroke([[x + 3, top + 3], [x + lean + 3, bot + 3]], 12, "rgba(0,0,0,0.45)");
                     stroke([[x, top], [x + lean, bot]], 8, "#e9e4d2");
                 }
@@ -3811,6 +3850,25 @@
                     stroke([[352 + s[2], 296 + s[2]], [386 + s[2], 326 + s[2]], [354 + s[2], 360 + s[2]]], s[1], s[0]);
                 });
             });
+        }
+
+        /* CYCLE 42: a steel cabinet, two leaves and a plate on the left one. The
+           wall hides it until it has been moved past it */
+        function drawNiche(hw) {
+            if (hw < 10.5) return;
+            const x = NICHE[0], z = NICHE[2], f = x - 0.25, steel = [0.20, 0.225, 0.235], dark = [0.07, 0.08, 0.085], rim = [0.30, 0.33, 0.34];
+            const box = function (bx, by, bz, sx, sy, sz, c) { drawSolid(mMul(mTranslate(bx, by, bz), mScale(sx, sy, sz)), 1, c, bufCube, 36); };
+            box(x, 0.98, z, 0.50, 1.84, 1.04, steel);
+            box(x, 0.03, z, 0.44, 0.06, 0.96, dark);
+            box(x - 0.01, 1.92, z, 0.54, 0.04, 1.08, rim);
+            box(f - 0.004, 0.98, z, 0.012, 1.74, 0.014, dark);                       // where the leaves meet
+            [-0.06, 0.06].forEach(function (d) { box(f - 0.03, 1.02, z + d, 0.03, 0.20, 0.022, rim); });
+            for (let i = 0; i < 5; i++) [-0.26, 0.26].forEach(function (d) { box(f - 0.004, 0.34 + i * 0.05, z + d, 0.012, 0.016, 0.30, dark); });
+            const lab = opts.labels && opts.labels.niche;
+            if (lab) {
+                box(f - 0.008, 1.46, z, 0.016, 0.44, 0.86, dark);
+                drawSign(mMul(mMul(mTranslate(f - 0.022, 1.46, z), mRotY(-Math.PI / 2)), mScale(0.80, 0.40, 1)), labelTex("niche", lab), 0.34, 0);
+            }
         }
 
         /* the cable from the fuse box, the way its arrow points: along the south
@@ -3964,6 +4022,7 @@
         function paneDraw(sec) { sheet.k = sheet.t = sheet.day = 0; sheet.dur = Math.max(0.1, sec || 5); }
         function paneFinish() { sheet.k = 1; sheet.dur = 0; }
         function stepPane(dt) {
+            if (flashT >= 0 && (flashT += dt) > FLASH) flashT = -1;
             if (sheet.dur) {
                 const u = sheet.t = Math.min(1, sheet.t + dt / sheet.dur);          // the frame, a breath, the rest
                 sheet.k = u < 0.44 ? u / 0.88 : u < 0.56 ? 0.5 : 0.5 + (u - 0.56) / 0.88;
@@ -4151,6 +4210,55 @@
                 });
                 penInk = INK;
             });
+        }
+        /* CYCLE 42: what is behind the bars for a fraction of a second. A wood at
+           night, a slope under it, and a few lights a long way off. Black in it
+           is cut away (uSignBurn < 0), so it ends where the crooked frame does */
+        const FLASH = 0.62;
+        let flashT = -1;
+        function forestTex() {
+            return signTex("forest", 512, 544, function (g, w, h) {
+                const X = w / 2, Y = h * 0.47, W = 392, H = 408, c = crooked(X, Y, W, H), far = Y + H * 0.17;
+                g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+                g.save();
+                g.beginPath(); c.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
+                const sky = g.createLinearGradient(0, Y - H / 2, 0, far + 20);
+                sky.addColorStop(0, "#101c2a"); sky.addColorStop(0.7, "#24404f"); sky.addColorStop(1, "#47707c");
+                g.fillStyle = sky; g.fillRect(0, 0, w, h);
+                for (let i = 0; i < 26; i++) { g.fillStyle = "rgba(214,232,240," + (0.25 + 0.5 * prand(i, 41)) + ")"; g.fillRect(X - W / 2 + W * prand(i, 43), Y - H / 2 + H * 0.45 * prand(i, 47), 1.6, 1.6); }
+                /* the slope, and the lights in front of it */
+                g.fillStyle = "#1b303a"; g.beginPath(); g.moveTo(0, far + 6); g.quadraticCurveTo(X - 60, far - 34, X + 40, far - 8); g.quadraticCurveTo(X + 140, far + 12, w, far - 20); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+                g.shadowColor = "rgba(226,240,240,1)";
+                for (let i = 0; i < 7; i++) {
+                    g.shadowBlur = 26; g.fillStyle = "#fffaf0";
+                    g.beginPath(); g.arc(X - 92 + i * 29 + 16 * prand(i, 53), far + 6 + 12 * prand(i, 59), 5 + 3.4 * prand(i, 61), 0, 7); g.fill();
+                }
+                g.shadowBlur = 0;
+                /* two rows of firs, the near one almost black */
+                [[0.30, 0.42, 26, "#11212a", 67], [0.52, 0.66, 15, "#0a1217", 71]].forEach(function (r, n) {
+                    g.fillStyle = r[3];
+                    g.fillRect(0, Y + H * (n ? 0.38 : 0.30), w, h);
+                    for (let i = 0; i < r[2]; i++) {
+                        const x = X - W * 0.56 + W * 1.12 * (i + 0.6 * prand(i, r[4])) / r[2], tall = H * (r[0] + (r[1] - r[0]) * prand(i, r[4] + 2)), base = Y + H * 0.52, half = tall * 0.17;
+                        if (Math.abs(x - X + 14) < (n ? 96 : 84)) continue;           // a gap to see the lights through
+                        g.beginPath(); g.moveTo(x, base - tall);
+                        for (let k = 1; k <= 5; k++) { g.lineTo(x + half * k / 5 * 1.15, base - tall + tall * k / 5); g.lineTo(x + half * k / 5 * 0.62, base - tall + tall * (k - 0.12) / 5); }
+                        for (let k = 5; k >= 1; k--) { g.lineTo(x - half * k / 5 * 0.62, base - tall + tall * (k - 0.12) / 5); g.lineTo(x - half * k / 5 * 1.15, base - tall + tall * k / 5); }
+                        g.closePath(); g.fill();
+                    }
+                });
+                g.restore();
+            });
+        }
+        /* comes up, stumbles once like a picture on a bad line, and goes */
+        function glimpse() { if (sheet.k >= 1) flashT = 0; }
+        function flashNow() {
+            const u = flashT / FLASH;
+            return flashT < 0 || u >= 1 ? 0 : u < 0.10 ? u / 0.10 : u > 0.20 && u < 0.27 ? 0.35 : u < 0.70 ? 1 : 1 - (u - 0.70) / 0.30;
+        }
+        function drawGlimpse(hw) {
+            const k = flashNow();
+            if (k > 0.02) drawSign(mMul(mMul(mTranslate(-hw + 0.163, PANE.y, PANE.z), mRotY(Math.PI / 2)), mScale(PANE.w, PANE.h, 1)), forestTex(), 2.1 * k, -1);
         }
         /* with the lights (glowNook), added to the concrete behind it */
         function drawPane(hw, t) {
@@ -4520,7 +4628,7 @@
             let best = null, bd = Infinity, guided = null;
             for (let i = 0; i < TARGETS.length; i++) {
                 const t = TARGETS[i];
-                if (!enabled[t.id]) continue;
+                if (!enabled[t.id] || (t.on && !t.on())) continue;
                 const d = Math.hypot(cam.x - t.pos[0], cam.z - t.pos[2]);
                 if (d > t.reach) continue;
                 if (t.id === guideId) guided = { id: t.id, dist: d };
@@ -4991,7 +5099,7 @@
             nod.x = nod.v = 0;
             gait.phase = 0; gait.k = 0; gait.rate = 1; gait.vx = gait.vz = gait.y = gait.breath = gait.run = 0;
             pro.active = false; pro.fade = 0; pro.shards = []; pro.secs = {};
-            wk.active = false; knockT = -1; arcTo = arcK = 0;
+            wk.active = false; knockT = -1; arcTo = arcK = 0; flashT = -1;
             wstate.vent = "off"; wstate.smoke = 0; smokeNow = 0;
             roomGo = null; roomLive = 0; sheet.k = sheet.day = wstate.pane ? 1 : 0; sheet.dur = 0; sheet.shown = "";
             wstate.fault = false; wstate.bound = wstate.sunk = null; wstate.swim = wstate.lean = 0;
@@ -5183,7 +5291,7 @@
             onBridge: function () { return bridge.active; },
             lampFail: lampFail,
             /* the drawing behind the west wall: its window put in, in so many seconds */
-            poseAt: poseAt, pane: paneDraw, paneFinish: paneFinish, walls: function () { return !!roomGo; },
+            poseAt: poseAt, pane: paneDraw, paneFinish: paneFinish, glimpse: glimpse, walls: function () { return !!roomGo; },
             smoke: function () { return smokeNow; },          // as it is on screen, a beat's own included
             jolt: function (a) { nod.v = Math.max(-0.8, nod.v - 0.55 * (a || 1)); },          // he coughs
             /* the room reacting on camera (see BEAT-CORE) */
