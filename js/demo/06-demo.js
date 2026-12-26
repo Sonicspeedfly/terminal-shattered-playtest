@@ -1763,7 +1763,7 @@
             const w = VoidOS.world, diff = state.diff, piece = Depth.piece(curLoc(), diff, n, w);
             w.visited[Depth.key(diff, n)] = true;
             elJrBody.innerHTML = "";
-            elJrBody.appendChild(jrEl("p", "jr-lead", VoidOS.coreHead()));
+            if (!cyc()) elJrBody.appendChild(jrEl("p", "jr-lead", VoidOS.coreHead()));       // CYCLE 42: the window's title says it already
             const h = jrEl("h3", "jr-core-t", piece.t);
             h.appendChild(jrEl("span", "", tx("demo.core.of." + diff).replace("{n}", n).replace("{m}", Depth.OF)));
             elJrBody.appendChild(h);

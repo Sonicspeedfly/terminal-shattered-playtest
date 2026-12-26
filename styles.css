@@ -2661,11 +2661,26 @@
     }
 
     /* --- DIFFICULTY stage --- */
+    /* four cards and a panel are taller than a laptop window: the stage scrolls.
+       Auto margins centre it only while there is room, so the top is never cut */
     .demo-game .dg-diff {
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
         padding: 40px;
         gap: 0;
+        overflow: hidden auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 120, 90, 0.35) transparent;
+    }
+    .demo-game .dg-diff > * { flex: 0 0 auto; }
+    .demo-game .dg-assist .as-start { scroll-margin: 28px; }      /* Assist.open brings it into view */
+    .demo-game .dg-diff::before, .demo-game .dg-diff::after { content: ""; flex: 0 0 auto; }
+    .demo-game .dg-diff::before { margin-top: auto; }
+    .demo-game .dg-diff::after { margin-bottom: auto; }
+    @media (max-height: 800px) and (min-width: 901px) {
+        .demo-game .dg-diff { padding-top: 20px; padding-bottom: 16px; }
+        .demo-game .dg-diff .dg-diff-lead { margin-bottom: 14px; }
+        .demo-game .dg-diff-menu { margin-top: 8px; }
     }
     .demo-game .dg-diff h2 {
         font-size: 22px;
@@ -4822,6 +4837,7 @@
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
+        .demo-game .dg-diff::before { margin-top: 0; }
         .demo-game .dg-diff h2 { font-size: 16px; letter-spacing: 0.16em; text-align: center; }
         .demo-game .dg-diff .dg-diff-lead { font-size: 11.5px; margin-bottom: 16px; }
         .demo-game .dg-diff-cards {
