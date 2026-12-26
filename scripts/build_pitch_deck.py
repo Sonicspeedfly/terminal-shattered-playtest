@@ -15,14 +15,16 @@ Who is in the team is read from pitch_assets/team.json, which is not in the
 repository (names of people do not belong on a public site):
     {"contact": "@...", "team": [{"name": "...", "role": "...", "does": "..."}, ...]}
 
-Needs python-pptx.
+Needs python-pptx and segno (the QR codes are drawn here, no outside service is asked).
 """
 import copy
+import io
 import json
 import re
 import sys
 from pathlib import Path
 
+import segno
 from lxml import etree
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -125,14 +127,15 @@ def nb(words):
 
 
 def write(tf, paras, anchor=MSO_ANCHOR.TOP, align=PP_ALIGN.LEFT, gap=0, pad=0, spacing=None):
-    """paras: a list of paragraphs, each a list of (text, {size, color, bold, italic, font, link})"""
+    """paras: a list of paragraphs, each a list of (text, {size, color, bold, italic, font, link});
+    "gap" on the first piece of a paragraph is its own distance from the one above"""
     tf.word_wrap, tf.vertical_anchor = True, anchor
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(pad)
     for n, para in enumerate(paras):
         p = tf.paragraphs[0] if n == 0 else tf.add_paragraph()
         p.alignment = align
         if n:
-            p.space_before = Pt(gap)
+            p.space_before = Pt(para[0][1].get("gap", gap))
         if spacing:
             p.line_spacing = spacing
         for text, o in para:
@@ -189,6 +192,14 @@ def window(s, x, y, w, pic, caption, alt, cut=(0, 0), bar=0.3, color=CYAN, line=
     p.name = caption
     p._element.nvPicPr.cNvPr.set("descr", alt)
     return h + bar
+
+
+def qr(url):
+    """a code for a phone camera: dark on light with the full quiet margin, so that it is read through a video call too"""
+    out = io.BytesIO()
+    segno.make(url, error="m", micro=False).save(out, kind="png", scale=24, border=4, dark="#" + THEME["dk1"], light="#" + THEME["lt1"], finder_dark="#0E7490")
+    out.seek(0)
+    return out
 
 
 def cutout(s, x, y, h, pic, area, alt):
@@ -443,26 +454,36 @@ def build():
     text(s, LEFT + 0.25, y, WIDE - 0.5, END - y, [[("Скоуп к Demo Day: ", dict(size=17, bold=True, color=AMBER)), ("одна платформа (Windows PC), один эпизод, один скачиваемый билд.", dict(size=17))]],
          name="Scope text", anchor=MSO_ANCHOR.MIDDLE)
 
-    # 8 — the team
+    # 8 — the team, and two ways in: a link to click and a code to scan off the shared screen
     s = slide("[ 07 // КОМАНДА ]", "CrystalCore Studio (Душанбе)",
-              "По одной фразе на человека: кто и за что отвечает. Ссылки внизу кликаются, веб-билд открывается в браузере без установки.")
+              "По одной фразе на человека: кто и за что отвечает. Потом дать секунд десять на QR-коды: левый открывает игру в браузере, правый ведёт в Telegram-канал. "
+              "Коды в файле тоже кликаются, как и ссылки. С клавиатурой и мышью играть удобнее, поэтому тем, кто за компьютером, лучше ссылка.")
+    s.shapes.add_picture(str(need["mark"]), Inches(LEFT + WIDE - 1.34), Inches(0.3), height=Inches(0.95)).name = "CrystalCore mark"
+    s.shapes[-1]._element.nvPicPr.cNvPr.set("descr", "Логотип CrystalCore")
     people = crew["team"]
-    w, h = (WIDE - 0.35 * (len(people) - 1)) / len(people), 2.95
+    w, h = (WIDE - 0.35 * (len(people) - 1)) / len(people), 2.4
     for n, who in enumerate(people):
         x = LEFT + n * (w + 0.35)
         box(s, x, TOP, w, h, name="Person")
-        b = box(s, x + 0.25, TOP + 0.25, 0.62, 0.62, fill=BAR, line=CYAN, name="Initial")
-        write(b.text_frame, [[(who["name"][0], dict(size=20, bold=True, color=CYAN, font=MONO))]], anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
-        text(s, x + 1.05, TOP + 0.25, w - 1.2, 0.62, [[(who["name"], dict(size=20, bold=True))]], name="Name", anchor=MSO_ANCHOR.MIDDLE)
-        text(s, x + 0.25, TOP + 1.05, w - 0.45, h - 1.15, [[(who["role"], dict(size=16, bold=True, color=AMBER))], [(who["does"], dict(size=16, color=MUTED))]], name="Role", gap=6)
-    y = TOP + h + 0.3
-    box(s, LEFT, y, WIDE, END - y, fill=BAR, line=AMBER, name="Links")
-    text(s, LEFT + 0.35, y + 0.22, 9.4, 0.4, [[("Сыграть прямо сейчас, в браузере", dict(size=18, bold=True, color=AMBER))]], name="Play")
-    text(s, LEFT + 0.35, y + 0.66, 9.4, 0.4, [[(GAME.replace("https://", "").rstrip("/"), dict(size=17, font=MONO, link=GAME))]], name="Play link")
-    text(s, LEFT + 0.35, y + 1.35, 4.6, 0.55, [[("Telegram-канал", dict(size=12, color=MUTED))], [("@" + CHANNEL.rsplit("/", 1)[1], dict(size=16, font=MONO, link=CHANNEL))]], name="Channel", gap=2)
-    text(s, LEFT + 5.0, y + 1.35, 4.6, 0.55, [[("Личный контакт", dict(size=12, color=MUTED))], [(crew["contact"], dict(size=16, font=MONO))]], name="Contact", gap=2)
-    s.shapes.add_picture(str(need["mark"]), Inches(10.55), Inches(y + 0.45), height=Inches(1.25)).name = "CrystalCore mark"
-    s.shapes[-1]._element.nvPicPr.cNvPr.set("descr", "Логотип CrystalCore")
+        b = box(s, x + 0.22, TOP + 0.2, 0.56, 0.56, fill=BAR, line=CYAN, name="Initial")
+        write(b.text_frame, [[(who["name"][0], dict(size=18, bold=True, color=CYAN, font=MONO))]], anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+        text(s, x + 0.96, TOP + 0.2, w - 1.1, 0.56, [[(who["name"], dict(size=19, bold=True))]], name="Name", anchor=MSO_ANCHOR.MIDDLE)
+        text(s, x + 0.22, TOP + 0.9, w - 0.4, h - 1.0, [[(who["role"], dict(size=15, bold=True, color=AMBER))], [(who["does"], dict(size=14, color=MUTED))]], name="Role", gap=4)
+    y = TOP + h + 0.25
+    high, half = END - y, (WIDE - 0.35) / 2
+    side = high - 0.4
+    site, page = GAME.replace("https://", "").rstrip("/").split("/")
+    ways = [("Сыграть в браузере", "Наведи камеру телефона", [[(site + "/", dict(size=13, font=MONO, link=GAME))], [(page, dict(size=13, font=MONO, link=GAME, gap=0))]], GAME, AMBER, "QR-код: открыть игру"),
+            ("Telegram-канал", "Канал студии CrystalCore", [[("@" + CHANNEL.rsplit("/", 1)[1], dict(size=16, font=MONO, link=CHANNEL))],
+                                                          [("Личный контакт", dict(size=12, color=MUTED, gap=12))], [(crew["contact"], dict(size=16, font=MONO, gap=0))]], CHANNEL, CYAN, "QR-код: открыть Telegram-канал")]
+    for n, (head, hint, lines, url, color, alt) in enumerate(ways):
+        x = LEFT + n * (half + 0.35)
+        box(s, x, y, half, high, fill=BAR, line=color, name="Way in")
+        code = s.shapes.add_picture(qr(url), Inches(x + 0.2), Inches(y + 0.2), Inches(side), Inches(side))
+        code.name = alt
+        code._element.nvPicPr.cNvPr.set("descr", alt)
+        code.click_action.hyperlink.address = url
+        text(s, x + side + 0.42, y + 0.2, half - side - 0.5, side, [[(head, dict(size=18, bold=True, color=color))], [(hint, dict(size=14))]] + lines, name=head, anchor=MSO_ANCHOR.MIDDLE, gap=8)
 
     # 9 — what we ask for
     s = slide("[ 08 // ЗАПРОС К ПРОЖАРКЕ ]", "Три точки, где нам особенно нужен взгляд экспертов",
